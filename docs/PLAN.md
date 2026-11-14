@@ -117,7 +117,7 @@ The UXCBASIC library is the folder `lib/`. Each file holds one namespace of the 
 | `$0700–$07FF` | the PSP of the running program (section 7) |
 | `$0801–$9EFF` | the program |
 | `$9F00–$9FFF` | I/O: VIAs, VERA, YM2151 |
-| `$A000–$BFFF` bank 0 | kernel tables: the system file table at `$A000`, the FAT32 library's variables at `$A100–$A7FF`, the keyboard queue at `$A800–$A80A`, the library's sector buffer at `$A900–$AAFF`, `rename`'s new path at `$AB00–$ABFF`, the bank owner table at `$AC00–$ACFF` (Banked RAM, below), the FAT32 library's 16 contexts at `$AD00–$AEFF` |
+| `$A000–$BFFF` bank 0 | kernel tables: the system file table at `$A000`, the FAT32 library's variables at `$A100–$A7FF`, the keyboard queue at `$A800–$A80A`, the library's sector buffer at `$A900–$AAFF`, `rename`'s new path at `$AB00–$ABFF`, the bank owner table at `$AC00–$ACFF` (Banked RAM, below), the FAT32 library's 16 contexts at `$AD00–$AEFF`, the library's FAT sector buffer at `$B800–$B9FF` |
 | `$A000–$BFFF` bank 11 | VARBANK, the shared string heap (String heaps, below) |
 | `$A000–$BFFF` banks 1 to 10, 12 and up | handed out by `bank_alloc`: `exec`'s saves (section 7) and the programs' banks |
 | `$C000–$FFFF` ROM bank 0 | kernel core and the vectors. `$FFCF` and `$FFD2` jump to `con_in` and `con_out`, and `$FFF6–$FFF9` hold `MIST` (section 10) |
@@ -472,6 +472,14 @@ Drivers follow MS-DOS 2.0's device drivers.
 - Media check and build BPB are not used yet, so a card changed after the mount is not seen.
 - The library's sector buffer at `$A900` in RAM bank 0 keeps the last sector read, and a read
   of the same sector does not reach the driver.
+- The library's FAT sector buffer at `$B800` in RAM bank 0 holds FAT sectors only. A cluster
+  allocation changes the buffer and writes nothing. The buffer is written before another FAT
+  sector is read into it, when a file grows by a cluster, when a file gets its first cluster,
+  and when a cluster chain is freed. `close` writes the FS information sector once when an
+  allocation changed the free count.
+- The SD card driver gives each sector a try and two retries. After the third failure it
+  returns a read fault or a write fault, and the next request runs the card's init again. The
+  library's glue unmounts the volume on a failed sector read or write.
 - `diskfree` takes the free clusters from the FAT32 FS information sector, so it reads no FAT.
 - The SD card driver is ported from x16-rom. It reads one unit over VERA's SPI port, at the slow
   speed of 1 byte a loop. Without a card its input gives error 21.

@@ -296,6 +296,21 @@ Changes:
 12. Cut `HANDOFF.md` to a state note with a changelog; untrack the build outputs.
 13. State the self-host goal as small programs only and lift the data rules in pyuxc.
 
+## Status
+
+The review is closed.
+
+- Changes 1 to 7 are done.
+- Change 8 is measured and has no code.
+- Change 9 is measured and deferred.
+- Change 10: the retries in `sd_request`, the re-init and the unmount on a failed sector are
+  done. The card change is not tested on real hardware. `PSP_TOP` from the child's size and the
+  stack-only gate are dropped. `keep` stays as it is until `setvect` runs the hook with the kept
+  bank selected.
+- Change 11 is dropped: `INI.UXI` stays.
+- Changes 12 and 13 are not started.
+- FAT sectors have their own 512-byte buffer at `$B800` in RAM bank 0.
+
 ## Not verified
 
 - The per-site savings of the compiler changes are estimates from the templates. The three
