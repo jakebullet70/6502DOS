@@ -19,7 +19,32 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-22), `docs/TODO.md` items B6 and F8, built, tested, committed:
+Resume here (2026-12-22), `docs/TODO.md` items B8 and B9, built, tested, committed:
+
+- B8: `FINISH` in `src/utils/zip/ZIP.UXB` renames the old archive to `LIST_NAME`, renames
+  `TEMP_NAME` to the archive's name, then deletes `LIST_NAME`. A rename that fails gives the old
+  archive its name back, deletes `TEMP_NAME` and ends ZIP with exit code 3. ZIP's header says so.
+- B9: `CLEAR_OLD` in `src/dos/EDIT.UXB` renames the file to its `.BAK` name first. It deletes the
+  old `.BAK` and renames again only when the rename fails with an error other than
+  `ERR_NOT_FOUND`. `fat32_rename` looks for the source before the target.
+- No ROM change. `build.py --only ZIP` 0.69 s, `--only EDIT` 1.99 s.
+- ZIPS ok 2.9 s, ZIPDEF ok 2.5 s; ZIPS replaces an entry of `OLD.ZIP` and lists `*.$$$`.
+  EDITSET, a stopped test, ok 2.8 s.
+- A scratch test with `BAK=1`, 4.5 s, deleted after: a new `A.TXT` saved with `A.BAK` on the card
+  leaves `A.BAK` as it was; the next save of `A.TXT` puts the old text in `A.BAK`.
+- ZIP's failed renames are not tested.
+
+Before that (2026-12-22), `docs/TODO.md` item B7, built, committed as `b5c0ac4`:
+
+- `DEF_REFILL` in `src/utils/zip/ZIP.UXB` ends ZIP through `ABORT` with the error's message and
+  exit code 3 when `DOS.READ_FILE` sets `DOS.ERROR`. ZIP's header says so. No ROM change.
+- `build.py --only ZIP` 0.67 s.
+- `tests/ZIPS.PY`, `ZIPDEF.PY`, `UNZIPL.PY`, `UNZIPX.PY` and `UNZIPD.PY` take the card's `sys`
+  from `card/sys`; they named `build/sys`, which is gone.
+- ZIPS ok 2.8 s, ZIPDEF ok 2.5 s, UNZIPL ok 1.4 s, UNZIPX ok 2.1 s, UNZIPD ok 2.3 s.
+- The read error path is not tested: no test makes a read fail.
+
+Before that (2026-12-22), `docs/TODO.md` items B6 and F8, built, tested, committed as `03da8b2`:
 
 - The monitor has the command `Q`: `quit` in `src/asm/monitor.s` ends the running program through
   `exec_quit`, by break with code 0. With no program running it gives `^ Error`, one column right

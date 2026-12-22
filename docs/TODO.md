@@ -33,12 +33,12 @@ The first 10 were read again in the source after the review found them.
   path is not tested: x16emu always has an RTC.
 - B6. Done, with F8. After a BRK in a program the monitor keeps its stack below the BRK, in
   `mon_stack`, and `Q` ends the program. 32 bytes and 1 KERNELZP byte.
-- B7. `src/utils/zip/ZIP.UXB:420`: a short `READ_FILE` is taken as end of file with no test of
-  `DOS.ERROR`. A read error stores a cut entry with a matching CRC, and ZIP exits 0.
-- B8. `src/utils/zip/ZIP.UXB:1289-1295`: `FINISH` deletes the old archive, then renames the work
-  file. A failed rename leaves no archive. The header says the old archive is left as it was.
-- B9. `src/dos/EDIT.UXB:1027-1031`: with `BAK=1`, saving a new file deletes `NAME.BAK` before
-  the rename and forgives `ERR_NOT_FOUND`. An existing `NAME.BAK` is lost and nothing replaces it.
+- B7. Done. `DEF_REFILL` in `src/utils/zip/ZIP.UXB` ends ZIP with the error's message and exit
+  code 3 when a read fails. The error path is not tested.
+- B8. Done. `FINISH` in `src/utils/zip/ZIP.UXB` keeps the old archive as `ZIPLIST.$$$` until the
+  work file has the archive's name. The failed renames are not tested.
+- B9. Done. `CLEAR_OLD` in `src/dos/EDIT.UXB` renames first and deletes the old `.BAK` only when
+  it is in the way.
 - B10. `src/bank6/XBASE.UXB:163`, `src/utils/zip/UNZIP.UXB:887`, `src/utils/helped/HELPED.UXB:68`:
   the "has an extension" test looks for a dot in the whole path. `USE ..\DATA\PEOPLE` gets no
   `.DB`, `UNZIP ..\GAMES` never tries `GAMES.ZIP`. `ZIP.UXB:1316` has the right test.
@@ -330,8 +330,8 @@ MSBASIC, from `MSBASIC/TODO.md`.
 - T2. `tests.py` prints "0 tests, 0 failed" and exits 0 when it finds no golden. The goldens
   and the 132 `.IN` files are on one disk and in no archive.
 - T3. `STOPPED_TESTS` holds 52 names. None has run in a full suite since 2026-10-27.
-- T4. Six tests name `build/sys`, which does not exist: `ZIPS.PY`, `ZIPDEF.PY`, `UNZIPX.PY`,
-  `UNZIPL.PY`, `UNZIPD.PY`, `DBMOD.PY`.
+- T4. `tests/DBMOD.PY` names `build/sys`, which does not exist. `ZIPS.PY`, `ZIPDEF.PY`,
+  `UNZIPX.PY`, `UNZIPL.PY` and `UNZIPD.PY` are done: they name `card/sys`, and their tests pass.
 - T4a. The cards of the tests that use `tests/DBDOT.PY` have no `C:\sys\xbase\XBASE.STR`.
   `RUN XBASE.COM` prints nothing on them. DBEDIT and DBAPPEND fail this way; the rest were not
   run. Their goldens carry the Beta 2 banner.
