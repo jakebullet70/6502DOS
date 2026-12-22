@@ -26,6 +26,7 @@
 ' -- 2, as does an archive that ends inside an entry. A file that cannot be written prints its
 ' -- error message and gives exit code 3 at once. An entry skipped, with a bad CRC or with
 ' -- invalid compressed data gives exit code 3 at the end. Exit code 0 otherwise.
+' -- A file not written in full, with a bad CRC or with invalid compressed data is deleted.
 ' --
 ' -- From a prompt:
 ' --     UNZIP GAMES
@@ -235,6 +236,7 @@ SUB WRITE_BLOCK(AT AS UWORD, BYTES AS UWORD)
     IF DOS.ERROR = 0 THEN DOS.ERROR = DOS.DISK_FULL
     WRITE_ERROR = DOS.ERROR
     DOS.CLOSE_FILE(TARGET)
+    DOS.DELETE(TARGET_NAME)
     PRINT
     FAIL(DOS.ERRMSG(WRITE_ERROR), 3)
   END IF
@@ -841,6 +843,7 @@ SUB EXTRACT_ENTRY()
     IF REMAINING < BUFFER_SIZE THEN COUNT = REMAINING
     IF DOS.READ_FILE(ARCHIVE, @BUFFER, COUNT) <> COUNT THEN
       DOS.CLOSE_FILE(TARGET)
+      DOS.DELETE(TARGET_NAME)
       PRINT
       FAIL("Not a ZIP archive", 2)
     END IF
@@ -853,12 +856,15 @@ SUB EXTRACT_ENTRY()
   ContentsAtW(@EXPECTED + 2) = ContentsAtW(@RECORD + ENTRY_CRC + 2)
   IF BAD_DATA THEN
     PRINT "  invalid compressed data";
-    EXIT_CODE = 3
   ELSEIF CRC <> EXPECTED THEN
     PRINT "  bad CRC "; HEX8(CRC); "  (should be "; HEX8(EXPECTED); ")";
-    EXIT_CODE = 3
+  ELSE
+    PRINT
+    RETURN
   END IF
   PRINT
+  EXIT_CODE = 3
+  DOS.DELETE(TARGET_NAME)
 END SUB
 
 ' ---- the arguments ----
