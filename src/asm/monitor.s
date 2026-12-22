@@ -8,10 +8,12 @@
 ;   TYPE path         print a file
 ;   RUN path [tail]   run a program, with the rest of the line as its command tail; its end
 ;                     prints CR LF, as G does
+;   Q                 end the running program, by break with code 0, after a BRK in it
 ;
 ; Numbers are hex, up to 4 digits. A list is hex bytes and strings in " or '. Spaces and commas
 ; separate. A command is its first letter: DIR is D followed by I, R is RUN and T is TYPE. A BRK shows
-; the registers and comes back to the prompt. The monitor reads and writes through the API and
+; the registers and comes back to the prompt. After a BRK in a program the monitor's stack stays
+; below the BRK, so Q, Ctrl+C and RUN keep the frames of exec. The monitor reads and writes through the API and
 ; prints the message of an API error.
 
 .setcpu "65C02"
@@ -19,9 +21,10 @@
 .include "mem.inc"
 .include "api.inc"
 
-.export monitor, monitor_brk, put_decimal
+.export monitor, monitor_cold, monitor_brk, put_decimal
 .exportzp mon_number
-.import to_upper
+.import to_upper, exec_quit
+.importzp exec_depth
 
 MONITOR_TEXT  = MONITOR_LINE + 2
 LINE_MAX      = 79              ; the prompt, then 78 characters
@@ -33,6 +36,7 @@ TYPE_CHUNK    = 128             ; TYPE reads this many bytes to MONITOR_OUT at a
 .segment "KERNELZP" : zeropage
 
 mon_dump:     .res 2            ; where D goes on from
+mon_stack:    .res 1            ; S at the prompt: $FF, or below a BRK in a running program
 
 .segment "MONZP" : zeropage     ; call-scoped: the overlay in rom.cfg
 
@@ -53,8 +57,12 @@ brk_s:        .res 1
 
 .segment "CODE"
 
-monitor:
+; monitor_cold: the entry from boot, with no program running.
+monitor_cold:
         ldx #$FF
+        stx mon_stack
+monitor:
+        ldx mon_stack
         txs
         ldy #0
         lda #'>'
@@ -105,6 +113,14 @@ error:
         jsr print_line
         bra monitor
 
+; quit: Q. Ends the running program as Ctrl+C does. An error when none runs.
+quit:
+        lda exec_depth
+        beq error
+        lda #0
+        ldx #1                  ; ended by break
+        jmp exec_quit
+
 ; monitor_brk: the IRQ handler jumps here on BRK, with X = S and the stack holding X, A, P and
 ; the address after the BRK's signature byte.
 monitor_brk:
@@ -126,6 +142,11 @@ monitor_brk:
         clc
         adc #5
         sta brk_s
+        lda exec_depth
+        bne @below              ; a program runs: keep the frames of exec above S
+        ldx #$FF
+@below:
+        stx mon_stack
         cld
         cli
         ldy #0
@@ -417,7 +438,11 @@ run:
         sta r1
         lda #>MONITOR_OUT
         sta r1+1
+        lda mon_stack           ; a BRK in the program moves it
+        pha
         jsr API_EXEC
+        plx                     ; keeps A and carry
+        stx mon_stack
         bcc new_line
         jmp api_error
 
@@ -708,9 +733,9 @@ print:
 .segment "RODATA"
 
 commands:
-        .byte "DEFGRT"
+        .byte "DEFGQRT"
 command_routines:
-        .word dump - 1, enter - 1, fill - 1, go - 1, run - 1, type - 1
+        .word dump - 1, enter - 1, fill - 1, go - 1, quit - 1, run - 1, type - 1
 
 reg_names:
         .byte "AXYPS"

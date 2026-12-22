@@ -13,7 +13,7 @@
 .include "api.inc"
 .include "far.inc"
 
-.export api_exec, api_exec_rest, api_exit, api_exitcode, api_keep, api_progpath, exec_break
+.export api_exec, api_exec_rest, api_exit, api_exitcode, api_keep, api_progpath, exec_break, exec_quit
 .import handles_inherit, handles_close, heap_exec, heap_exit, api_str_alloc, CHROUT, con_hide, con_cursor
 .import api_bank_alloc, api_bank_free, bank_exit
 .import jsrfar, bank0, lib_open, lib_read, lib_close, gfx_mode, spr_zero

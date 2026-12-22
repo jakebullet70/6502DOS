@@ -7,7 +7,7 @@
 .include "far.inc"
 
 .import host_on, host_status
-.import CHROUT, gate_init, kernel_init, heap_init, bank_init, monitor, monitor_brk, put_decimal
+.import CHROUT, gate_init, kernel_init, heap_init, bank_init, monitor_cold, monitor_brk, put_decimal
 .import sd_ready
 .importzp mon_number
 .export boot_shell, irq, sprite_hits
@@ -108,7 +108,7 @@ reset:
 @monitor:                       ; no shell, a key chose the monitor, or exec failed
         lda #>PROGRAM_END
         sta PSP_TOP
-        jmp monitor
+        jmp monitor_cold
 
 ; post: shows the power-on screen after the banner: the copyright, the CPU, a count up to the
 ; banked RAM, the VERA version and the size of C:, then counts 2 seconds down. Enter or Space
