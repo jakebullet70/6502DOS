@@ -130,14 +130,16 @@ api_setdate:
         ldy #RTC_YEAR
 rtc_last:
         jsr rtc_put
-        clc
+        bcs rtc_error           ; no RTC answers
         rts
 
 ; rtc_triple: reads RTC registers Y, Y + 1 and Y + 2 with rtc_get, then Y again, and starts
 ; over when Y changed: a minute or a day began between the reads. Returns register Y in A,
-; Y + 1 in Y and Y + 2 in X.
+; Y + 1 in Y and Y + 2 in X. When no RTC answers the first read, it returns to the caller's
+; caller with ERR_NOT_READY and carry set.
 rtc_triple:
         jsr rtc_get
+        bcs rtc_absent
         pha
         iny
         jsr rtc_get
@@ -161,13 +163,21 @@ rtc_triple:
         pla
         rts
 
-; rtc_get: reads RTC register Y, drops its flag bits and gives it from BCD in A. Keeps Y.
-; Changes X.
+rtc_absent:
+        pla                     ; rtc_triple's return address
+        pla
+rtc_error:
+        lda #ERR_NOT_READY      ; carry is set
+        rts
+
+; rtc_get: reads RTC register Y, drops its flag bits and gives it from BCD in A, with carry
+; clear. Returns carry set when the RTC does not answer. Keeps Y. Changes X.
 rtc_get:
         phy
         ldx #RTC
         jsr i2c_read_byte
         ply
+        bcs @done
         and rtc_masks,y
         sta clock_value         ; tens * 16 + ones
         and #$F0
@@ -179,7 +189,9 @@ rtc_get:
         adc clock_twice         ; tens * 6
         eor #$FF
         sec
-        adc clock_value         ; less tens * 6: tens * 10 + ones
+        adc clock_value         ; less tens * 6: tens * 10 + ones, carry set
+        clc
+@done:
         rts
 
 ; rtc_put: writes A, 0 to 99, as BCD to RTC register Y. The seconds get ST set. Changes A, X
