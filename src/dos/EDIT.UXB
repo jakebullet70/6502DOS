@@ -1006,8 +1006,9 @@ END SUB
 
 
 ' Moves FILE_NAME out of the way of a save. With BACKUP = 1 it is renamed to its name with the
-' extension .BAK, after the old .BAK is deleted; else, or when the file is a .BAK, it is
-' deleted. A file that does not exist is no error. Returns 0 or the error number.
+' extension .BAK, and the old .BAK is deleted when it is in the way; else, or when the file is
+' a .BAK, it is deleted. A file that does not exist is no error, and leaves the old .BAK.
+' Returns 0 or the error number.
 FUNCT CLEAR_OLD() AS UBYTE
   DIM BACKUP_NAME AS STRING * 84, DOT AS UBYTE, PLACE AS UBYTE, CODE AS UBYTE
   IF BACKUP = 1 THEN
@@ -1024,8 +1025,11 @@ FUNCT CLEAR_OLD() AS UBYTE
     IF DOT = 0 THEN DOT = LEN(FILE_NAME) + 1
     BACKUP_NAME = LEFT$(FILE_NAME, DOT - 1) + ".BAK"
     IF UCASE$(BACKUP_NAME) <> UCASE$(FILE_NAME) THEN
-      DOS.DELETE(BACKUP_NAME)
       DOS.RENAME(FILE_NAME, BACKUP_NAME)
+      IF DOS.ERROR <> 0 AND DOS.ERROR <> DOS.ERR_NOT_FOUND THEN
+        DOS.DELETE(BACKUP_NAME)
+        DOS.RENAME(FILE_NAME, BACKUP_NAME)
+      END IF
       CODE = DOS.ERROR
       IF CODE = DOS.ERR_NOT_FOUND THEN CODE = 0
       RETURN CODE
