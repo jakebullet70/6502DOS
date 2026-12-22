@@ -784,8 +784,9 @@ END SUB
 
 ' Reads the sheet's frames from the file of HANDLE when READING is 1, or writes them to it when
 ' 0: FRAME_COUNT * FRAME_BYTES bytes. Each bank of the sheet moves straight at $A000, the bank
-' selected, as the DOS reads and writes in the selected bank.
-SUB MOVE_FRAMES(HANDLE AS UWORD, READING AS UBYTE)
+' selected, as the DOS reads and writes in the selected bank. Returns 0 when a write comes short,
+' else 1.
+FUNCT MOVE_FRAMES(HANDLE AS UWORD, READING AS UBYTE) AS UBYTE
   DIM LEFT AS UWORD, PART AS UWORD, GOT AS UWORD, PART_BANK AS UBYTE
   LEFT = FRAME_COUNT * FRAME_BYTES
   PART_BANK = SHEET_BANK
@@ -795,19 +796,21 @@ SUB MOVE_FRAMES(HANDLE AS UWORD, READING AS UBYTE)
     BANK.USE(PART_BANK)
     IF READING <> 0 THEN
       GOT = READ(HANDLE, $A000, PART)
-    ELSE
-      WRITE HANDLE, $A000, PART
+    ELSEIF DOS.WRITE_FILE(HANDLE, $A000, PART) <> PART THEN
+      BANK.USE(CALLER_BANK)
+      RETURN 0
     ENDIF
     PART_BANK = PART_BANK + 1
     LEFT = LEFT - PART
   LOOP
   BANK.USE(CALLER_BANK)
-END SUB
+  RETURN 1
+END FUNCT
 
 ' Writes the sheet to file PICKED as a .SPR file, makes PICKED the file's name, clears CHANGED
 ' and puts Saved in MESSAGE, or shows in a dialog that the file cannot be written.
 SUB SAVE_SHEET()
-  DIM HANDLE AS UWORD
+  DIM HANDLE AS UWORD, WHOLE AS UBYTE
   HANDLE = OPEN(PICKED, O.WRITE)
   IF HANDLE = NOFILE THEN
     GUI.MSGBOX("Save", "Cannot write", PICKED)
@@ -825,9 +828,13 @@ SUB SAVE_SHEET()
   IF EIGHT_BITS <> 0 THEN HEADER(7) = 0
   HEADER(8) = FRAME_COUNT AND 255
   HEADER(9) = FRAME_COUNT >> 8
-  WRITE HANDLE, @HEADER, 32
-  MOVE_FRAMES(HANDLE, 0)
+  WHOLE = 0
+  IF DOS.WRITE_FILE(HANDLE, @HEADER, 32) = 32 THEN WHOLE = MOVE_FRAMES(HANDLE, 0)
   CLOSE HANDLE
+  IF WHOLE = 0 THEN
+    GUI.MSGBOX("Save", "Cannot write", PICKED)
+    RETURN
+  ENDIF
   FILE_NAME = PICKED
   NAMED = 1
   CHANGED = 0
@@ -948,7 +955,11 @@ SUB SAVE_PALETTE()
     RETURN
   ENDIF
   VRAM_MOVE(PALETTE_AT + SLICE * 32, @SLICE_COLORS, 32, VERA_CALL.READ_VRAM)
-  WRITE HANDLE, @SLICE_COLORS, 32
+  IF DOS.WRITE_FILE(HANDLE, @SLICE_COLORS, 32) <> 32 THEN
+    CLOSE HANDLE
+    GUI.MSGBOX("Save Palette", "Cannot write", PICKED)
+    RETURN
+  ENDIF
   CLOSE HANDLE
   PALETTE_NAME = PICKED
   MESSAGE = "Palette saved"
