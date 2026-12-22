@@ -14,7 +14,7 @@
 .include "far.inc"
 
 .export api_exec, api_exec_rest, api_exit, api_exitcode, api_keep, api_progpath, exec_break
-.import handles_inherit, handles_close, heap_exec, heap_exit, api_str_alloc, CHROUT, con_hide
+.import handles_inherit, handles_close, heap_exec, heap_exit, api_str_alloc, CHROUT, con_hide, con_cursor
 .import api_bank_alloc, api_bank_free, bank_exit
 .import jsrfar, bank0, lib_open, lib_read, lib_close, gfx_mode, spr_zero
 .importzp file_size, saved_bank
@@ -215,6 +215,7 @@ exit_none:
 ; exec_break: prints ^C and ends the running program with code 0, by break. con_status jumps
 ; here for Ctrl+C in BREAK_END, from inside any call; exec sets that mode only for a child.
 exec_break:
+        stz con_cursor          ; con_in showed the cursor; the echo overwrites its cell
         ldx #0
 @echo:
         lda break_text,x

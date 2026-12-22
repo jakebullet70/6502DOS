@@ -34,7 +34,7 @@
 
 .export con_init, api_con_line, api_con_edit, api_con_screen, api_con_status, api_con_out, api_con_in, api_con_cursor
 .export api_con_getkey, api_con_keys
-.export api_con_colour, api_con_break, con_hide
+.export api_con_colour, api_con_break, con_hide, con_cursor
 .export CHRIN, CHROUT, clear, spr_zero
 .exportzp con_last_row, con_last_col
 .import font_stream, jsrfar, i2c_read_byte, sft_find, bank_restore, api_read, exec_break
