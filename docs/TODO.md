@@ -25,15 +25,14 @@ The first 10 were read again in the source after the review found them.
 - B3. `src/dos/XCOPY.UXB:234` and `src/dos/TREE.UXB:52`: `FOUND_DIRECTORY` skips every folder
   whose name starts with a dot, not only `.` and `..`. `DELTREE.UXB:123` compares the two names.
   Done: both compare the two names.
-- B4. `src/asm/exec.s:217`, `src/asm/console.s:525,567`: Ctrl+C taken inside `con_in` while the
-  cursor shows leaves `con_cursor` odd. Each later `con_in` then leaves an inverted cell. The fix
-  is `stz con_cursor` in `exec_break`, 2 bytes.
-- B5. `src/asm/clock.s:166-170,131-134`: `rtc_get` drops the carry of `i2c_read_byte`, and
-  `rtc_last` ends in `clc`. With no RTC answering, `gettime`, `getdate`, `settime` and `setdate`
-  report success. Passing the carry through as `ERR_NOT_READY` is 8 to 10 bytes.
-- B6. `src/asm/monitor.s:110-152`: a BRK in a child resets S and goes to the monitor prompt.
-  `exec_depth`, the parent's save banks and the child's handles stay. After 4 such BRKs
-  `api_exec` returns `ERR_NO_MEMORY`. F8 is the fix.
+- B4. Done. `exec_break` in `src/asm/exec.s` clears `con_cursor`, 3 bytes. A Ctrl+C taken inside
+  `con_in` while the cursor showed left `con_cursor` odd, and the next `con_in` left one inverted
+  cell.
+- B5. Done. `rtc_get` in `src/asm/clock.s` passes the carry of `i2c_read_byte`. With no RTC
+  answering, `gettime`, `getdate`, `settime` and `setdate` give error 21. 11 bytes. The error
+  path is not tested: x16emu always has an RTC.
+- B6. Done, with F8. After a BRK in a program the monitor keeps its stack below the BRK, in
+  `mon_stack`, and `Q` ends the program. 32 bytes and 1 KERNELZP byte.
 - B7. `src/utils/zip/ZIP.UXB:420`: a short `READ_FILE` is taken as end of file with no test of
   `DOS.ERROR`. A read error stores a cut entry with a matching CRC, and ZIP exits 0.
 - B8. `src/utils/zip/ZIP.UXB:1289-1295`: `FINISH` deletes the old archive, then renames the work
@@ -254,8 +253,7 @@ Kernel.
   real hardware.
 - F7. Ctrl+C is seen only when a program reads or polls the console. A program that only
   prints cannot be broken. There is no Ctrl+S pause.
-- F8. The monitor has no Q command to end the program and return to the parent: about 10 bytes
-  and a table entry. It fixes B6.
+- F8. Done. The monitor's `Q` ends the running program. See B6.
 - F9. File names outside ASCII show wrong glyphs: the library keeps ISO-8859-15, the font is
   CP437. By reading; not run.
 - F10. Planned and absent: `SYSINIT.COM` and `CONFIG.SYS`, loadable drivers, `CLOCK$`, `AUX`,

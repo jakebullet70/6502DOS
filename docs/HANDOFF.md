@@ -19,7 +19,48 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-22), `docs/TODO.md` items B1 and B2, built, tested, not committed:
+Resume here (2026-12-22), `docs/TODO.md` items B6 and F8, built, tested, committed:
+
+- The monitor has the command `Q`: `quit` in `src/asm/monitor.s` ends the running program through
+  `exec_quit`, by break with code 0. With no program running it gives `^ Error`, one column right
+  of the `Q`.
+- `mon_stack`, a new KERNELZP byte, is S at the monitor's prompt. `monitor_cold`, the entry from
+  `boot.s`, sets it to `$FF`. `monitor_brk` sets it to S at the BRK when `exec_depth` is not 0,
+  and to `$FF` otherwise. `run` saves it on the stack around `API_EXEC`.
+- `exec.s` exports `exec_quit`.
+- Bank 0 +32 bytes, 5766 free. KZP 29 free. Other banks and RAM unchanged.
+- `build.py` 1.77 s.
+- A scratch test at the monitor, 4.5 s: `RUN` of a program that ends in BRK, then `Q`, 6 times,
+  S the same each time; two such programs nested, then `RUN \CHILD.COM R`, then `Q` twice; `Q`
+  with none running gives the error. The scratch files are deleted.
+- EXEC ok 1.6 s, BREAK ok 1.1 s, SHBREAK ok 1.3 s, MONITOR ok 1.1 s.
+- Not tested: `Q` and Ctrl+C at the monitor after a BRK in a child of the shell.
+- PLAN, README and the monitor's help text do not name `Q` yet.
+
+Before that (2026-12-22), `docs/TODO.md` item B5, built, committed as `373859b`:
+
+- `rtc_get` in `src/asm/clock.s` returns carry set when the RTC does not answer, and carry clear
+  with the value.
+- `rtc_triple` tests its first read. On carry set, `rtc_absent` drops `rtc_triple`'s return
+  address and returns `ERR_NOT_READY` to the caller of `api_gettime` or `api_getdate`.
+- `rtc_last` returns `ERR_NOT_READY` when the last write of `api_settime` or `api_setdate` gets
+  no answer. The earlier writes are not tested.
+- `tools/api.py` and `docs/API.md` give error 21 for the four calls.
+- Bank 0 code +11 bytes, 5798 free. Other banks and RAM unchanged.
+- `build.py` 1.60 s.
+- CLOCK ok 1.2 s. x16emu always has an RTC, so the error path is not tested.
+
+Before that (2026-12-22), `docs/TODO.md` item B4, built, committed as `3eda2ea`:
+
+- `exec_break` in `src/asm/exec.s` clears `con_cursor` before it echoes `^C`. `console.s` exports
+  `con_cursor`.
+- Bank 0 code +3 bytes, 5809 free. Other banks and RAM unchanged.
+- `build.py` 1.56 s.
+- BREAK ok 1.2 s, SHBREAK ok 1.3 s. No test reads the screen's color cells, so the inverted cell
+  is not tested.
+- With `con_cursor` left odd, the next `con_in` left one inverted cell and `con_cursor` even.
+
+Before that (2026-12-22), `docs/TODO.md` items B1 and B2, built, tested, committed as `bd0b3cb`:
 
 - B1: `src/bank6/XBASE.UXB` tests `DOS.ERROR <> 0 AND FAILED = 0` after a cmdlet `EXEC`.
 - B2: `ASK_FIELDS` in `src/bank6/DB_CHANGE.UXI` clears `TARGET`; `DO_APPEND` no longer does.
@@ -33,7 +74,7 @@ Resume here (2026-12-22), `docs/TODO.md` items B1 and B2, built, tested, not com
   `tests/DBDOT.PY` have no `C:\sys\xbase\XBASE.STR`, and `RUN XBASE.COM` prints nothing. Their
   goldens carry the Beta 2 banner. CMDLETS is a stopped test.
 
-Before that (2026-12-22), `docs/TODO.md` item B3, built, tested, not committed:
+Before that (2026-12-22), `docs/TODO.md` item B3, built, tested, committed as `e5c07d1`:
 
 - `FOUND_DIRECTORY` in `src/dos/XCOPY.UXB` and `src/dos/TREE.UXB` skips only the names `.` and
   `..`. A directory whose name starts with a dot is walked.
@@ -42,7 +83,7 @@ Before that (2026-12-22), `docs/TODO.md` item B3, built, tested, not committed:
 - Tests ok: XCOPY 3.3 s, XCOPYS 2.9 s. A scratch run with the directories `.HID`, `.HID\IN` and
   `..X` showed all three in `TREE`, and `XCOPY -s` and `-e` copied them. No test in `tests` has a
   dot-named directory.
-- `docs/TODO.md` is the to-do list from the code review of 2026-12-22. It is not committed.
+- `docs/TODO.md` is the to-do list from the code review of 2026-12-22. It is committed as `a083007`.
 
 Before that (2026-12-16), `VOL`, built, not run, committed as `09f4759`:
 
