@@ -13,14 +13,15 @@
 ' -- as the archive's name does.
 ' --
 ' -- An archive name with no . in its last part gets .ZIP added. ZIP writes the new archive
-' -- to ZIPTEMP.$$$, then deletes the old one and renames the work file.
+' -- to ZIPTEMP.$$$, renames the old one ZIPLIST.$$$, renames the work file, then deletes the old
+' -- one.
 ' -- -H or -? as the first parameter runs HELP ZIP.
 ' -- No archive or no files prints Required parameter missing, and a switch but -r prints
 ' -- Invalid switch, each exit code 4. An old archive that is not a ZIP archive, or is ZIP64
 ' -- or split, prints its error, as UNZIP does, exit code 2. A name that matches nothing prints
 ' -- zip warning: name not matched, and a file that does not open zip warning: could not open
 ' -- for reading; each gives exit code 3 at the end. No file to add prints zip error: Nothing
-' -- to do!, and an error in writing prints its message; each ends ZIP with exit code 3 and
+' -- to do!, and an error in reading a file or in writing prints its message; each ends ZIP with exit code 3 and
 ' -- leaves the old archive as it was. Exit code 0 otherwise.
 ' --
 ' -- From a prompt:
@@ -411,13 +412,15 @@ SUB DEF_CLEAR_HEAD()
 END SUB
 
 ' Reads up to 512 bytes of SOURCE into the window, after the AHEAD bytes past CURSOR, and adds
-' them to CRC, LENGTH and AHEAD. A short read sets AT_END.
+' them to CRC, LENGTH and AHEAD. A short read sets AT_END. A read that fails ends ZIP with exit
+' code 3.
 SUB DEF_REFILL()
   DIM LOAD_AT AS UWORD
   LOAD_AT = (CURSOR + AHEAD) AND $7FFF
   BANK.USE(WINDOW_BANK + (LOAD_AT >> 13))
   LOAD_AT = $A000 + (LOAD_AT AND $1FFF)
   COUNT = DOS.READ_FILE(SOURCE, LOAD_AT, BUFFER_SIZE)
+  IF DOS.ERROR <> 0 THEN ABORT(DOS.ERRMSG(DOS.ERROR), 3)
   IF COUNT < BUFFER_SIZE THEN AT_END = 1
   CRC_DATA = LOAD_AT
   CRC_COUNT = COUNT
@@ -1257,6 +1260,8 @@ SUB COPY_OLD()
 END SUB
 
 ' Appends LIST and the end record to TEMP, closes both, and puts TEMP in the archive's place.
+' The old archive keeps the name LIST_NAME until TEMP has the archive's name. A rename that
+' fails gives the old archive its name back, deletes TEMP and ends ZIP with exit code 3.
 SUB FINISH()
   DIM DIRECTORY_START AS ULONG, PART AS UWORD, REST AS ULONG, AT AS UBYTE
   DIRECTORY_START = TEMP_SIZE
@@ -1288,11 +1293,21 @@ SUB FINISH()
   DOS.DELETE(LIST_NAME)
   IF OLD_EXISTS THEN
     DOS.CLOSE_FILE(ARCHIVE)
-    DOS.DELETE(ARCHIVE_NAME)
-    IF DOS.ERROR <> 0 THEN FAIL(DOS.ERRMSG(DOS.ERROR), 3)
+    DOS.RENAME(ARCHIVE_NAME, LIST_NAME)
+    IF DOS.ERROR <> 0 THEN
+      WRITE_ERROR = DOS.ERROR
+      DOS.DELETE(TEMP_NAME)
+      FAIL(DOS.ERRMSG(WRITE_ERROR), 3)
+    END IF
   END IF
   DOS.RENAME(TEMP_NAME, ARCHIVE_NAME)
-  IF DOS.ERROR <> 0 THEN FAIL(DOS.ERRMSG(DOS.ERROR), 3)
+  IF DOS.ERROR <> 0 THEN
+    WRITE_ERROR = DOS.ERROR
+    IF OLD_EXISTS THEN DOS.RENAME(LIST_NAME, ARCHIVE_NAME)
+    DOS.DELETE(TEMP_NAME)
+    FAIL(DOS.ERRMSG(WRITE_ERROR), 3)
+  END IF
+  IF OLD_EXISTS THEN DOS.DELETE(LIST_NAME)
 END SUB
 
 ' ---- the arguments ----

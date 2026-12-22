@@ -13,7 +13,8 @@
 ' -- as the archive's name does.
 ' --
 ' -- An archive name with no . in its last part gets .ZIP added. ZIP writes the new archive
-' -- to ZIPTEMP.$$$, then deletes the old one and renames the work file.
+' -- to ZIPTEMP.$$$, renames the old one ZIPLIST.$$$, renames the work file, then deletes the old
+' -- one.
 ' -- -H or -? as the first parameter runs HELP ZIP.
 ' -- No archive or no files prints Required parameter missing, and a switch but -r prints
 ' -- Invalid switch, each exit code 4. An old archive that is not a ZIP archive, or is ZIP64
@@ -1259,6 +1260,8 @@ SUB COPY_OLD()
 END SUB
 
 ' Appends LIST and the end record to TEMP, closes both, and puts TEMP in the archive's place.
+' The old archive keeps the name LIST_NAME until TEMP has the archive's name. A rename that
+' fails gives the old archive its name back, deletes TEMP and ends ZIP with exit code 3.
 SUB FINISH()
   DIM DIRECTORY_START AS ULONG, PART AS UWORD, REST AS ULONG, AT AS UBYTE
   DIRECTORY_START = TEMP_SIZE
@@ -1290,11 +1293,21 @@ SUB FINISH()
   DOS.DELETE(LIST_NAME)
   IF OLD_EXISTS THEN
     DOS.CLOSE_FILE(ARCHIVE)
-    DOS.DELETE(ARCHIVE_NAME)
-    IF DOS.ERROR <> 0 THEN FAIL(DOS.ERRMSG(DOS.ERROR), 3)
+    DOS.RENAME(ARCHIVE_NAME, LIST_NAME)
+    IF DOS.ERROR <> 0 THEN
+      WRITE_ERROR = DOS.ERROR
+      DOS.DELETE(TEMP_NAME)
+      FAIL(DOS.ERRMSG(WRITE_ERROR), 3)
+    END IF
   END IF
   DOS.RENAME(TEMP_NAME, ARCHIVE_NAME)
-  IF DOS.ERROR <> 0 THEN FAIL(DOS.ERRMSG(DOS.ERROR), 3)
+  IF DOS.ERROR <> 0 THEN
+    WRITE_ERROR = DOS.ERROR
+    IF OLD_EXISTS THEN DOS.RENAME(LIST_NAME, ARCHIVE_NAME)
+    DOS.DELETE(TEMP_NAME)
+    FAIL(DOS.ERRMSG(WRITE_ERROR), 3)
+  END IF
+  IF OLD_EXISTS THEN DOS.DELETE(LIST_NAME)
 END SUB
 
 ' ---- the arguments ----
