@@ -15,7 +15,7 @@
 ' -- A line of dashes and the total length and count of the entries follow. The names are the
 ' -- archive's, with / between folders.
 ' --
-' -- An archive that does not open as given and has no . in its name opens with .ZIP added.
+' -- An archive that does not open as given and has no . in its last part opens with .ZIP added.
 ' -- names pick the entries: each is a name or a pattern with * and ?, in any case, with \ or /
 ' -- between folders. With no names, every entry is picked.
 ' -- -H or -? as the first parameter runs HELP UNZIP.
@@ -884,7 +884,7 @@ IF ARCHIVE_NAME = "" THEN ARGS.FAIL(BAD_PARAMETER, ARGS.MISSING$)
 
 ' ---- the archive ----
 ARCHIVE = DOS.OPEN_FILE(ARCHIVE_NAME, DOS.ACCESS_READ)
-IF ARCHIVE = NOFILE AND INSTR(ARCHIVE_NAME, ".", 1) = 0 THEN
+IF ARCHIVE = NOFILE AND INSTR(MID$(ARCHIVE_NAME, FOLDER_LENGTH(ARCHIVE_NAME) + 1), ".", 1) = 0 THEN
   ARCHIVE_NAME = ARCHIVE_NAME + ".ZIP"
   ARCHIVE = DOS.OPEN_FILE(ARCHIVE_NAME, DOS.ACCESS_READ)
 END IF

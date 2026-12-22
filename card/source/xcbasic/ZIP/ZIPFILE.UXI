@@ -38,6 +38,17 @@ SUB FAIL(MESSAGE AS STRING, CODE AS UBYTE)
   END CODE
 END SUB
 
+' The length of the folder part of PATH: up to its last \ or :, 0 when it has none.
+FUNCT FOLDER_LENGTH(PATH AS STRING) AS UBYTE
+  DIM AT AS UBYTE, LAST AS UBYTE, CHARACTER AS UBYTE
+  LAST = 0
+  FOR AT = 1 TO LEN(PATH)
+    CHARACTER = ASC(MID$(PATH, AT))
+    IF CHARACTER = ASC("\") OR CHARACTER = ASC(":") THEN LAST = AT
+  NEXT
+  RETURN LAST
+END FUNCT
+
 ' Fills CRC_TABLE0 to CRC_TABLE3 with the bytes, low first, of the CRC of each byte value.
 ' Uses CRC.
 SUB CRC_TABLES()
