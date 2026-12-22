@@ -1,0 +1,58 @@
+'=============================================================================================
+' -- Callable Commandlet -----> VOL [level] [SILENT]
+' -- Sets the volume of the bell, the BEL character CHR$(7) that BEEP prints. The level runs
+' -- 0 to 63; 0 is silent and 63, the level at boot, is the loudest.
+' -- VOL level sets the volume and keeps the level in the registry key VOLUME.
+' -- VOL with no level sets the volume from the key VOLUME, or to 63 when the key is missing.
+' -- Prints Volume and the level. SILENT, in capitals, prints nothing.
+' -- Sets P1$ to the level.
+' -- A level that is not a number from 0 to 63 prints Invalid parameter, and a third parameter
+' -- prints Too many parameters; each gives exit code 4. A registry error prints its message
+' -- and gives exit code 1. Exit code 0 otherwise.
+' --
+' -- From a script:
+' --     VOL 20
+' --     VOL SILENT
+'=============================================================================================
+#INCLUDE "DOS.UXI"
+#INCLUDE "HEAP.UXI"
+#INCLUDE "SCOM.UXI"
+#INCLUDE "ARGS.UXI"
+CONST LOUDEST AS UWORD = 63, KEY_NOT_FOUND AS UBYTE = 2
+DIM BELL_LEVEL AS UBYTE AT $030B          ' the console reads it at each BEL; mem.inc
+DIM ARGUMENT AS STRING * 255, LEVEL_TEXT AS STRING * 255
+DIM LEVEL AS UWORD, FROM_REGISTRY AS UBYTE, ERROR_CODE AS UBYTE
+
+ARGUMENT = ARGS.PARAMETER()
+DO WHILE ARGUMENT <> ""
+  IF ARGUMENT = "SILENT" THEN
+    SILENT = 1
+  ELSE
+    IF LEVEL_TEXT <> "" THEN ARGS.FAIL(BAD_PARAMETER, ARGS.TOO_MANY$)
+    LEVEL_TEXT = ARGUMENT
+  END IF
+  ARGUMENT = ARGS.PARAMETER()
+LOOP
+
+IF LEVEL_TEXT = "" THEN
+  FROM_REGISTRY = 1
+  LEVEL_TEXT = DOS.REG_GET("VOLUME", "63")
+  ERROR_CODE = DOS.ERROR
+  IF ERROR_CODE = KEY_NOT_FOUND THEN ERROR_CODE = 0
+END IF
+LEVEL = ARGS.NUMBER(LEVEL_TEXT)
+IF LEVEL > LOUDEST THEN ARGS.FAIL(BAD_PARAMETER, ARGS.INVALID$)
+LEVEL_TEXT = MID$(STR$(LEVEL), 2)
+IF FROM_REGISTRY = 0 THEN
+  DOS.REG_SET("VOLUME", LEVEL_TEXT)
+  ERROR_CODE = DOS.ERROR
+END IF
+IF ERROR_CODE THEN
+  IF SILENT = 0 THEN PRINT DOS.ERRMSG(ERROR_CODE)
+  END ARGS.EXIT_CODE.FAILED
+END IF
+
+BELL_LEVEL = LEVEL
+HEAP.SYS_STRINGS_SET(SLOT_P1, LEVEL_TEXT)
+IF SILENT = 0 THEN PRINT "Volume "; LEVEL_TEXT
+END 0

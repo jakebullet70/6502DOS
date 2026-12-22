@@ -26,7 +26,8 @@ KERNEL_ZP     = $80             ; $80-$FF: the kernel
 STACK         = $0100
 MONITOR_LINE  = $0200           ; the monitor's input line: maximum, length, text
 MONITOR_OUT   = $0280           ; the monitor's output line, and its byte list for E and F
-GATE_PAGE     = $0300           ; $0300-$030B free, then SYS_A to SYS_P, the gate, the call entries
+GATE_PAGE     = $0300           ; $0300-$030A free, BELL_LEVEL, SYS_A to SYS_P, the gate, the call entries
+BELL_LEVEL    = $030B           ; the bell's volume, 0 to 63; con_init sets 63, VOL.SCOM changes it
 ; Trap: UXCBASIC's SYS loads A, X, Y and P from these four bytes and stores them back.
 ; The gate and the vectors must not use them.
 SYS_A         = $030C

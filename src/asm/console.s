@@ -73,7 +73,8 @@ BELL_HZ       = 880
 BELL_FREQUENCY = BELL_HZ * 2684 / 1000 ; a PSG frequency step is 0.3725 Hz
 BELL_LAST     = $1F9FF          ; the wave register of PSG voice 15, after frequency and volume
 BELL_WAVE     = $3F             ; pulse, 50% duty
-BELL_VOLUME   = $C0 | 63        ; left and right, of 63
+BELL_SIDES    = $C0             ; left and right, ORed onto BELL_LEVEL
+BELL_LOUDEST  = 63              ; BELL_LEVEL at boot
 BELL_LOOPS    = 0               ; passes of 256 of bell's wait; 0 means 256
 
 .segment "KERNELZP" : zeropage
@@ -160,7 +161,9 @@ con_init:
         stz con_broke
         stz con_hide
         stz kbd_held
-        lda #$60               ; map 64 rows by 128 columns, 1 bpp tiles
+        lda #BELL_LOUDEST
+        sta BELL_LEVEL
+        lda #$60              ; map 64 rows by 128 columns, 1 bpp tiles
         sta VERA_L1_CONFIG
         lda #SCREEN_MAP >> 9
         sta VERA_L1_MAPBASE
@@ -269,8 +272,8 @@ tab:
         bne tab
         rts
 
-; bell: plays BELL_HZ on PSG voice 15 for about 100 ms at 8 MHz, then silences the voice. Changes
-; A, X, Y and the VERA address.
+; bell: plays BELL_HZ on PSG voice 15 at volume BELL_LEVEL for about 100 ms at 8 MHz, then
+; silences the voice. Changes A, X, Y and the VERA address.
 ; The wait is a counted loop, so it ends with interrupts off.
 bell:
         lda #<BELL_LAST
@@ -281,7 +284,8 @@ bell:
         sta VERA_ADDR_H
         lda #BELL_WAVE
         sta VERA_DATA0
-        lda #BELL_VOLUME
+        lda BELL_LEVEL
+        ora #BELL_SIDES
         sta VERA_DATA0
         lda #>BELL_FREQUENCY
         sta VERA_DATA0
