@@ -20,7 +20,7 @@
 ' -- or split, prints its error, as UNZIP does, exit code 2. A name that matches nothing prints
 ' -- zip warning: name not matched, and a file that does not open zip warning: could not open
 ' -- for reading; each gives exit code 3 at the end. No file to add prints zip error: Nothing
-' -- to do!, and an error in writing prints its message; each ends ZIP with exit code 3 and
+' -- to do!, and an error in reading a file or in writing prints its message; each ends ZIP with exit code 3 and
 ' -- leaves the old archive as it was. Exit code 0 otherwise.
 ' --
 ' -- From a prompt:
@@ -411,13 +411,15 @@ SUB DEF_CLEAR_HEAD()
 END SUB
 
 ' Reads up to 512 bytes of SOURCE into the window, after the AHEAD bytes past CURSOR, and adds
-' them to CRC, LENGTH and AHEAD. A short read sets AT_END.
+' them to CRC, LENGTH and AHEAD. A short read sets AT_END. A read that fails ends ZIP with exit
+' code 3.
 SUB DEF_REFILL()
   DIM LOAD_AT AS UWORD
   LOAD_AT = (CURSOR + AHEAD) AND $7FFF
   BANK.USE(WINDOW_BANK + (LOAD_AT >> 13))
   LOAD_AT = $A000 + (LOAD_AT AND $1FFF)
   COUNT = DOS.READ_FILE(SOURCE, LOAD_AT, BUFFER_SIZE)
+  IF DOS.ERROR <> 0 THEN ABORT(DOS.ERRMSG(DOS.ERROR), 3)
   IF COUNT < BUFFER_SIZE THEN AT_END = 1
   CRC_DATA = LOAD_AT
   CRC_COUNT = COUNT

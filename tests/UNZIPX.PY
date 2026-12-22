@@ -71,5 +71,5 @@ def card(image):
     patch(bad, "CORRUPT.TXT", corrupt)
     patch(bad, "SECRET.TXT", encrypted)
     programs = sorted(glob.glob(os.path.join(ROOT, "build", "bas", "*.COM")))
-    programs += [os.path.join(ROOT, "build", "sys")]
+    programs += [os.path.join(ROOT, "card", "sys")]
     mksd.make(FOLDER, image, extra=programs)
