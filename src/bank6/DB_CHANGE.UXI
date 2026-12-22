@@ -154,6 +154,8 @@ END SUB
 FUNCT ASK_FIELDS(EDITING AS UBYTE) AS UBYTE
   DIM FIELD AS UBYTE, POSITION AS UBYTE, FIELD_KIND AS ENUM.DB.FIELD_KIND
   FIELD = 1
+  ' SCOPE_AT_END reads the end of a number.
+  TARGET = 0
   DO WHILE FIELD <= DB.FIELD_COUNT()
     FAILED = 0
     PRINT STR.PADR(DB.FIELD_NAME(FIELD), 10); ": ";
@@ -199,9 +201,8 @@ SUB DO_APPEND()
     SYNTAX_ERROR()
     RETURN
   ENDIF
-  ' RECORD is the last record added. SCOPE_AT_END reads the end of a number.
+  ' RECORD is the last record added.
   RECORD = CURRENT
-  TARGET = 0
   DO
     CURRENT = DB.APPEND()
     IF DOS.ERROR <> 0

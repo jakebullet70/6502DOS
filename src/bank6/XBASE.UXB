@@ -979,7 +979,7 @@ DO WHILE RUNNING
               REPORT_ERROR("Unknown command")
             ENDIF
           ENDIF
-          IF DOS.ERROR AND FAILED = 0 THEN FILE_ERROR()
+          IF DOS.ERROR <> 0 AND FAILED = 0 THEN FILE_ERROR()
         ENDIF
     END CASE
   ENDIF
