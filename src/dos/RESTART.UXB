@@ -1,0 +1,89 @@
+'=============================================================================================
+' -- RESTART
+' -- restarts the computer at once. A Raspberry Pi that runs X16BareMetal restarts as a whole
+' -- and shows its boot menu again. x16emu on a PC resets the X16.
+' -- Prints Restarting, then sends the SMC its hard-reboot command.
+' -- The SMC is I2C device $42, and its register 1 reboots the computer when it gets a 1. The
+' -- I2C bus is VIA 1 port A, data on bit 0 and clock on bit 1.
+' -- A file that another program holds open is not closed first.
+' -- A parameter prints a message and gives exit code 4. When the SMC does not answer or the
+' -- computer runs on, prints The computer did not restart and gives exit code 1. It does not
+' -- return otherwise.
+' --
+' -- From a prompt:
+' --     RESTART
+'=============================================================================================
+#INCLUDE "DOS.UXI"
+#INCLUDE "HEAP.UXI"
+#INCLUDE "ARGS.UXI"
+CONST SMC_WRITE AS UBYTE = $84            ' the SMC's address $42 times 2, for a write
+CONST POWER_REGISTER AS UBYTE = 1, HARD_REBOOT AS UBYTE = 1
+CONST DATA_PIN AS UBYTE = 1, CLOCK_PIN AS UBYTE = 2, BOTH_PINS AS UBYTE = 3
+CONST TEXT_TICKS AS UWORD = 6             ' VSYNCs for the text to reach the screen
+CONST RESTART_TICKS AS UWORD = 120        ' VSYNCs for the restart to come
+DIM PORT AS UBYTE AT $9F01, DIRECTION AS UBYTE AT $9F03
+DIM ARGUMENT AS STRING * 255
+DIM REFUSED AS UBYTE                      ' 1 when the SMC did not answer a byte
+
+' Waits COUNT VSYNCs.
+SUB WAIT_TICKS(COUNT AS UWORD)
+  DIM START AS UWORD
+  START = DOS.TICKS()
+  DO WHILE DOS.TICKS() - START < COUNT
+  LOOP
+END SUB
+
+' The port bits are 0, so a pin set as an output is low. A pin set as an input goes high.
+SUB PIN_LOW(PIN AS UBYTE)
+  DIRECTION = DIRECTION OR PIN
+END SUB
+
+SUB PIN_HIGH(PIN AS UBYTE)
+  DIRECTION = DIRECTION AND (255 - PIN)
+END SUB
+
+' Sends VALUE, the high bit first, then reads the answer: the SMC holds the data pin low.
+SUB SEND_BYTE(VALUE AS UBYTE)
+  DIM BIT_MASK AS UBYTE
+  BIT_MASK = 128
+  DO WHILE BIT_MASK
+    IF VALUE AND BIT_MASK THEN
+      PIN_HIGH(DATA_PIN)
+    ELSE
+      PIN_LOW(DATA_PIN)
+    END IF
+    PIN_HIGH(CLOCK_PIN)
+    PIN_LOW(CLOCK_PIN)
+    BIT_MASK = BIT_MASK / 2
+  LOOP
+  PIN_HIGH(DATA_PIN)
+  PIN_HIGH(CLOCK_PIN)
+  IF PORT AND DATA_PIN THEN REFUSED = 1
+  PIN_LOW(CLOCK_PIN)
+END SUB
+
+ARGUMENT = ARGS.PARAMETER()
+IF ARGUMENT <> "" THEN
+  IF ASC(ARGUMENT) = ASC("-") THEN ARGS.FAIL(BAD_PARAMETER, ARGS.INVALID_SWITCH$)
+  ARGS.FAIL(BAD_PARAMETER, ARGS.TOO_MANY$)
+END IF
+PRINT "Restarting"
+WAIT_TICKS(TEXT_TICKS)
+
+' The start: data goes low while the clock is high.
+PORT = PORT AND (255 - BOTH_PINS)
+PIN_HIGH(DATA_PIN)
+PIN_HIGH(CLOCK_PIN)
+PIN_LOW(DATA_PIN)
+PIN_LOW(CLOCK_PIN)
+SEND_BYTE(SMC_WRITE)
+IF REFUSED = 0 THEN SEND_BYTE(POWER_REGISTER)
+IF REFUSED = 0 THEN SEND_BYTE(HARD_REBOOT)
+' The stop: data goes high while the clock is high.
+PIN_LOW(DATA_PIN)
+PIN_HIGH(CLOCK_PIN)
+PIN_HIGH(DATA_PIN)
+
+IF REFUSED = 0 THEN WAIT_TICKS(RESTART_TICKS)
+PRINT "The computer did not restart"
+END ARGS.EXIT_CODE.FAILED
