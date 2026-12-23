@@ -1,0 +1,121 @@
+'=============================================================================================
+' -- SHUTDOWN
+' -- turns the computer off. Counts down 30 seconds first. Any key stops it: the power stays on
+' -- and the exit code is 2, or 0 for Ctrl+C. A key typed before the count starts is dropped.
+' -- -NOW does not count.
+' -- Prints Shutting down, then sends the SMC its power-off command.
+' -- The SMC is I2C device $42, and its register 1 turns the power off when it gets a 0. The I2C
+' -- bus is VIA 1 port A, data on bit 0 and clock on bit 1.
+' -- A file that another program holds open is not closed first.
+' -- A bad command line prints a message and gives exit code 4. When the SMC does not answer
+' -- or the power stays on, prints The power did not go off and gives exit code 1. It does not
+' -- return otherwise.
+' --
+' -- From a prompt:
+' --     SHUTDOWN [-NOW]
+'=============================================================================================
+#INCLUDE "DOS.UXI"
+#INCLUDE "HEAP.UXI"
+#INCLUDE "CONS.UXI"
+#INCLUDE "ARGS.UXI"
+CONST SMC_WRITE AS UBYTE = $84            ' the SMC's address $42 times 2, for a write
+CONST POWER_REGISTER AS UBYTE = 1, POWER_OFF AS UBYTE = 0
+CONST DATA_PIN AS UBYTE = 1, CLOCK_PIN AS UBYTE = 2, BOTH_PINS AS UBYTE = 3
+CONST COUNT_SECONDS AS UBYTE = 30
+CONST SECOND_TICKS AS UWORD = 60          ' VSYNCs in a second
+CONST TEXT_TICKS AS UWORD = 6             ' VSYNCs for the text to reach the screen
+CONST POWER_TICKS AS UWORD = 120          ' VSYNCs for the power to go off
+DIM PORT AS UBYTE AT $9F01, DIRECTION AS UBYTE AT $9F03
+DIM ARGUMENT AS STRING * 255
+DIM REFUSED AS UBYTE                      ' 1 when the SMC did not answer a byte
+
+' Waits COUNT VSYNCs.
+SUB WAIT_TICKS(COUNT AS UWORD)
+  DIM START AS UWORD
+  START = DOS.TICKS()
+  DO WHILE DOS.TICKS() - START < COUNT
+  LOOP
+END SUB
+
+' Counts down COUNT_SECONDS on one row. A key ends the program with exit code CANCELLED.
+SUB COUNT_DOWN()
+  DIM SECONDS AS UBYTE, START AS UWORD
+  DO WHILE GETEXTKEY() <> 0               ' drop the keys typed ahead
+  LOOP
+  START = DOS.TICKS()
+  SECONDS = COUNT_SECONDS
+  DO WHILE SECONDS
+    POS(0) = 0
+    PRINT "Shutdown in"; SECONDS; "s, press any key to stop"; CONS.CLEAR_EOL$;
+    DO WHILE DOS.TICKS() - START < SECOND_TICKS
+      IF GETEXTKEY() <> 0 THEN
+        PRINT
+        PRINT "Shutdown stopped"
+        END ARGS.EXIT_CODE.CANCELLED
+      END IF
+    LOOP
+    START = START + SECOND_TICKS
+    SECONDS = SECONDS - 1
+  LOOP
+  POS(0) = 0
+  PRINT CONS.CLEAR_EOL$;
+END SUB
+
+' The port bits are 0, so a pin set as an output is low. A pin set as an input goes high.
+SUB PIN_LOW(PIN AS UBYTE)
+  DIRECTION = DIRECTION OR PIN
+END SUB
+
+SUB PIN_HIGH(PIN AS UBYTE)
+  DIRECTION = DIRECTION AND (255 - PIN)
+END SUB
+
+' Sends VALUE, the high bit first, then reads the answer: the SMC holds the data pin low.
+SUB SEND_BYTE(VALUE AS UBYTE)
+  DIM BIT_MASK AS UBYTE
+  BIT_MASK = 128
+  DO WHILE BIT_MASK
+    IF VALUE AND BIT_MASK THEN
+      PIN_HIGH(DATA_PIN)
+    ELSE
+      PIN_LOW(DATA_PIN)
+    END IF
+    PIN_HIGH(CLOCK_PIN)
+    PIN_LOW(CLOCK_PIN)
+    BIT_MASK = BIT_MASK / 2
+  LOOP
+  PIN_HIGH(DATA_PIN)
+  PIN_HIGH(CLOCK_PIN)
+  IF PORT AND DATA_PIN THEN REFUSED = 1
+  PIN_LOW(CLOCK_PIN)
+END SUB
+
+ARGUMENT = UCASE$(ARGS.PARAMETER())
+IF ARGUMENT = "" THEN
+  COUNT_DOWN()
+ELSEIF ARGUMENT <> "-NOW" THEN
+  IF ASC(ARGUMENT) = ASC("-") THEN ARGS.FAIL(BAD_PARAMETER, ARGS.INVALID_SWITCH$)
+  ARGS.FAIL(BAD_PARAMETER, ARGS.INVALID$)
+ELSEIF ARGS.PARAMETER() <> "" THEN
+  ARGS.FAIL(BAD_PARAMETER, ARGS.TOO_MANY$)
+END IF
+PRINT "Shutting down"
+WAIT_TICKS(TEXT_TICKS)
+
+' The start: data goes low while the clock is high.
+PORT = PORT AND (255 - BOTH_PINS)
+PIN_HIGH(DATA_PIN)
+PIN_HIGH(CLOCK_PIN)
+PIN_LOW(DATA_PIN)
+PIN_LOW(CLOCK_PIN)
+SEND_BYTE(SMC_WRITE)
+IF REFUSED = 0 THEN SEND_BYTE(POWER_REGISTER)
+IF REFUSED = 0 THEN SEND_BYTE(POWER_OFF)
+' The stop: data goes high while the clock is high.
+PIN_LOW(DATA_PIN)
+PIN_HIGH(CLOCK_PIN)
+PIN_HIGH(DATA_PIN)
+
+IF REFUSED = 0 THEN WAIT_TICKS(POWER_TICKS)
+PRINT "The power did not go off"
+END ARGS.EXIT_CODE.FAILED
