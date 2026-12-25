@@ -42,7 +42,7 @@ SPI_SELECT    = $01             ; VERA_SPI_CTRL bits
 SPI_SLOW      = $02
 SPI_AUTOTX    = $04             ; each read of VERA_SPI_DATA starts the next transfer
 
-.segment "KERNELZP" : zeropage
+.segment "FATZP" : zeropage     ; call-scoped: the overlay in rom.cfg
 
 sd_ptr:       .res 2            ; where the next sector goes
 

@@ -104,20 +104,21 @@ The UXCBASIC library is the folder `lib/`. Each file holds one namespace of the 
 | `$01` | ROM bank select (hardware) |
 | `$02–$21` | `r0–r15`, the API registers, laid out as in the stock KERNAL |
 | `$22–$7F` | the program. The UXCBASIC runtime uses `$22–$4F`, and `$50–$7F` is free |
-| `$80–$FF` | the kernel |
+| `$80–$A8` | the kernel (Kernel zero page, below) |
+| `$A9–$FF` | the program |
 | `$0100–$01FF` | 6502 stack |
-| `$0200–$02FF` | the monitor's input line at `$0200`, its output line at `$0280` |
-| `$0300–$030B` | free |
+| `$0200–$027F` | the PSP of the running program (section 7) |
+| `$0280–$02F7` | kernel variables: the state of the console, the hooks, `exec` and the string heaps, 95 bytes in use |
+| `$02F8–$02FF` | the request of a block driver's input command (section 6) |
+| `$0300–$030A` | free |
+| `$030B` | the bell's volume |
 | `$030C–$030F` | the A, X, Y and P bytes of UXCBASIC's `SYS` |
 | `$0310–$033F` | the gate code |
 | `$0340–$03FF` | the call entries, 3 bytes each: room for 64 calls |
-| `$0400–$05FF` | the variables and file buffers of `reg_get` and `reg_set`, `$0400–$056A` in use |
-| `$0600–$06F7` | kernel variables: the drive table, and the state of the console, the SD driver, `exec` and the string heaps |
-| `$06F8–$06FF` | the request of a block driver's input command (section 6) |
-| `$0700–$07FF` | the PSP of the running program (section 7) |
+| `$0400–$07FF` | the program. `exec` writes the command tail at `$0780` and the byte at `$0701` before the start (section 7) |
 | `$0801–$9EFF` | the program |
 | `$9F00–$9FFF` | I/O: VIAs, VERA, YM2151 |
-| `$A000–$BFFF` bank 0 | kernel tables: the system file table at `$A000`, the FAT32 library's variables at `$A100–$A7FF`, the keyboard queue at `$A800–$A80A`, the keycode ring at `$A80B–$A84F` and the mouse at `$A850–$A863` (section 6), the library's sector buffer at `$A900–$AAFF`, `rename`'s new path at `$AB00–$ABFF`, the bank owner table at `$AC00–$ACFF` (Banked RAM, below), the FAT32 library's 16 contexts at `$AD00–$AEFF`, the library's FAT sector buffer at `$B800–$B9FF` |
+| `$A000–$BFFF` bank 0 | kernel tables: the system file table at `$A000`, the FAT32 library's variables at `$A100–$A7FF`, the keyboard queue at `$A800–$A80A`, the keycode ring at `$A80B–$A84F` and the mouse at `$A850–$A863` (section 6), the library's sector buffer at `$A900–$AAFF`, `rename`'s new path at `$AB00–$ABFF`, the bank owner table at `$AC00–$ACFF` (Banked RAM, below), the FAT32 library's 16 contexts at `$AD00–$AEFF`, the library's FAT sector buffer at `$B800–$B9FF`, the monitor's input line at `$BA00` and its output line at `$BA80`, and at `$BB00–$BFFF` the drive table, the variables and file buffers of `reg_get` and `reg_set`, and the monitor's variables, `$BB00–$BCFC` in use |
 | `$A000–$BFFF` bank 11 | VARBANK, the shared string heap (String heaps, below) |
 | `$A000–$BFFF` banks 1 to 10, 12 and up | handed out by `bank_alloc`: `exec`'s saves (section 7) and the programs' banks |
 | `$C000–$FFFF` ROM bank 0 | kernel core and the vectors. `$FFCF` and `$FFD2` jump to `con_in` and `con_out`, and `$FFF6–$FFF9` hold `MIST` (section 10) |
@@ -143,6 +144,16 @@ VRAM:
 | `$1FA00–$1FBFF` | the palette |
 | `$1FC00–$1FFFF` | the sprite attributes: 128 sprites of 8 bytes |
 
+- Kernel zero page: `src/asm/rom.cfg` lays it out. `$80–$90` lives from one call to the next: the
+  low byte of the VSYNC count at `$80`, which `SI.COM` reads, the gate, the console and the FAT32
+  library's buffer pointer. `$91–$A8` is call-scoped: segments of routines that never call each
+  other share its bytes.
+- Trap: a value in a call-scoped segment does not survive a call into a segment at the same
+  address. All 41 bytes are taken, so a new variable goes to `KERNELRAM` or RAM bank 0.
+- Trap: a routine with variables in `BANK0RAM` runs with RAM bank 0 selected. It selects the
+  caller's bank to read or write the caller's buffer.
+- The kernel leaves `$22–$7F`, `$A9–$FF` and `$0400–$07FF` alone, but for the two writes of `exec`
+  and its copies of a parent.
 - Trap: code in ROM that writes `$01` fetches its next instruction from the new bank. Every
   change of ROM bank goes through the gate at `$0310`.
 - `FARCALL target` (`src/asm/far.inc`) calls a routine in another ROM bank: 6 bytes a call,
@@ -461,7 +472,7 @@ Drivers follow MS-DOS 2.0's device drivers.
   MS-DOS does: x16-rom's FAT32 library, in ROM bank 1. Each unit of a block driver gets the
   next drive letter.
 - A block driver has `DEV_CHAR` clear and holds its number of units in the name field. Its
-  input and output commands take a request at `$06F8`: the unit, the number of sectors, the
+  input and output commands take a request at `$02F8`: the unit, the number of sectors, the
   buffer, and the first sector in 4 bytes. They return carry set and A = the error on a fault.
 - The library's glue, `src/asm/fat32glue.s`, fills the request for each sector the library
   reads or writes: unit 0, one sector, the library's sector buffer. It calls the SD card
@@ -564,7 +575,7 @@ Drivers follow MS-DOS 2.0's device drivers.
   the rest with `exec_rest`. `T_RGEND` closes the file after the last region.
 - A program that starts with a BASIC line `SYS n`, as a UXCBASIC program does, starts at `n`. Any
   other program starts at `$0801`.
-- The PSP at `$0700`:
+- The PSP at `$0200`:
 
   | Offset | Size | Field |
   |---|---|---|
@@ -575,22 +586,30 @@ Drivers follow MS-DOS 2.0's device drivers.
   | `$04` | 3 | `PSP_HOOK`: the address of the program's IRQ hook, 0 in the high byte for none, then its RAM bank |
   | `$18` | 20 | the handles: each a system file table entry number, or `$FF` when closed |
   | `$2C` | 84 | the program's path as `exec` got it: a length byte, then up to 83 characters |
-  | `$80` | 128 | the command tail: a length byte, the text after the program's name, then CR |
 
   - At boot handles 0, 1 and 2 share the `CON` entry.
+  - The command tail is at `$0780`, 128 bytes in the program's own memory: a length byte, the text
+    after the program's name, then CR. A program that needs the bytes reads its tail first.
   - The tail keeps the space before the first argument, as MS-DOS's does. `exec` cuts it to 126
     characters.
   - Still to add: the disk error handler in force when the program started, and the bank of
     the environment.
-- `exec` copies the parent's pages from the PSP up to `PSP_TOP`, then a page of `r0` to `$7F`,
-  to a run of banks from `bank_alloc`, from `$A000` of its first bank. The run is
-  (`PSP_TOP` - `$07` + 2 + 31) / 32 banks: a save of the whole program area takes 5, boot's
-  save for the shell 1. `save_bank` in the kernel's zero page holds each level's first bank.
+  - Trap: `exec` also writes the bank of `PSP_HEAP` at `$0701`. A program built before the PSP lay
+    at `$0200` reads it there. Its write of `PSP_TOP` at `$0702` does nothing, so `exec` saves
+    its whole area, 5 banks. A program with a heap of its own from `STR_HEAP` that
+    also uses `STR_SET` must be built again.
+- `exec` copies the parent's PSP, its zero page and its pages from `$0400` up to `PSP_TOP` to a run
+  of banks from `bank_alloc`: the PSP at `$A000` of its first bank, the zero page at `$A100`, the
+  pages from `$A200`. The run is (`PSP_TOP` - `$03` + 2 + 31) / 32 banks: a save of the whole
+  program area takes 5, boot's save for the shell 1. `save_bank` holds each level's first bank.
+- The copy back leaves out the kernel's bytes: `$80–$A8` and `$0280–$02FF`.
+- `exec` reads the path and the tail with the caller's RAM bank selected, so both can lie at
+  `$A000–$BFFF`.
 - The run belongs to the parent, so `exit` of the child does not free it. The parent frees it
   when the copy back ends.
   `exec` sets a child's `PSP_TOP` to the page of `$9EFF`; a UXCBASIC program sets its own at
   start-up (section 12). `exec` copies no page past `$9EFF`, whatever `PSP_TOP` holds.
-- Boot sets `PSP_TOP` to the PSP's page before it runs the shell, so that save is 2 pages.
+- `PSP_TOP` is 0 when boot runs the shell, so that save is 2 pages.
   The monitor's `PSP_TOP` is the page of `$9EFF`.
   It builds the child's PSP in place: copies of the parent's handles, each counted once more in its
   system file table entry, and the command tail. The child starts with the parent's RAM bank.

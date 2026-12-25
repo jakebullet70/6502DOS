@@ -48,7 +48,7 @@
 T_TOP   .block
         #tpl
         #hi lda, S0
-        sta $0702
+        sta $0202
         #endtpl
         .endblock
 

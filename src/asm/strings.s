@@ -19,7 +19,7 @@
 
 .export api_str_alloc, api_str_free, api_str_gc, api_str_heap
 .export heap_init, heap_exec, heap_exit
-.importzp exec_depth
+.import exec_depth
 
 .segment "STRZP" : zeropage     ; call-scoped: the overlay in rom.cfg
 
@@ -74,6 +74,7 @@ heap_fill:
 heap_exec:
         lda #VARBANK
         sta PSP_HEAP
+        sta OLD_PSP_HEAP
         sta RAM_BANK
         lda exec_depth
         asl

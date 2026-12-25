@@ -984,7 +984,7 @@ To do, not designed yet:
     the first `DIM` that uses it.
   - `DIM R AS ITEM` makes a record. `DIM STOCK(20) AS ITEM` makes an array of 20. A record
     variable has no mark.
-  - `DIM PSP AS PSPREC AT $0700` places a record at a fixed address, as `DIM ... AT` does for
+  - `DIM PSP AS PSPREC AT $0200` places a record at a fixed address, as `DIM ... AT` does for
     a variable (NM.AT, flag `K.SY.FIXED`). Its fields are fixed addresses. 6502DOS's PSP, system
     file table entry and FAT directory entry are records at fixed addresses.
   - A 32-bit field, such as a FAT file size, is a `LONG` or `ULONG` field.

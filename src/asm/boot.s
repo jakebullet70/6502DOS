@@ -8,19 +8,22 @@
 
 .import host_on, host_status
 .import CHROUT, gate_init, kernel_init, heap_init, bank_init, monitor_cold, monitor_brk, put_decimal
-.import sd_ready, hook, hook_kept, smc_init, smc_fill
+.import sd_ready, hook, smc_init, smc_fill
 .importzp mon_number, gate_a
-.export boot_shell, irq, sprite_hits
+.export boot_shell, irq, sprite_hits, ticks_high
 .exportzp ticks
 
 .define SHELL_PATH "C:\sys\ROMSHELL.COM"   ; starts the shell in ROM banks 3 and 4
 
 .segment "KERNELZP" : zeropage
 
-ticks:        .res 4            ; VSYNCs since boot
+; Trap: si reads ticks at $80. boot.s links first, so ticks is the first byte.
+ticks:        .res 1            ; the low byte of the VSYNCs since boot
+        .assert ticks = KERNEL_ZP, lderror, "si reads ticks at KERNEL_ZP"
 
 .segment "KERNELRAM"
 
+ticks_high:   .res 3            ; the other 3 bytes of the VSYNCs since boot
 sprite_hits:  .res 1            ; bits 7 to 4: the sprite groups that collided since the clear
 
 .segment "CODE"
@@ -35,23 +38,22 @@ reset:
         stz KERNEL_ZP,x
         dex
         bpl @zero
+        inx
+@kernel:                        ; the PSP of the monitor, with no path and BREAK_OFF, which saves no
+        stz PSP,x               ; page in exec, and the kernel's variables
+        inx
+        bne @kernel
         stz ROM_BANK            ; trap: reads back as noise until written
         stz RAM_BANK
         stz KBD_COUNT
         stz KBD_HEAD
         stz KBD_TAIL
-        stz sprite_hits
-        stz hook+1
-        stz hook_kept+1
-        stz PSP_HOOK+1
         jsr smc_init
         jsr gate_init
         jsr kernel_init
         jsr heap_init
         jsr bank_init
         sty r2                  ; the number of banks, for post
-        stz PSP_BREAK           ; BREAK_OFF for the monitor
-        stz PSP_PATH            ; the monitor has no path
         lda #$01                ; VSYNC
         sta VERA_IEN
         cli
@@ -71,8 +73,6 @@ reset:
         jsr print
         jsr post
         bcs @monitor
-        lda #>PSP               ; exec saves only boot's PSP and zero page
-        sta PSP_TOP
 @shell:
         ldx #.strlen(SHELL_PATH)
 @copy:
@@ -370,11 +370,11 @@ irq:
         sta VERA_ISR
         inc ticks
         bne @done
-        inc ticks+1
+        inc ticks_high
         bne @done
-        inc ticks+2
+        inc ticks_high+1
         bne @done
-        inc ticks+3
+        inc ticks_high+2
 @done:
         phy
         lda RAM_BANK

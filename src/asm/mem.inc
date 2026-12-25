@@ -20,12 +20,31 @@ r13           = $1C
 r14           = $1E
 r15           = $20
 PROGRAM_ZP    = $22             ; $22-$7F: the program
-KERNEL_ZP     = $80             ; $80-$FF: the kernel
+KERNEL_ZP     = $80             ; $80-$A8: the kernel; rom.cfg lays it out
+PROGRAM_ZP_HIGH = $A9           ; $A9-$FF: the program
 
 ; RAM
 STACK         = $0100
-MONITOR_LINE  = $0200           ; the monitor's input line: maximum, length, text
-MONITOR_OUT   = $0280           ; the monitor's output line, and its byte list for E and F
+PSP           = $0200           ; $0200-$027F: the PSP of the running program
+PSP_STACK     = $0200           ; the stack pointer exec called the program with
+PSP_HEAP      = $0201           ; the RAM bank of the program's string heap
+PSP_TOP       = $0202           ; the program's last page, the last one exec saves; >PROGRAM_END
+                                ; until the program sets it
+PSP_BREAK     = $0203           ; what Ctrl+C does: a BREAK_ mode of api.inc
+PSP_HOOK      = $0204           ; the program's IRQ hook: its address, 0 in the high byte for none,
+                                ; then its RAM bank
+PSP_HANDLES   = $0218           ; 20 handles, each an SFT entry number, $FF when closed
+HANDLES       = 20
+PSP_PATH      = $022C           ; a length byte, then the path exec ran the program with
+PATH_MAX      = 83              ; the longest path PSP_PATH keeps
+PSP_SIZE      = $80
+.assert PSP_PATH + PATH_MAX + 1 = PSP + PSP_SIZE, error, "the path ends the PSP"
+KERNEL_RAM    = $0280           ; $0280-$02F7: kernel variables, segment KERNELRAM
+; The request of a block driver's input command. The kernel fills it before each call.
+BLK_UNIT      = $02F8           ; the unit
+BLK_COUNT     = $02F9           ; the number of sectors, 1 to 255
+BLK_BUFFER    = $02FA           ; where the sectors go, 2 bytes
+BLK_SECTOR    = $02FC           ; the first sector, 4 bytes, the low byte first
 GATE_PAGE     = $0300           ; $0300-$030A free, BELL_LEVEL, SYS_A to SYS_P, the gate, the call entries
 BELL_LEVEL    = $030B           ; the bell's volume, 0 to 63; con_init sets 63, VOL.SCOM changes it
 ; Trap: UXCBASIC's SYS loads A, X, Y and P from these four bytes and stores them back.
@@ -35,32 +54,17 @@ SYS_X         = $030D
 SYS_Y         = $030E
 SYS_P         = $030F
 ; The gate code runs at $0310-$033F. GATE_ENTRIES, the first call entry, is in api.inc.
-; $0400-$05FF: the variables and buffers of reg_get and reg_set (reg.s), segment REGRAM.
-KERNEL_RAM    = $0600           ; $0600-$06F7: kernel variables, segment KERNELRAM
-; The request of a block driver's input command. The kernel fills it before each call.
-BLK_UNIT      = $06F8           ; the unit
-BLK_COUNT     = $06F9           ; the number of sectors, 1 to 255
-BLK_BUFFER    = $06FA           ; where the sectors go, 2 bytes
-BLK_SECTOR    = $06FC           ; the first sector, 4 bytes, the low byte first
-PSP           = $0700           ; the PSP of the running program
-PSP_STACK     = $0700           ; the stack pointer exec called the program with
-PSP_HEAP      = $0701           ; the RAM bank of the program's string heap
-PSP_TOP       = $0702           ; the program's last page, the last one exec saves; >PROGRAM_END
-                                ; until the program sets it
-PSP_BREAK     = $0703           ; what Ctrl+C does: a BREAK_ mode of api.inc
-PSP_HOOK      = $0704           ; the program's IRQ hook: its address, 0 in the high byte for none,
-                                ; then its RAM bank
-PSP_HANDLES   = $0718           ; 20 handles, each an SFT entry number, $FF when closed
-HANDLES       = 20
-PSP_PATH      = $072C           ; a length byte, then the path exec ran the program with
-PATH_MAX      = 83              ; the longest path PSP_PATH keeps
+PROGRAM_LOW   = $0400           ; $0400-$07FF: the program. exec writes the next two before the start
+; Trap: programs built before the PSP moved read the bank of their string heap here, and STR_SET
+; of their HEAP.UXI writes to that bank.
+OLD_PSP_HEAP  = $0701
 COMMAND_TAIL  = $0780           ; a length byte, then the text after the program's name, then CR
 TAIL_MAX      = 126             ; the longest command tail
 PROGRAM       = $0801           ; $0801-$9EFF: the program
 PROGRAM_END   = $9EFF
-; exec saves the parent's pages from PSP to PSP_TOP, then a page of r0 to PROGRAM_ZP_END, to a
-; run of banks from bank_alloc. EXEC_LEVELS programs run one inside another at most, while the
-; saves fit.
+; exec saves the parent's PSP, its zero page, r0 to PROGRAM_ZP_END and PROGRAM_ZP_HIGH to $FF, and
+; its pages from PROGRAM_LOW to PSP_TOP to a run of banks from bank_alloc. EXEC_LEVELS programs run
+; one inside another at most, while the saves fit.
 PROGRAM_ZP_END = $7F
 EXEC_LEVELS   = 4
 BANKED_RAM    = $A000           ; $A000-$BFFF, the bank in RAM_BANK
@@ -107,6 +111,11 @@ HOST_CWD      = $AF00           ; $AF00-$AF4F: hostfs.inc's current directory, f
 HOST_LINE     = $AF50           ; $AF50-$AFCF: hostfs.inc's line of a listing or a status
 HOST_PATHS    = $B000           ; $B000-$B7FF: hostfs.inc's path of each channel, 128 bytes each
 FAT32_FAT_BUFFER = $B800        ; $B800-$B9FF: the FAT32 library's FAT sector buffer, FATCACHERAM
+MONITOR_LINE  = $BA00           ; the monitor's input line: maximum, length, text
+MONITOR_OUT   = $BA80           ; the monitor's output line, and its byte list for E and F
+MONITOR_END   = $BB00
+BANK0_VARIABLES = $BB00         ; $BB00-$BFFF: the drive table, and the variables of reg.s and
+                                ; monitor.s, segment BANK0RAM
 BANK_SYSTEM   = $FF             ; BANK_OWNER: a kernel bank, or a bank the machine lacks
 BANK_FIRST    = $80             ; BANK_OWNER: the first bank of a run
 BANK_KEPT     = $FE             ; BANK_OWNER: a bank of a program that ended with keep

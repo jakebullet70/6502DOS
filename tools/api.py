@@ -200,14 +200,15 @@ CALLS = [
          "code. The file starts with its load address, which must be $0801, and the rest loads "
          "at $0801, up to $9EFF. A file that fills $0801-$9EFF stays open for `exec_rest`. A "
          "program that starts with a BASIC line `SYS n` starts at n, any other at $0801. The "
-         "program gets the command tail in its PSP at $0780: cut to 126 characters, and "
+         "program gets the command tail at $0780, in its own memory: cut to 126 characters, and "
          "followed by a CR that the length does not count. `exec` sets `P1$` to `P9$` to the "
          "first 9 words of the tail. A space ends a word. A `\"` turns quoting on and off and is "
          "not part of the word. A word `\"\"` leaves its slot empty, and so do the slots after "
          "the last word. A word with no room in VARBANK leaves its slot and the ones after it "
          "empty. Its handles are copies of the "
-         "caller's. `exec` saves the caller's pages from $0700 to the page in its `PSP_TOP`, "
-         "$0702, then its zero page from r0 to $7F, in a run of RAM banks from `bank_alloc`, and "
+         "caller's. `exec` saves the caller's PSP, its zero page, r0 to $7F and $A9 to $FF, and its "
+         "pages from $0400 to the page in `PSP_TOP`, $0202, in a run of RAM banks from "
+         "`bank_alloc`, and "
          "frees the run when the program ends. No free run gives error 8, and so does a fifth "
          "program inside 4.",
          in_=[("r0", "path"), ("r1", "command tail, length-prefixed")],

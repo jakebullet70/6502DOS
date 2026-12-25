@@ -72,15 +72,12 @@ FIND_GENERATION = FIND_POS + 3  ; host_generation of the slot
 host_on:      .res 1            ; $FF: the calls go to the host; bit 7 tests it
 host_status:  .res 1            ; x16emu's STATUS, which host_readst shows it
 host_irq:     .res 1            ; host_begin: the flags before it masked interrupts
-
-.segment "REGRAM"
-
-host_name:    .res 80           ; the path in hand, from the root, / for \, ended by 0
-host_item:    .res HOST_ITEM_SIZE
 host_ptr_save: .res 1           ; read and written with another RAM bank selected
 
 .segment "FATBSS"
 
+host_name:    .res 80           ; the path in hand, from the root, / for \, ended by 0
+host_item:    .res HOST_ITEM_SIZE
 host_flags:   .res 16           ; a byte for each channel
 host_generation: .res HOST_DIR_COUNT ; moves on each time a slot of HOST_DIRS is taken over
 host_channel: .res 1            ; the channel in hand
@@ -1215,8 +1212,6 @@ host_find_dir:
 @end:
         jsr host_abs
         bcs @done
-        lda #HOST_BANK
-        sta RAM_BANK
         lda #HOST_DIR_COUNT - 1
         sta host_ptr_save
 @slot:
@@ -1225,17 +1220,16 @@ host_find_dir:
         ldy #$FF
 @compare:
         iny
-        lda (fat32_ptr2),y
+        jsr host_peek
         cmp host_name,y
         bne @differ
         cmp #0
         bne @compare
-        lda host_ptr_save       ; RAM bank 0 again below
+        lda host_ptr_save
         bra @found
 @differ:
         dec host_ptr_save
         bpl @slot
-        stz RAM_BANK
         lda host_next_dir
         pha
         tax
@@ -1249,20 +1243,36 @@ host_find_dir:
         pla
         pha
         jsr host_dir_ptr
-        lda #HOST_BANK
-        sta RAM_BANK
         ldy #$FF
 @copy:
         iny
         lda host_name,y
-        sta (fat32_ptr2),y
+        jsr host_poke
         bne @copy
         pla
 @found:
-        stz RAM_BANK
         sta host_slot
         clc
 @done:
+        rts
+
+; host_peek: returns A = byte Y at fat32_ptr2 in HOST_BANK, and Z from A. RAM bank 0 must be
+; selected, and is again.
+host_peek:
+        lda #HOST_BANK
+        sta RAM_BANK
+        lda (fat32_ptr2),y
+        stz RAM_BANK            ; keeps Z
+        rts
+
+; host_poke: stores A in byte Y at fat32_ptr2 in HOST_BANK, and returns Z from A. RAM bank 0 must be
+; selected, and is again. Changes X.
+host_poke:
+        ldx #HOST_BANK
+        stx RAM_BANK
+        sta (fat32_ptr2),y
+        stz RAM_BANK
+        tax
         rts
 
 ; host_dir_ptr: points fat32_ptr2 at slot A of HOST_DIRS. Changes A.
@@ -1447,15 +1457,12 @@ host_in_window:
 ; host_item_get: copies entry host_want of HOST_WINDOW to host_item. Changes A and Y.
 host_item_get:
         jsr host_window_ptr
-        lda #HOST_BANK
-        sta RAM_BANK
         ldy #HOST_ITEM_SIZE - 1
 @copy:
-        lda (fat32_ptr2),y
+        jsr host_peek
         sta host_item,y
         dey
         bpl @copy
-        stz RAM_BANK
         rts
 
 ; host_window_ptr: points fat32_ptr2 at entry host_want of HOST_WINDOW. Changes A and Y.
@@ -1495,15 +1502,12 @@ host_list:
         lda lib_find + FIND_SLOT
         sta host_w_slot
         jsr host_dir_ptr
-        lda #HOST_BANK
-        sta RAM_BANK
         ldy #$FF
 @dir:
         iny
-        lda (fat32_ptr2),y
+        jsr host_peek
         sta host_name,y
         bne @dir
-        stz RAM_BANK
         lda lib_find + FIND_GENERATION
         sta host_w_generation
         stz host_valid
@@ -1545,15 +1549,12 @@ host_list:
         bcs @line               ; x16emu's listing must be read to its end
         sta host_want
         jsr host_window_ptr
-        lda #HOST_BANK
-        sta RAM_BANK
         ldy #HOST_ITEM_SIZE - 1
 @store:
         lda host_item,y
-        sta (fat32_ptr2),y
+        jsr host_poke
         dey
         bpl @store
-        stz RAM_BANK
         inc host_w_count
 @count:
         inc host_seen

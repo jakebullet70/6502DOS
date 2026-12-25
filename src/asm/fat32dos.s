@@ -39,8 +39,8 @@
 .import fat_lba
 .import fat32_root, fat32_sectors_per_cluster, fat32_cluster_count, fat32_top
 .import sync_sector_buffer, sdcard_read_sector, sd_input, sd_output, jsrfar1
-.import DPB, current_drive, next_dpb, create_attr, match_name
-.importzp saved_bank, bank_save, file_context, file_size, krn_ptr1
+.import DPB, current_drive, next_dpb, create_attr, match_name, file_context, file_size
+.importzp saved_bank, bank_save, krn_ptr1
 
 ; The search state of a find buffer, before FIND_ATTR.
 FIND_PATTERN  = 0               ; the name part of findfirst's path, ended by 0
@@ -409,16 +409,17 @@ api_subst:
         bcs @done
         lda (r0)                ; the path's length, in the caller's bank
         bne @set
+        lda RAM_BANK
+        stz RAM_BANK
         stz DPB + DPB_DRIVER,x
         stz DPB + DPB_DRIVER+1,x ; carry clear from subst_check
+        sta RAM_BANK
 @done:
         rts
 @get:
         jsr subst_check
         bcs @done
-        lda DPB + DPB_DRIVER+1,x
-        beq @bad_drive
-        iny
+        iny                     ; cwd_give refuses a drive that does not exist
         tya                     ; 1 for A:
         ldy #$FF
         jmp cwd_give
@@ -428,10 +429,6 @@ api_subst:
         rts
 @current:
         lda #ERR_CURRENT_DIR
-        sec
-        rts
-@bad_drive:
-        lda #ERR_BAD_DRIVE
         sec
         rts
 @set:

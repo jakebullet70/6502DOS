@@ -9,6 +9,9 @@
 ;
 ; reg_set writes the whole file to C:\6502DOS.$$$, deletes C:\6502DOS.REG and renames the
 ; copy. Each call opens its files on handles of the running program.
+;
+; The variables and the file buffers are in RAM bank 0, which the calls select while they run.
+; reg_key_byte, reg_value_byte and reg_value_store reach the caller's strings in its own bank.
 
 .setcpu "65C02"
 
@@ -24,11 +27,15 @@ REG_BUFFER    = 128             ; the size of each file buffer; reg_put tests bi
 NAME_MAX      = 32
 HEADER_LENGTH = 8
 
-.segment "KERNELZP" : zeropage
+.segment "REGZP" : zeropage     ; call-scoped: the overlay in rom.cfg
 
 reg_value:    .res 2            ; the caller's r1: the value
 
-.segment "REGRAM"
+.segment "KERNELRAM"
+
+reg_bank:     .res 1            ; the caller's RAM bank
+
+.segment "BANK0RAM"
 
 reg_path:     .res 15           ; C:\6502DOS.REG, length-prefixed, from reg_paths
 reg_temp:     .res 15           ; C:\6502DOS.$$$
@@ -37,6 +44,7 @@ reg_name:     .res NAME_MAX + 1 ; reg_entry: the name of an entry of the store
 reg_save:     .res 4            ; the caller's r0 and r1
 reg_sp:       .res 1            ; the stack pointer reg_fail returns to the caller with
 reg_length:   .res 1            ; api_reg_set: the length of the value
+reg_byte:     .res 1            ; api_reg_set: a byte of the value
 reg_in:       .res 1            ; the handle of the store, $FF when closed
 reg_in_count: .res 1            ; the bytes in reg_in_buf
 reg_in_index: .res 1            ; the next byte of reg_in_buf
@@ -47,10 +55,13 @@ reg_out_buf:  .res REG_BUFFER
 
 .segment "CODE"
 
-; reg_enter: keeps the caller's stack pointer, r0 and r1, and puts the key at r0 in reg_key in
-; upper case. A key of 0 or more than NAME_MAX characters, or one with an = or a $00, gives
-; error 13. Changes A, X and Y.
+; reg_enter: selects RAM bank 0, keeps the caller's bank, stack pointer, r0 and r1, and puts the key
+; at r0 in reg_key in upper case. A key of 0 or more than NAME_MAX characters, or one with an = or a
+; $00, gives error 13. Changes A, X and Y.
 reg_enter:
+        lda RAM_BANK
+        sta reg_bank
+        stz RAM_BANK
         tsx
         inx
         inx
@@ -74,14 +85,15 @@ reg_enter:
         sta reg_path,x
         dex
         bpl @path
-        lda (r0)
+        ldy #0
+        jsr reg_key_byte
         beq reg_bad_data
         cmp #NAME_MAX + 1
         bcs reg_bad_data
         sta reg_key
         tay
 @key:
-        lda (r0),y
+        jsr reg_key_byte
         beq reg_bad_data
         cmp #'='
         beq reg_bad_data
@@ -89,6 +101,30 @@ reg_enter:
         sta reg_key,y
         dey
         bne @key
+        rts
+
+; reg_key_byte: returns A = byte Y at r0 in the caller's bank, and Z from A. Changes X.
+reg_key_byte:
+        ldx reg_bank
+        stx RAM_BANK
+        lda (r0),y
+        stz RAM_BANK            ; keeps Z
+        rts
+
+; reg_value_byte: returns A = byte Y of the caller's value, and Z from A. Changes X.
+reg_value_byte:
+        ldx reg_bank
+        stx RAM_BANK
+        lda (reg_value),y
+        stz RAM_BANK            ; keeps Z
+        rts
+
+; reg_value_store: stores A in byte Y of the caller's value. Changes X.
+reg_value_store:
+        ldx reg_bank
+        stx RAM_BANK
+        sta (reg_value),y
+        stz RAM_BANK
         rts
 
 ; api_reg_get: reg_get, call 55. Copies the value of the key at r0 to the buffer at r1.
@@ -104,11 +140,12 @@ api_reg_get:
         cpy #255
         beq @byte               ; past 255 characters, dropped
         iny
-        sta (reg_value),y
+        jsr reg_value_store
         bra @byte
 @end:
         tya
-        sta (reg_value)
+        ldy #0
+        jsr reg_value_store
         clc
         bra reg_leave
 
@@ -124,7 +161,7 @@ reg_fail:
         ; fall through
 
 ; reg_leave: closes the files the call opened, deletes C:\6502DOS.$$$ when it is still open,
-; puts back the caller's r0 and r1, and returns A and carry to the caller of the call.
+; puts back the caller's r0, r1 and RAM bank, and returns A and carry to the caller of the call.
 reg_leave:
         php
         pha
@@ -141,6 +178,8 @@ reg_leave:
         sta r0,x
         dex
         bpl @copy
+        lda reg_bank
+        sta RAM_BANK
         pla
         plp
         rts
@@ -149,12 +188,13 @@ reg_leave:
 ; the key. Writes nothing when the store holds the value already.
 api_reg_set:
         jsr reg_enter
-        lda (reg_value)
+        ldy #0
+        jsr reg_value_byte
         sta reg_length
         tay
         beq @check
 @scan:
-        lda (reg_value),y
+        jsr reg_value_byte
         beq reg_bad_data
         dey
         bne @scan
@@ -168,7 +208,11 @@ api_reg_set:
         cpy reg_length
         bcs @write              ; the stored value is longer
         iny
-        cmp (reg_value),y
+        pha
+        jsr reg_value_byte
+        sta reg_byte
+        pla
+        cmp reg_byte
         beq @same
         bra @write
 @end:
@@ -226,7 +270,7 @@ api_reg_set:
         ldy #0
 @new:
         iny
-        lda (reg_value),y
+        jsr reg_value_byte
         jsr reg_put
         cpy reg_length
         bne @new

@@ -20,30 +20,35 @@
 .export drv_call, bank0, bank_restore, io_start, io_step, io_done, handles_inherit, handles_close
 .export sft_find, api_dup, api_dup2, api_ioctl, api_seek, api_getdrive, api_setdrive
 .export DPB, current_drive, next_dpb, create_attr
-.exportzp driver, io_ptr, io_left, saved_bank, file_context, file_size
+.export file_context, file_size
+.exportzp driver, io_ptr, io_left, saved_bank
 .import con_init, api_con_status, CHRIN, CHROUT, errmsg_table, sd_driver
 .import jsrfar, lib_init, lib_open, lib_io, lib_seek, lib_close
+.import ticks_high
 .importzp ticks
 
-.segment "KERNELZP" : zeropage
+.segment "CALLZP" : zeropage    ; call-scoped: the overlay in rom.cfg
 
 driver:       .res 2            ; the driver header in use
-driver_chain: .res 2            ; the first driver header
 drv_vector:   .res 2
 saved_bank:   .res 1            ; the caller's RAM bank, while bank 0 is selected
 io_ptr:       .res 2            ; the buffer of a driver input or output
 io_left:      .res 2            ; the bytes still to move
-io_slot:      .res 1            ; the driver command of a read or a write
-open_handle:  .res 1
+
+.segment "BANK0RAM"
+
+DPB:          .res DRIVES * DPB_SIZE
+
+.segment "KERNELRAM"
+
+driver_chain: .res 2            ; the first driver header
 ; lib_open's result, the SFT state of the file: keep the order of SFT_CONTEXT to SFT_FILE_SIZE.
 file_context: .res 1
 file_pos:     .res 4
 file_size:    .res 4
-        .assert SFT_POS - SFT_CONTEXT = file_pos - file_context && SFT_STATE = file_size + 4 - file_context, error, "the SFT state follows the zero page order"
-
-.segment "KERNELRAM"
-
-DPB:          .res DRIVES * DPB_SIZE
+        .assert SFT_POS - SFT_CONTEXT = file_pos - file_context && SFT_STATE = file_size + 4 - file_context, error, "the SFT state follows the order of the variables"
+io_slot:      .res 1            ; the driver command of a read or a write
+open_handle:  .res 1
 current_drive: .res 1
 next_dpb:     .res 1            ; the DPB past the block drivers' units
 create_attr:  .res 1            ; api_create: the attributes, for lib_open
@@ -171,10 +176,16 @@ drive_driver:
         asl
         asl                     ; DPB_SIZE 16; carry clear
         tax
+        lda RAM_BANK
+        pha
+        stz RAM_BANK
         lda DPB + DPB_DRIVER,x
         sta driver
         lda DPB + DPB_DRIVER+1,x
         sta driver+1
+        pla
+        sta RAM_BANK
+        lda driver+1
         bne @done
 @bad:
         lda #ERR_BAD_DRIVE
@@ -670,10 +681,12 @@ api_version:
 api_ticks:
         php
         sei
-        ldx #3
+        lda ticks
+        sta r0
+        ldx #2
 @copy:
-        lda ticks,x
-        sta r0,x                ; r0 and r1
+        lda ticks_high,x
+        sta r0+1,x              ; r0 and r1
         dex
         bpl @copy
         plp

@@ -1,4 +1,4 @@
-' ARGS.UXB -- prints its command tail, which exec puts in the PSP at $0780
+' ARGS.UXB -- prints its command tail, which exec puts at $0780
 DIM TAIL_LENGTH AS UBYTE AT $0780
 DIM INDEX AS UBYTE
 PRINT "HELLO FROM UXCBASIC"

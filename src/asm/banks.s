@@ -11,8 +11,8 @@
 .include "api.inc"
 
 .export api_bank_alloc, api_bank_free, api_bank_call, bank_init, bank_exit
-.import bank0, host_on
-.importzp exec_depth, saved_bank, gate_a
+.import bank0, host_on, exec_depth
+.importzp saved_bank, gate_a
 
 .segment "KERNELRAM"
 

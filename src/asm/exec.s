@@ -1,8 +1,8 @@
 ; Programs: the calls exec, exit and exitcode (PLAN section 7).
 ;
 ; exec copies the parent's PSP, memory and zero page to RAM banks, gives the child copies of the
-; parent's handles and the command tail in the same PSP, splits the tail into P1$ to P9$, loads
-; the program and calls its start.
+; parent's handles in the same PSP and the command tail at COMMAND_TAIL, splits the tail into P1$ to
+; P9$, loads the program and calls its start.
 ; exit, or RTS from the start, closes the child's handles and copies the parent back. keep does
 ; the same but keeps the child's banks. A file that fills $0801-$9EFF stays open, and exec_rest
 ; reads the rest of it.
@@ -14,33 +14,32 @@
 .include "far.inc"
 
 .export api_exec, api_exec_rest, api_exit, api_exitcode, api_keep, api_progpath, exec_break, exec_quit
-.export api_getvect, api_setvect, hook, hook_kept
+.export api_getvect, api_setvect, hook, exec_depth
 .import handles_inherit, handles_close, heap_exec, heap_exit, api_str_alloc, CHROUT, con_hide, con_cursor
 .import api_bank_alloc, api_bank_free, bank_exit
-.import jsrfar, bank0, lib_open, lib_read, lib_close, gfx_mode, spr_zero, mouse_off
-.importzp file_size, saved_bank
-.exportzp exec_depth
+.import jsrfar, bank0, lib_open, lib_read, lib_close, gfx_mode, spr_zero, mouse_off, file_size
+.importzp saved_bank
 
 SYS_TOKEN     = $9E             ; BASIC's SYS
 PROGRAM_SIZE  = PROGRAM_END + 1 - PROGRAM
 ARGUMENT_SLOTS = 9             ; P1$ to P9$: VARBANK's system descriptors 0 to 8
+SAVE_PSP      = BANKED_RAM      ; parent_copy: the pages of a save
+SAVE_ZP       = BANKED_RAM + $0100
+SAVE_PROGRAM  = BANKED_RAM + $0200
 
-.segment "KERNELZP" : zeropage
+.segment "EXECZP" : zeropage    ; call-scoped: the overlay in rom.cfg
+
+copy_low:     .res 2            ; parent_copy: a page from PROGRAM_LOW to PROGRAM_END
+copy_high:    .res 2            ; parent_copy: a page of the save
+copy_back:    .res 1            ; parent_copy: bit 7 set to copy to the parent
+
+.segment "KERNELRAM"
 
 exec_depth:   .res 1            ; the programs running under exec, 0 to EXEC_LEVELS
 exit_code:    .res 1            ; the code of the last program that ended
 save_bank:    .res EXEC_LEVELS  ; the first bank of each level's save
 exec_open:    .res 1            ; bit 7 set while the running program's file is open
-
-.segment "EXECZP" : zeropage    ; call-scoped: the overlay in rom.cfg
-
-copy_low:     .res 2            ; parent_copy: a page from PSP to PROGRAM_END
-copy_high:    .res 2            ; parent_copy: a page of the save
-copy_back:    .res 1            ; parent_copy: bit 7 set to copy to the parent
 exec_entry:   .res 2            ; the load address, then the program's start
-
-.segment "KERNELRAM"
-
 exec_result:  .res 1            ; exec_unwind: A to return
 exit_how:     .res 1            ; how the last program ended: 0 exit, 1 break, 3 keep
 exec_file:    .res 1            ; the program file's context in the FAT32 library
@@ -82,8 +81,13 @@ api_exec:
         stz hook+1
         clc
         jsr parent_copy
-        bcs @full
+        bcc @saved
+        jmp @full
+@saved:
         inc exec_depth
+        pla
+        pha
+        sta RAM_BANK            ; the caller's: the path and the tail may lie in it
         stz PSP_HOOK+1          ; the child has no hook
         jsr hook_load
         jsr path_copy           ; first: r0 may point at the old tail
@@ -563,41 +567,77 @@ find_start:
 @done:
         rts
 
-; parent_copy: copies the pages from PSP to PSP_TOP, at most to PROGRAM_END, then a page of r0
-; to PROGRAM_ZP_END, to the save of level exec_depth with carry clear, or back from it with
-; carry set. A save takes a run of banks from bank_alloc, and the copy back frees it. The copy
-; back restores the PSP first, so PSP_TOP is the parent's from the second page on. Returns carry
-; set when no run is free. Changes A, X, Y and RAM_BANK.
+; parent_copy: copies the PSP, the program's zero page, and the pages from PROGRAM_LOW to PSP_TOP,
+; at most to PROGRAM_END, to the save of level exec_depth with carry clear, or back from it with
+; carry set. The save's first page holds the PSP, its second the zero page. A save takes a run of
+; banks from bank_alloc, and the copy back frees it. The copy back restores the PSP first, so
+; PSP_TOP is the parent's from then on. Returns carry set when no run is free. Changes A, X, Y and
+; RAM_BANK.
 parent_copy:
         ror copy_back
         bmi @bank
-        lda PSP_TOP             ; the banks of PSP_TOP - >PSP + 2 pages, rounded up
-        clc
-        adc #32 + 1 - >PSP
+        sec                     ; the banks of 2 pages and PROGRAM_LOW to PSP_TOP, rounded up
+        lda PSP_TOP
+        sbc #>PROGRAM_LOW - 1
+        bcs @pages
+        lda #0                  ; no page from PROGRAM_LOW up
+@pages:
+        adc #2 + 31 - 1         ; carry set, but for 0 pages
         ror
         lsr
         lsr
         lsr
         lsr
-        bne @take
-        inc                     ; PSP_TOP below PSP: one page, then the zero page
-@take:
         jsr api_bank_alloc
-        bcs @full
+        bcc @taken
+        rts
+@taken:
         ldx exec_depth
         sta save_bank,x
 @bank:
         ldx exec_depth
         lda save_bank,x
         sta RAM_BANK
-        lda #>BANKED_RAM
-        sta copy_high+1
         stz copy_low
         stz copy_high
-        lda #>PSP
-        sta copy_low+1
         ldy #0
-@page:
+        bit copy_back
+        bmi @psp_back
+@psp:                           ; the kernel's part of both pages is saved too, but not put back
+        lda PSP,y
+        sta SAVE_PSP,y
+        lda a:0,y
+        sta SAVE_ZP,y
+        iny
+        bne @psp
+        bra @program
+@psp_back:
+        lda SAVE_PSP,y
+        sta PSP,y
+        iny
+        bpl @psp_back
+        ldy #r0
+@zp_back:
+        lda SAVE_ZP,y
+        sta a:0,y
+        iny
+        beq @program
+        cpy #KERNEL_ZP
+        bne @zp_back
+        ldy #PROGRAM_ZP_HIGH
+        bra @zp_back
+@program:
+        lda #>PROGRAM_LOW
+        sta copy_low+1
+        lda #>SAVE_PROGRAM
+        sta copy_high+1
+@page:                          ; Y = 0
+        lda copy_low+1
+        cmp #>(PROGRAM_END + 1)
+        beq @end
+        dec                     ; the page before
+        cmp PSP_TOP
+        bcs @end
         bit copy_back
         bmi @back
 @save:
@@ -616,38 +656,19 @@ parent_copy:
         inc copy_high+1
         lda copy_high+1
         cmp #>ROM
-        bne @in_bank
+        bne @page
         lda #>BANKED_RAM
         sta copy_high+1
         inc RAM_BANK
-@in_bank:
-        lda copy_low+1
-        cmp #>(PROGRAM_END + 1)
-        beq @zero_page
-        dec                     ; the page just copied
-        cmp PSP_TOP
-        bcc @page
-@zero_page:
-        ldy #r0                 ; the zero page, after the last page
-@zp:
-        bit copy_back
-        bmi @zp_back
-        lda a:0,y
-        sta (copy_high),y
-        bra @zp_next
-@zp_back:
-        lda (copy_high),y
-        sta a:0,y
-@zp_next:
-        iny
-        bpl @zp
+        bra @page
+@end:
         bit copy_back
         bpl @saved
         lda save_bank,x
         jmp api_bank_free       ; carry clear
 @saved:
         clc
-@full:
         rts
-        .assert PROGRAM_ZP_END = $7F, error, "parent_copy ends the zero page with BPL"
-        .assert <PSP = 0 && <(PROGRAM_END + 1) = 0, error, "parent_copy copies whole pages"
+        .assert PSP_SIZE = $80, error, "parent_copy ends the PSP with BPL"
+        .assert PROGRAM_ZP_END + 1 = KERNEL_ZP, error, "parent_copy skips the kernel's zero page"
+        .assert <PROGRAM_LOW = 0 && <(PROGRAM_END + 1) = 0, error, "parent_copy copies whole pages"

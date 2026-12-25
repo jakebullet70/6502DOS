@@ -17,11 +17,15 @@
 
 .segment "KERNELZP" : zeropage
 
+; Trap: the library keeps the current context's bufptr here from one call to the next.
+fat32_bufptr:     .res 2        ; the current context's byte in sector_buffer
+
+.segment "FATZP" : zeropage     ; call-scoped: the overlay in rom.cfg
+
 ; Trap: x16_banked_copy moves bank_save on when a copy ends at $BFFF, so bank_save is not
 ; saved_bank: lib_bank would return in the next bank.
 bank_save:        .res 1        ; the RAM bank of a buffer at $A000-$BFFF
 
-fat32_bufptr:     .res 2        ; the current context's byte in sector_buffer
 fat32_lfn_bufptr: .res 2
 fat32_ptr:        .res 2        ; the first path or buffer of a call
 fat32_ptr2:       .res 2        ; the second path of fat32_rename

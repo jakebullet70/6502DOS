@@ -19,7 +19,35 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-25), `docs/TODO.md` item F38, the mouse, built, tested, committed. It is the
+Resume here (2026-12-25), `docs/TODO.md` item F39, the kernel's memory out of `$A9-$FF` and
+`$0400-$07FF`, built, tested, committed. It is the fourth of the features that Veranda needs:
+
+- `docs/PLAN.md` sections 3 and 7 have the new map. `src/asm/rom.cfg` and `src/asm/mem.inc` define it.
+- The ROM and `card/sys` go together: the program template and `lib/HEAP.UXI` changed, so every
+  program was compiled again. Programs built before it still run, see the trap in section 7.
+- Two bugs found on the way and fixed, B23 and B24 of `docs/TODO.md`. B23 is in the release of
+  0.1.3 Beta 3: `STORE 12.5 TO N` in XBASE loses all memory variables.
+- Build 28.14 s with every program compiled again, 1.57 to 1.98 s for the ROM. Free: bank 0 4505,
+  bank 5 5346, KRAM 25, BANK0RAM 771, no byte of the zero page.
+- All 164 tests give the same output with the last commit's system and with this one, but for r0
+  after a monitor command in DBPACK, X after a call of `fp` in FP, UPTIME's time in CLOCKCMD, the
+  card's own files in CHKDSK, DBIXEDIT and DBIXMAKE, and DBGET, which B23 made fail. DBPACK's golden
+  has the new byte.
+- The same 164 with the old programs on the new ROM: the same, but for 1 RAM bank less free.
+- 120 tests from a folder with `-fsroot`, and MSBASIC's 31: the same on both.
+- A copy of x16emu logged each access of the kernel to `$A9-$FF` and `$0400-$07FF` in the 164
+  tests: only `exec` and the clear at reset. The same runs had junk written to `$91-$A8` before
+  each call.
+- A program that fills `$42-$7F`, `$A9-$FF` and `$0400-$07FF` and makes 45 calls, 3 deep under the
+  shell, with its paths, tails and buffers in a RAM bank, finds every byte as it was.
+- Mouse, keys and free stack as with F38. Calls of `ticks` in 240 frames: 158732, 155646 before.
+- The tests' own XBASE cards, made by `tests/DBDOT.PY` and the hooks that use it, lack
+  `sys\xbase\XBASE.STR`, so XBASE does not start on them. The runs above add the folder `sys`.
+  With it DBDO passes, on the older ROMs too. `tests/DBMOD.PY` asks for `build\sys\EDIT.COM`, which
+  no build makes. The hooks are not changed.
+- Not run on the Pi or on a real X16.
+
+Before that (2026-12-25), `docs/TODO.md` item F38, the mouse, built, tested, committed. It is the
 third of the features that Veranda needs:
 
 - `vera`, call 61, has the functions `mouse`, 12, and `mouseget`, 13. The driver is `src/asm/mouse.s`

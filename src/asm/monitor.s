@@ -15,6 +15,9 @@
 ; the registers and comes back to the prompt. After a BRK in a program the monitor's stack stays
 ; below the BRK, so Q, Ctrl+C and RUN keep the frames of exec. The monitor reads and writes through the API and
 ; prints the message of an API error.
+;
+; The monitor's lines and variables are in RAM bank 0, which it keeps selected. mon_bank holds the
+; bank that D, E, F and G work in: a BRK sets it, and so does E 0.
 
 .setcpu "65C02"
 
@@ -23,8 +26,7 @@
 
 .export monitor, monitor_cold, monitor_brk, put_decimal
 .exportzp mon_number
-.import to_upper, exec_quit, hook
-.importzp exec_depth
+.import to_upper, exec_quit, hook, exec_depth
 
 MONITOR_TEXT  = MONITOR_LINE + 2
 LINE_MAX      = 79              ; the prompt, then 78 characters
@@ -33,17 +35,18 @@ DIR_COLUMNS   = 23              ; a DIR line: the name, then the size or <DIR> u
 MONITOR_FIND  = MONITOR_OUT + $20 ; DIR's find buffer, past DIR's line
 TYPE_CHUNK    = 128             ; TYPE reads this many bytes to MONITOR_OUT at a time
 
-.segment "KERNELZP" : zeropage
-
-mon_dump:     .res 2            ; where D goes on from
-mon_stack:    .res 1            ; S at the prompt: $FF, or below a BRK in a running program
-
 .segment "MONZP" : zeropage     ; call-scoped: the overlay in rom.cfg
 
-mon_value:    .res 2            ; the last number get_hex read
 mon_start:    .res 2
 mon_end:      .res 2
 mon_number    = mon_start       ; 4 bytes, mon_start and mon_end: put_decimal's number
+
+.segment "BANK0RAM"
+
+mon_dump:     .res 2            ; where D goes on from
+mon_stack:    .res 1            ; S at the prompt: $FF, or below a BRK in a running program
+mon_bank:     .res 1            ; the RAM bank of D, E, F and G
+mon_value:    .res 2            ; the last number get_hex read
 mon_mark:     .res 1
 mon_count:    .res 1            ; the bytes in the list
 mon_quote:    .res 1
@@ -57,8 +60,11 @@ brk_s:        .res 1
 
 .segment "CODE"
 
-; monitor_cold: the entry from boot, with no program running.
+; monitor_cold: the entry from boot, with no program running and RAM bank 0 selected.
 monitor_cold:
+        stz mon_dump
+        stz mon_dump+1
+        stz mon_bank
         ldx #$FF
         stx mon_stack
 monitor:
@@ -124,6 +130,9 @@ quit:
 ; monitor_brk: the IRQ handler jumps here on BRK, with X = S and the stack holding X, A, P and
 ; the address after the BRK's signature byte.
 monitor_brk:
+        lda RAM_BANK
+        stz RAM_BANK
+        sta mon_bank
         sty brk_y
         lda STACK+1,x
         sta brk_x
@@ -225,7 +234,10 @@ dump:
         lda #'-'
         sta MONITOR_OUT-1,y
 @hex:
+        lda mon_bank
+        sta RAM_BANK
         lda (mon_start)
+        stz RAM_BANK
         sta mon_byte
         jsr put_hex
         iny
@@ -266,7 +278,8 @@ enter:
         ldy #0
 @byte:
         lda MONITOR_OUT,y
-        sta (mon_start),y
+        jsr mon_store
+        jsr start_next
         iny
         cpy mon_count
         bne @byte
@@ -279,7 +292,7 @@ fill:
         ldy #0
 @byte:
         lda MONITOR_OUT,y
-        sta (mon_start)
+        jsr mon_store
         iny
         cpy mon_count
         bne @step
@@ -349,7 +362,7 @@ dir:
         jsr print_line
         jmp monitor
 
-        .assert DIR_COLUMNS + 2 <= $20 && MONITOR_FIND + FIND_BUFFER_SIZE <= GATE_PAGE, error, "DIR's line and find buffer fit"
+        .assert DIR_COLUMNS + 2 <= $20 && MONITOR_FIND + FIND_BUFFER_SIZE <= MONITOR_END, error, "DIR's line and find buffer fit"
 
 ; find_buffer: points r1 at MONITOR_FIND. Keeps A.
 find_buffer:
@@ -449,15 +462,32 @@ run:
         jmp api_error
 
 go:
-        jsr get_hex
+        jsr get_start
         jsr need_end
         jsr go_jump
+        lda RAM_BANK
+        stz RAM_BANK
+        sta mon_bank
 new_line:
         ldy #0
         jsr print_line          ; CR LF before the prompt, as MS-DOS COMMAND does
         jmp monitor
 go_jump:
-        jmp (mon_value)
+        lda mon_bank
+        sta RAM_BANK
+        jmp (mon_start)
+
+; mon_store: stores A at mon_start in the bank mon_bank. A store at $0000 sets mon_bank. Changes A.
+mon_store:
+        pha
+        lda mon_bank
+        sta RAM_BANK
+        pla
+        sta (mon_start)
+        lda RAM_BANK
+        stz RAM_BANK
+        sta mon_bank
+        rts
 
 ; get_start: reads a number into mon_start.
 get_start:
@@ -626,17 +656,18 @@ skip:
 start_step:
         lda mon_start
         cmp mon_end
-        bne @next
+        bne start_next
         lda mon_start+1
         cmp mon_end+1
-        beq @done
-@next:
+        beq step_done
+; start_next: moves mon_start on by 1. Returns carry clear.
+start_next:
         inc mon_start
         bne @clear
         inc mon_start+1
 @clear:
         clc
-@done:
+step_done:
         rts
 
 ; blank: puts spaces at MONITOR_OUT to MONITOR_OUT + Y. Returns Y = $FF. Changes A.

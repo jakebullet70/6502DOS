@@ -84,20 +84,23 @@ con_col:      .res 1            ; the cursor's column, 0 to con_last_col
 con_last_row: .res 1            ; the screen's rows less 1
 con_last_col: .res 1            ; the screen's columns less 1
 con_top:      .res 1            ; the map row shown on screen row 0
-con_key:      .res 1            ; the character con_status read, 0 when none
 con_scan:     .res 1            ; the scan code of an extended key before its 0, 0 when none
-con_cursor:   .res 1            ; bit 0 set while the cursor shows
-con_blink:    .res 1            ; the low byte of ticks at the last blink
 kbd_mods:     .res 1            ; MOD_ bits
-pointer:      .res 2            ; api_con_line: the buffer
-con_limit:    .res 1            ; api_con_line: the buffer offset of the last character, then the end key
-con_end_key:  .res 1            ; api_con_line: $09 when Tab ends the line, $FF in api_con_screen, else $0D
 con_after_cr: .res 1            ; 1 when the last byte written was CR
 con_colour:   .res 1            ; the colour of new cells: background high nibble, foreground low
 ansi_state:   .res 1            ; 0, ANSI_ESC after Esc, ANSI_CSI after Esc [
 
+.segment "LINEZP" : zeropage    ; call-scoped: the overlay in rom.cfg
+
+pointer:      .res 2            ; api_con_line: the buffer
+con_limit:    .res 1            ; api_con_line: the buffer offset of the last character, then the end key
+
 .segment "KERNELRAM"
 
+con_key:      .res 1            ; the character con_status read, 0 when none
+con_cursor:   .res 1            ; bit 0 set while the cursor shows
+con_blink:    .res 1            ; the low byte of ticks at the last blink
+con_end_key:  .res 1            ; api_con_line: $09 when Tab ends the line, $FF in api_con_screen, else $0D
 con_default:  .res 1            ; the colour Esc[0m sets: the one api_con_colour last set
 con_broke:    .res 1            ; 1 when Ctrl+C came in BREAK_CATCH since api_con_break's last get
 con_hide:     .res 1            ; bit 6 set keeps the cursor hidden; api_con_cursor sets it

@@ -1,5 +1,5 @@
 ' ENDCHILD: the program the ENDCODE test runs. It ends with an exit code picked by the second
-' character of its command tail, which exec puts in the PSP at $0780.
+' character of its command tail, which exec puts at $0780.
 DIM LETTER AS UBYTE AT $0782
 DIM CODE AS UBYTE
 DIM ZERO AS UBYTE

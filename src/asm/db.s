@@ -75,7 +75,7 @@ IX_NAMES      = BANKED_RAM + $1100 ; the indexes' paths, length-prefixed, 256 by
 .assert IX_ITEM + IX_MAX_KEY + 4 <= IX_PAGE, error, "the entry runs into the page"
 .assert IX_PAGE + 512 + IX_MAX_KEY + 4 <= IX_NEW, error, "a split's extra entry runs into IX_NEW"
 
-.segment "KERNELZP" : zeropage
+.segment "DBZP" : zeropage      ; call-scoped: the overlay in rom.cfg
 
 db_ptr:       .res 2            ; a field's entry, a field's text, or the record less 1
 ix_key:       .res 2            ; the key compared less 1, or where an entry is copied less 2

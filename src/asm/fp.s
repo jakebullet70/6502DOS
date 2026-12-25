@@ -830,9 +830,9 @@ L39B7:
         rol a
         bcc L39C4
         inx
-        sta RESULT_LAST-1,x
         beq L39F2
-        bpl L39F6
+        bpl L39F6               ; trap: the 2 bits after RESULT have no byte there
+        sta RESULT_LAST-1,x
         lda #$01
 L39C4:
         plp
@@ -862,6 +862,7 @@ L39D5:
         tya
         jmp L39C7
 L39F2:
+        sta RESULT_LAST-1
         lda #$40
         bne L39C4
 L39F6:

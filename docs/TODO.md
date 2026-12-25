@@ -83,6 +83,12 @@ The first 10 were read again in the source after the review found them.
 - B22. Done. pyuxc: `NEXT` takes only the counter: `ct_next` compares the section of the variable
   too, and refuses a field. `INPUT` and `LINPUT` read into an array element and into a field of a
   record element, from the keyboard and from a file.
+- B23. Done. `FDIVT` in `src/asm/fp.s` stored a fifth byte past the 4 of `RESULT`. With `RESULT` at
+  the end of the zero page that byte was `$00`, so each division, and each number read with
+  decimals, left the caller in another RAM bank. XBASE then lost its memory variables. 2 bytes of
+  bank 5. 0.1.3 Beta 3 has the bug.
+- B24. Done. `exec` read a path or a tail at `$A000-$BFFF` after its save had selected another RAM
+  bank. It selects the caller's bank again.
 
 ## R: the release and the card
 
@@ -283,6 +289,11 @@ Kernel.
 - F38. Done. The mouse, functions 12 and 13 of call 61: position, buttons, wheel and an arrow in
   sprite 0. 670 bytes of bank 0 and 185 of bank 5. The SMC's fast read takes the time of F37 back.
   Open: `lib/VERA.UXI` has no SUBs for the two functions, and no program uses the mouse.
+- F39. Done. The kernel uses only `$80-$A8` of the zero page and nothing in `$0400-$07FF`, but for
+  the command tail and the byte at `$0701` that `exec` writes before the start. The PSP is at
+  `$0200`, the block request at `$02F8`. The drive table and the variables of the settings store
+  and the monitor are in RAM bank 0. 307 bytes of bank 0. Open: UXCBASIC does not give a program
+  `$A9-$FF` or `$0400-$077F` for its variables.
 
 Shell.
 
