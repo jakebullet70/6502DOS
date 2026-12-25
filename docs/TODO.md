@@ -74,8 +74,8 @@ The first 10 were read again in the source after the review found them.
   13925. XCOPY needs no change: it refuses a target folder that is the source folder, and checks
   the free space before it copies. HostFS mode works too. Not tested: the 8.3 name of a long
   name, which the kernel did not find.
-- B19. `src/dos/HELP.HLP:125`: the `SHELL` topic lists `END`, which the shell does not have, and
-  leaves out `EXIT`, which it has (`CMDSHELL.UXI:1694`).
+- B19. Done. The `SHELL` topic of `src/dos/HELP.HLP` lists `EXIT` and not `END`, as `RUN_LINE` in
+  `CMDSHELL.UXI` has them.
 - B20. `tools/build.py:424`: `--only X --force` fails with "no program --FORCE". The GUI's Force
   tick has no effect on "Build selected".
 - B21. MSBASIC: `10 X=1: DATA 5` gives `?OUT OF DATA`, because `FINDATA` in `input.s` does not

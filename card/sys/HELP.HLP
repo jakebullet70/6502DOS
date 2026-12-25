@@ -122,7 +122,7 @@ REG key = [value]
 The shell runs a line typed at the prompt, or a line of a script.
 The first word is a statement, an alias or a program. Case does not matter.
   The statements, each with its topic:
-  BEEP BIND CALL CD CHDIR CLS COLOR COPY DEL DELETE DIR END ENDIF ENDREP
+  BEEP BIND CALL CD CHDIR CLS COLOR COPY DEL DELETE DIR ENDIF ENDREP EXIT
   FILES GOSUB GOTO IF INPUT LIST LOCATE MD MKDIR ONERROR PAUSE PRINT RD REM
   REN RENAME REPEAT RETURN RMDIR RUN SETSYS TYPE VER VERSION WAIT
   name = expression sets a variable. There is no LET.

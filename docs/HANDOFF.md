@@ -19,7 +19,14 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-25), `docs/TODO.md` item B16, built, tested, committed. B17, the other XBASE
+Resume here (2026-12-25), `docs/TODO.md` item B19, built, tested, committed:
+
+- The `SHELL` topic of `src/dos/HELP.HLP` lists `EXIT` and not `END`. No ROM change.
+- `build.py --only HELP` 0.02 s. It writes `HELP.HLP` and `HELP.IDX` to `card/sys`.
+- A scratch test asked for all 80 topics, 8.3 s: 77 print their own text. `HELP TO`, `HELP APPEND`
+  and `HELP FROM` give Syntax error, because the shell takes the word as a redirect.
+
+Before that (2026-12-25), `docs/TODO.md` item B16, built, tested, committed. B17, the other XBASE
 item, waits until the other bugs are done:
 
 - `END_LOOP` in `src/bank6/DB_DO.UXI` compares `LOOP_DEPTH` with `CALLER_LOOPS` of the running file.
