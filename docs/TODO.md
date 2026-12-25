@@ -80,8 +80,9 @@ The first 10 were read again in the source after the review found them.
   the template tables. The GUI's Force tick does the same for "Build selected".
 - B21. MSBASIC: `10 X=1: DATA 5` gives `?OUT OF DATA`, because `FINDATA` in `input.s` does not
   skip spaces. `IF c THEN name` with a label does nothing. Both are in `MSBASIC/TODO.md`.
-- B22. pyuxc: `NEXT R.X` is not checked (`uxc_for.py:305`). `INPUT` into an array or record
-  element is not supported.
+- B22. pyuxc: `NEXT R.X` done. `ct_next` compares the section of the variable too, and refuses a
+  field, so `NEXT` takes only the counter. Open: `INPUT` into an array or record element is not
+  supported.
 
 ## R: the release and the card
 

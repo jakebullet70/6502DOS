@@ -20,8 +20,8 @@ most half the range.
 """
 
 from uxc_code import emit
-from uxc_defs import K_EK_CONST, K_JP_LIST, K_NS_FOR, K_SEC_CONST, K_SEC_VAR, K_SY_SIGNED, \
-    K_TT_NAME, K_TT_OP, K_TY_BYTE, K_TY_LONG, K_TY_WORD
+from uxc_defs import K_EK_CONST, K_JP_LIST, K_NS_FOR, K_SEC_CONST, K_SEC_VAR, K_SY_MEMBER, \
+    K_SY_SIGNED, K_TT_NAME, K_TT_OP, K_TY_BYTE, K_TY_LONG, K_TY_WORD
 import uxc_cond
 import uxc_expr
 import uxc_flow
@@ -310,7 +310,11 @@ def ct_next():
     if g.tk_t == K_TT_NAME:
         g.sm_n = g.tk_s
         uxc_stmt.sm_var()
-        if g.sy_val != g.ns_va[g.ct_i]:
+        uxc_record.rd_section()
+        # A value counts from the start of its section. A field AT the counter's address has the
+        # counter's section and value.
+        if g.sy_val != g.ns_va[g.ct_i] or g.rd_sec != g.ns_vs[g.ct_i] \
+                or (g.sy_flags & K_SY_MEMBER) != 0:
             er_stop("NEXT " + g.sm_n + " IS NOT THE FOR VARIABLE")
         uxc_lex.lx_next()
     g.jp_l = g.ns_ct[g.ct_i]

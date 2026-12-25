@@ -19,7 +19,17 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-25), `docs/TODO.md` item B20, tested, committed:
+Resume here (2026-12-25), `docs/TODO.md` item B22, first half, built, tested, committed:
+
+- `ct_next` in `UXCBASIC/pyuxc/uxc_for.py` compares the value and the section of the name after
+  `NEXT` with the counter's, and refuses a field. It took a field or a STRING whose value was the
+  same as the counter's.
+- Full `build.py` with every program compiled again 26.4 s. The ROM and the 56 programs are the same
+  bytes as before.
+- 12 scratch sources, right and wrong. The compiler tests FLOWFOR, ERRNEXT, ERRRECFOR, ERRFORRANGE,
+  ERRLONGFOR, RECORD3, RECORD4, LOCALPOOL, LONG2, SUBCONST and JUMPOUT pass, 1.8 s at most.
+
+Before that (2026-12-25), `docs/TODO.md` item B20, tested, committed:
 
 - `build_only` in `tools/build.py` takes `force` and sets `uxb.FORCE` after `make_templates`.
 - `build_selected` in `tools/gui/buildgui.py` adds `--force` when Force is ticked.
