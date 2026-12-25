@@ -89,6 +89,9 @@ The first 10 were read again in the source after the review found them.
   bank 5. 0.1.3 Beta 3 has the bug.
 - B24. Done. `exec` read a path or a tail at `$A000-$BFFF` after its save had selected another RAM
   bank. It selects the caller's bank again.
+- B25. Done. A program that ended with interrupts masked left them masked in its parent. An asm
+  parent then had no ticks and no keys. UXCBASIC's `SYS` clears the mask, so the shell went on.
+  `exec_quit` clears it. 1 byte of bank 0.
 
 ## R: the release and the card
 
@@ -268,7 +271,7 @@ Kernel.
 - F2. `attrib` (call 8) and `filetime` (call 9) are not written. `fat32_set_attribute` is in
   ROM, uncalled. An `ATTRIB` command, XCOPY's date keep and XT's dates wait on them.
 - F3. `getvect` and `setvect` (calls 31, 32). The IRQ hook, vector 0, is done, 169 bytes of bank 0
-  and 6 of KRAM. Open: vector 1, the break handler, and vector 2, the disk error handler with
+  and 6 of KRAM. The BRK hook, vector 3, is F40. Open: vector 1, the break handler, and vector 2, the disk error handler with
   "Abort, Retry, Ignore?", which give error 1.
 - F4. No truncate. A write of 0 bytes extends a file and never shortens it.
 - F5. No call reads or sets the volume label. Both library routines are in ROM, uncalled.
@@ -294,6 +297,8 @@ Kernel.
   `$0200`, the block request at `$02F8`. The drive table and the variables of the settings store
   and the monitor are in RAM bank 0. 307 bytes of bank 0. Open: UXCBASIC does not give a program
   `$A9-$FF` or `$0400-$077F` for its variables.
+- F40. Done. The BRK hook, vector 3 of `getvect` and `setvect`: a routine of the program gets a BRK
+  in place of the monitor, with the registers on the stack. 46 bytes of bank 0.
 
 Shell.
 

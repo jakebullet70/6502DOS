@@ -19,7 +19,24 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-25), `docs/TODO.md` item F39, the kernel's memory out of `$A9-$FF` and
+Resume here (2026-12-25), `docs/TODO.md` item F40, the BRK hook, built, tested, committed. It is
+the fifth of the features that Veranda needs:
+
+- `setvect` and `getvect` take vector 3. `vector_slot` in `src/asm/exec.s` checks the vector and gives
+  the offset of its hook from `PSP_HOOK`. The hook is in `PSP_BRK`, `$0207-$0209`.
+- `irq` in `src/asm/boot.s` calls it with `RTI`, after it has cleared the hook in the PSP.
+- B25 of `docs/TODO.md`, found on the way and fixed: `exec_quit` clears the interrupt mask.
+- Build 1.97 s for the ROM. Free: bank 0 4458, KRAM 25.
+- A scratch program, 9 runs from the shell: 256 BRKs in a row with A, X, Y, P, S, `r0` and the RAM
+  bank as they were; a BRK in the IRQ hook in each of 64 frames; a hook in a RAM bank; `exit` from
+  the hook with interrupts masked; a hook that sets a new stack and goes on, 100 times; a BRK in the
+  hook, then `Q`; a BRK without a hook; a child's BRK under a parent with a hook; vectors 1, 2, 4,
+  `$80` and `$FF` give error 1.
+- 24 tests of the repo, the ones for the monitor, `exec`, `exit`, `keep`, the banks and the shell:
+  the same output as with F38's system. The tests of the IRQ hook: as with F39.
+- Not run on the Pi or on a real X16.
+
+Before that (2026-12-25), `docs/TODO.md` item F39, the kernel's memory out of `$A9-$FF` and
 `$0400-$07FF`, built, tested, committed. It is the fourth of the features that Veranda needs:
 
 - `docs/PLAN.md` sections 3 and 7 have the new map. `src/asm/rom.cfg` and `src/asm/mem.inc` define it.

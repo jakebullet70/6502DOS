@@ -22,6 +22,8 @@
 
 SYS_TOKEN     = $9E             ; BASIC's SYS
 PROGRAM_SIZE  = PROGRAM_END + 1 - PROGRAM
+VECTOR_BRK    = 3               ; getvect and setvect: the BRK hook. 0 is the IRQ hook
+.assert PSP_BRK = PSP_HOOK + VECTOR_BRK, error, "vector_slot: a vector is its hook's offset"
 ARGUMENT_SLOTS = 9             ; P1$ to P9$: VARBANK's system descriptors 0 to 8
 SAVE_PSP      = BANKED_RAM      ; parent_copy: the pages of a save
 SAVE_ZP       = BANKED_RAM + $0100
@@ -88,7 +90,8 @@ api_exec:
         pla
         pha
         sta RAM_BANK            ; the caller's: the path and the tail may lie in it
-        stz PSP_HOOK+1          ; the child has no hook
+        stz PSP_HOOK+1          ; the child has no hooks
+        stz PSP_BRK+1
         jsr hook_load
         jsr path_copy           ; first: r0 may point at the old tail
         jsr tail_copy           ; r0 and r1 are the caller's up to here
@@ -277,6 +280,7 @@ exec_quit:
 @columns:
         pla
         cld
+        cli                     ; the program may have ended with interrupts masked
         clc
         ; fall through
 
@@ -302,33 +306,43 @@ exec_unwind:
         lda exec_result
         rts
 
-; api_getvect: getvect, call 31. Returns the program's hook in r0, 0 in r0+1 for none, and its RAM
-; bank in X. Vector 0 only.
-api_getvect:
-        cmp #1
-        bcs vector_bad
-        lda PSP_HOOK
-        sta r0
-        lda PSP_HOOK+1
-        sta r0+1
-        ldx PSP_HOOK+2
+; vector_slot: returns X = the vector A, the offset of its hook from PSP_HOOK, and carry clear. For
+; a vector without a hook it returns from the caller with error 1.
+vector_slot:
+        tax
+        beq @known
+        eor #VECTOR_BRK
+        beq @known
+        pla
+        pla
+        lda #ERR_BAD_FUNCTION
+        sec
+        rts
+@known:
+        clc
         rts
 
-vector_bad:
-        lda #ERR_BAD_FUNCTION
-        rts                     ; carry set
+; api_getvect: getvect, call 31. Returns the program's hook in r0, 0 in r0+1 for none, and its RAM
+; bank in X.
+api_getvect:
+        jsr vector_slot
+        lda PSP_HOOK,x
+        sta r0
+        lda PSP_HOOK+1,x
+        sta r0+1
+        lda PSP_HOOK+2,x
+        tax
+        rts
 
 ; api_setvect: setvect, call 32. Sets the program's hook to r0, with the RAM bank selected now.
-; Vector 0 only.
 api_setvect:
-        cmp #1
-        bcs vector_bad
+        jsr vector_slot
         lda r0
-        sta PSP_HOOK
-        lda r0+1
-        sta PSP_HOOK+1
+        sta PSP_HOOK,x
         lda RAM_BANK
-        sta PSP_HOOK+2
+        sta PSP_HOOK+2,x
+        lda r0+1
+        sta PSP_HOOK+1,x
         ; fall through
 
 ; hook_load: sets hook from PSP_HOOK, or from hook_kept when the program has none. Keeps carry.

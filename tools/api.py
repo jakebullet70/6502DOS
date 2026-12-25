@@ -242,20 +242,28 @@ CALLS = [
          in_=[("A", "the first bank of the run")],
          errors=[9],
          written=True),
-    call(31, "getvect", 0x35, "Gives the program's IRQ hook. A high byte of 0 is no hook. "
+    call(31, "getvect", 0x35, "Gives one of the program's hooks. A high byte of 0 is no hook. "
          "Vectors 1, the break handler, and 2, the disk error handler, give error 1.",
-         in_=[("A", "vector: 0 the IRQ hook")],
+         in_=[("A", "vector: 0 the IRQ hook, 3 the BRK hook")],
          out=[("r0", "address"), ("X", "RAM bank")],
          errors=[1],
          written=True),
-    call(32, "setvect", 0x25, "Sets the program's IRQ hook, a routine the kernel calls once a "
-         "frame, after it counts the tick. A high byte of 0 takes the hook away. The hook runs "
-         "with interrupts masked and the RAM bank that was selected at `setvect`, and ends with "
-         "RTS. It may change A, X, Y and the flags. It keeps `r0` to `r15` and VERA's registers "
-         "as they were, and calls no API but `ticks`. It stops while a program started with "
-         "`exec` runs, and ends with its program. After `keep`, a hook in banked RAM runs while "
-         "the running program has none of its own. Vectors 1 and 2 give error 1.",
-         in_=[("A", "vector: 0 the IRQ hook"), ("r0", "address")],
+    call(32, "setvect", 0x25, "Sets one of the program's hooks. A high byte of 0 takes the hook "
+         "away. A hook starts with interrupts masked and the RAM bank that was selected at "
+         "`setvect`, and ends with RTS. It may change A, X, Y and the flags. It rests while a "
+         "program started with `exec` runs, and ends with its program. Vectors 1 and 2 give "
+         "error 1.<br>Vector 0, the IRQ hook: the kernel calls it once a frame, after it counts "
+         "the tick. It keeps `r0` to `r15` and VERA's registers as they were, and calls no API "
+         "but `ticks`. After `keep`, a hook in banked RAM runs while the running program has none "
+         "of its own.<br>Vector 3, the BRK hook: the kernel calls it at a BRK in the program, in "
+         "place of the monitor. The kernel takes the hook away first, so it serves one BRK, and a "
+         "BRK in it goes to the monitor. It may set itself again. After `TSX` the stack holds, "
+         "from `$0103,X` up: the RAM bank, Y, X, the ROM bank, A and P at the BRK, then the "
+         "address of the BRK + 2, 2 bytes. RTS goes on at that address with the registers from "
+         "those bytes. To go back to the program the hook keeps `r0` to `r15` and calls no API but "
+         "`ticks` and `setvect`. A hook that does not go back may call any API, `exit` too, and "
+         "clears the interrupt mask with CLI when the program runs on.",
+         in_=[("A", "vector: 0 the IRQ hook, 3 the BRK hook"), ("r0", "address")],
          errors=[1],
          written=True),
     call(33, "getdate", 0x2A, "Gives the date from the RTC. The day of the week is worked out "

@@ -351,7 +351,7 @@ Calls, with the MS-DOS 2.0 function each matches:
 | `bank_call` | none | calls a routine with a RAM bank selected (section 3) |
 | `xms_alloc`, `xms_free`, `xms_move` | none; XMS 09h, 0Ah, 0Bh | extended memory blocks (section 3) |
 | `str_alloc`, `str_free`, `str_gc`, `str_heap` | none | string heaps with garbage collection (section 3) |
-| `getvect`, `setvect` | 35h, 25h | the IRQ hook (section 7) |
+| `getvect`, `setvect` | 35h, 25h | the IRQ hook and the BRK hook (section 7) |
 | `getdate`, `setdate`, `gettime`, `settime` | 2Ah–2Dh | the RTC |
 | `version` | 30h | the system version |
 | `ticks` | none | the VSYNC counter |
@@ -584,6 +584,7 @@ Drivers follow MS-DOS 2.0's device drivers.
   | `$02` | 1 | `PSP_TOP`: the last page of the program's RAM that `exec` saves |
   | `$03` | 1 | `PSP_BREAK`: the mode of the STOP key |
   | `$04` | 3 | `PSP_HOOK`: the address of the program's IRQ hook, 0 in the high byte for none, then its RAM bank |
+  | `$07` | 3 | `PSP_BRK`: the program's BRK hook, in the same form |
   | `$18` | 20 | the handles: each a system file table entry number, or `$FF` when closed |
   | `$2C` | 84 | the program's path as `exec` got it: a length byte, then up to 83 characters |
 
@@ -633,7 +634,17 @@ Drivers follow MS-DOS 2.0's device drivers.
   - It stops while a program started with `exec` runs, and ends with its own program.
   - After `keep`, a hook at `$A000` or above runs while the running program has none of its own. The
     last program that ended with `keep` has the only such hook.
-  - A BRK takes the program's hook away.
+  - A BRK that goes to the monitor takes the program's hook away.
+- `setvect` with vector 3 sets the program's BRK hook, which `irq` calls at a BRK in place of the
+  monitor, with interrupts masked and the RAM bank selected that was selected at `setvect`.
+  - `irq` clears the hook in the PSP before the call. A second BRK goes to the monitor, unless
+    the hook has set itself again.
+  - The stack holds the registers of the BRK. `docs/API.md` lists the bytes at `setvect`. RTS from
+    the hook takes them back and goes on 2 bytes past the BRK.
+  - A child starts without the hook, so its BRK goes to the monitor. The parent's hook comes back
+    with its PSP. `keep` does not keep a BRK hook.
+  - Trap: a BRK in the IRQ hook can have stopped a call of the kernel. A BRK hook that goes back
+    calls no API but `ticks` and `setvect`.
 - Every RAM bank records the exec depth of the program that owns it (section 3). `exit` frees
   the banks of the program that ends.
 - The environment is a bank of `NAME=value` strings. A child gets a copy of its parent's.

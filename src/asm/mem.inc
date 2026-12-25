@@ -33,6 +33,7 @@ PSP_TOP       = $0202           ; the program's last page, the last one exec sav
 PSP_BREAK     = $0203           ; what Ctrl+C does: a BREAK_ mode of api.inc
 PSP_HOOK      = $0204           ; the program's IRQ hook: its address, 0 in the high byte for none,
                                 ; then its RAM bank
+PSP_BRK       = $0207           ; the program's BRK hook, as PSP_HOOK
 PSP_HANDLES   = $0218           ; 20 handles, each an SFT entry number, $FF when closed
 HANDLES       = 20
 PSP_PATH      = $022C           ; a length byte, then the path exec ran the program with

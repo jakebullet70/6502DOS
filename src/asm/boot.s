@@ -350,19 +350,14 @@ print:
 
 ; irq: counts VSYNCs, the only VERA interrupt on, adds the frame's sprite collisions to
 ; sprite_hits, takes the keys and the mouse from the SMC, and calls hook with its RAM bank selected.
-; A BRK goes to the monitor. irq_entry jumps here with A and the interrupted ROM bank on the stack.
+; A BRK calls the program's BRK hook, or goes to the monitor without one. irq_entry jumps here with
+; A and the interrupted ROM bank on the stack.
 irq:
         phx
         tsx
         lda STACK+4,x           ; P as the interrupt pushed it
         and #$10                ; B
-        beq @vsync
-        plx
-        pla                     ; the bank: the monitor runs in bank 0
-        phx
-        tsx
-        jmp monitor_brk         ; X = S: X, A, P and PC above it
-@vsync:
+        bne @brk
         lda VERA_ISR
         and #$F0                ; the groups that collided in the frame
         tsb sprite_hits
@@ -407,6 +402,30 @@ irq:
         jmp irq_exit
 @hook:
         jmp (hook)
+@brk:
+        lda PSP_BRK+1
+        beq @monitor
+        phy                     ; checklist: setvect in api.py lists these bytes for the hook
+        lda RAM_BANK
+        pha
+        lda PSP_BRK+2
+        sta RAM_BANK
+        jsr @brk_hook
+        bra @exit
+@brk_hook:
+        lda PSP_BRK+1
+        pha
+        lda PSP_BRK
+        pha
+        php
+        stz PSP_BRK+1           ; a BRK in the hook goes to the monitor
+        rti                     ; to the hook
+@monitor:
+        plx
+        pla                     ; the bank: the monitor runs in bank 0
+        phx
+        tsx
+        jmp monitor_brk         ; X = S: X, A, P and PC above it
 
 nmi:
         pha
