@@ -1027,7 +1027,8 @@ PRINT N$; AGE
 - A number field is read as VAL reads it. A signed variable takes a minus
   sign. A LONG or ULONG variable is read in 32 bits.
 - A string field is cut at the string's size.
-- The variable cannot be an array element.
+- The variable can be an array element or a field of one: INPUT A(I), R(2).NAME.
+  The index is worked out before its field is read.
 
 LINPUT reads a whole line into a STRING variable, commas and quotes included. It
 prints no prompt. A line longer than the string is cut.

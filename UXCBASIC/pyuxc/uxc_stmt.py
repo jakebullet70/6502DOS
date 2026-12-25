@@ -555,6 +555,13 @@ def sm_let_element():
         emit(T.T_STW_SY)
         g.ex_sd = g.ex_sd - 1
         return
+    sm_index_address()
+    sm_store_through()
+
+
+def sm_index_address():
+    """SM.INDEX.ADDRESS. The address of the element at the index in the top entry, of the array
+    g.sm_ty, g.sm_ad and g.sm_cnt, into A/Y. The entry is popped."""
     uxc_expr.ex_tow()
     if g.sm_errors_on == 1:
         g.sl_s[0] = K_SEC_CONST
@@ -568,7 +575,6 @@ def sm_let_element():
         emit(T.T_IDXW)
     if g.sm_ty == K_TY_LONG:
         emit(T.T_IDXL)
-    sm_store_through()
 
 
 def sm_store_through():
@@ -578,6 +584,12 @@ def sm_store_through():
     g.ex_sd = g.ex_sd + 1
     uxc_lex.lx_next()
     uxc_expr.ex_expr()
+    sm_store_pushed()
+
+
+def sm_store_pushed():
+    """SM.STORE.PUSHED. The top entry is stored as a g.sm_ty through the address T_PUSH left on
+    the stack."""
     if g.sm_ty == K_TY_BYTE:
         uxc_expr.ex_tob()
         emit(T.T_POKE)

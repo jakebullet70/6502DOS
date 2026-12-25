@@ -524,8 +524,10 @@ def rd_pointer():
     uxc_str.sg_pointer_word()
 
 
-def rd_index():
-    """RD.INDEX."""
+def rd_index_address():
+    """RD.INDEX.ADDRESS. The address of the field after the ) of an element of the array in
+    g.sy_*, at the index in the top entry, as RD.ELEMENT leaves it. Out: g.ex_i, its entry,
+    g.rd_field_type and g.rd_field_signed."""
     rd_array()
     rd_field_after()
     if g.rd_field_found == 0:
@@ -537,6 +539,11 @@ def rd_index():
         g.rd_field_signed = 1
     rd_element()
     g.ex_i = g.ex_vn - 1
+
+
+def rd_index():
+    """RD.INDEX."""
+    rd_index_address()
     if g.rd_field_type == K_TY_STR:
         rd_index_string()
         return

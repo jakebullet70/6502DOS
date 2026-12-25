@@ -1182,8 +1182,9 @@ def sg_new_temp():
 
 def sg_input():
     """SG.INPUT. INPUT ["prompt";] var, var ... or LINPUT var, with the token at the keyword.
-    INPUT #handle, var ... and LINPUT #handle, var read a file. A var is a BYTE, WORD or
-    STRING variable. A number is read into a temp, and VAL of the temp is stored."""
+    INPUT #handle, var ... and LINPUT #handle, var read a file. A var is a number or STRING
+    variable, or an array element. A number is read into a temp, and VAL of the temp is
+    stored."""
     g.sg_input_first = 1
     g.sg_input_file = 0
     uxc_lex.lx_next()
@@ -1198,23 +1199,14 @@ def sg_input():
         if g.tk_t != K_TT_NAME:
             er_syntax()
         g.sm_n = g.tk_s
-        uxc_stmt.sm_var()
-        if g.sy_type == K_TY_STR:
-            sg_writable()
-        uxc_record.rd_section_value()
-        g.sg_input_type = g.sy_type
-        g.sg_input_value = g.sy_val
-        g.sg_input_section = g.rd_sec
-        g.ex_k = K_EK_MEM
-        g.ex_s = K_SEC_VAR
-        g.ex_v = g.sy_val
-        g.ex_ty = K_TY_STR
-        if g.sy_type == K_TY_STR and g.sy_cnt > 0:
-            g.ex_k = K_EK_ADDR
-            g.ex_s = g.sg_input_section
-        if g.sy_type != K_TY_STR:
+        uxc_name.nm_find()
+        g.sg_input_through = 0
+        if g.sy_kind == K_SK_ARRAY:
+            sg_input_element()
+        else:
+            sg_input_variable()
+        if g.sg_input_type != K_TY_STR:
             sg_input_temp()
-        uxc_lex.lx_next()
         g.sg_input_more = 0
         if g.tk_t == K_TT_OP and g.tk_k == 44 and g.sm_w == "INPUT":
             g.sg_input_more = 1
@@ -1230,6 +1222,90 @@ def sg_input():
         uxc_lex.lx_next()
     if g.sg_input_file == 1:
         emit(T.T_CLRCHN)
+
+
+def sg_input_variable():
+    """SG.INPUT.VARIABLE. The variable in g.sy_*. Out: g.sg_input_type, a number's
+    g.sg_input_value and g.sg_input_section, a string's entry in g.ex_k, g.ex_s and g.ex_v, and
+    the token after the name."""
+    uxc_stmt.sm_var_kind()
+    if g.sy_type == K_TY_STR:
+        sg_writable()
+    uxc_record.rd_section_value()
+    g.sg_input_type = g.sy_type
+    g.sg_input_value = g.sy_val
+    g.sg_input_section = g.rd_sec
+    g.ex_k = K_EK_MEM
+    g.ex_s = K_SEC_VAR
+    g.ex_v = g.sy_val
+    g.ex_ty = K_TY_STR
+    if g.sy_type == K_TY_STR and g.sy_cnt > 0:
+        g.ex_k = K_EK_ADDR
+        g.ex_s = g.sg_input_section
+    uxc_lex.lx_next()
+
+
+def sg_input_element():
+    """SG.INPUT.ELEMENT. name(i) or name(i).field, with the array in g.sy_*. Out: as
+    SG.INPUT.VARIABLE. The address of a number at an index that is not a constant is pushed, with
+    g.sg_input_through = 1.
+    Trap: the index is worked out after T_CHKIN, so a FUNCTION in it that reads a file leaves
+    INPUT # at the keyboard."""
+    g.sg_input_array = g.sy_r
+    uxc_lex.lx_next()
+    if g.tk_t != K_TT_OP or g.tk_k != 40:
+        er_stop("NOT A VARIABLE: " + g.sm_n)
+    uxc_lex.lx_next()
+    uxc_expr.ex_expr()
+    if g.tk_t != K_TT_OP or g.tk_k != 41:
+        er_stop("MISSING )")
+    uxc_lex.lx_next()
+    g.sy_r = g.sg_input_array
+    uxc_sym.sy_get()
+    g.sg_input_section = K_SEC_BSS
+    if g.sy_type >= K_TY_RECORD:
+        sg_input_field()
+        return
+    g.sg_input_type = g.sy_type
+    g.sm_ty = g.sy_type
+    g.sm_ad = g.sy_val
+    g.sm_cnt = g.sy_cnt
+    g.ex_i = g.ex_vn - 1
+    if g.ex_vk[g.ex_i] == K_EK_CONST:
+        if g.ex_vv[g.ex_i] >= g.sm_cnt:
+            er_stop("BAD SUBSCRIPT")
+        g.ty_code = g.sm_ty
+        uxc_sym.ty_size()
+        g.sg_input_value = g.sm_ad + g.ex_vv[g.ex_i] * g.ty_bytes
+        g.ex_vn = g.ex_vn - 1
+        return
+    uxc_stmt.sm_index_address()
+    sg_input_push()
+
+
+def sg_input_field():
+    """SG.INPUT.FIELD. The field of an element of the array of records in g.sy_*, at the index in
+    the top entry."""
+    uxc_record.rd_index_address()
+    g.sg_input_type = g.rd_field_type
+    if g.sg_input_type == K_TY_STR:
+        uxc_record.rd_index_string()
+        g.ex_i = g.ex_vn - 1
+        g.ex_ty = K_TY_STR
+    g.ex_k = g.ex_vk[g.ex_i]
+    g.ex_s = g.ex_vs[g.ex_i]
+    g.ex_v = g.ex_vv[g.ex_i]
+    g.sg_input_value = g.ex_v
+    g.ex_vn = g.ex_vn - 1
+    if g.sg_input_type != K_TY_STR and g.ex_k != K_EK_ADDR:
+        sg_input_push()
+
+
+def sg_input_push():
+    """SG.INPUT.PUSH. The address in A/Y waits on the stack for SG.INPUT.STORE."""
+    emit(T.T_PUSH)
+    g.ex_sd = g.ex_sd + 1
+    g.sg_input_through = 1
 
 
 def sg_input_handle():
@@ -1288,6 +1364,9 @@ def sg_input_store():
         g.ex_ty = K_TY_WORD
     sg_push_register()
     g.sm_ty = g.sg_input_type
+    if g.sg_input_through == 1:
+        uxc_stmt.sm_store_pushed()
+        return
     g.sm_ad = g.sg_input_value
     g.sm_sec = g.sg_input_section
     uxc_stmt.sm_store()

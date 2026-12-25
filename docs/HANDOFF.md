@@ -19,7 +19,21 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-25), `docs/TODO.md` item B22, first half, built, tested, committed:
+Resume here (2026-12-25), `docs/TODO.md` item B22, second half, built, tested, committed. B21 is
+asm and waits for the user's word. B17 is XBASE and comes last:
+
+- `sg_input` in `UXCBASIC/pyuxc/uxc_str.py` takes `name(i)` and `name(i).field`. The index is worked
+  out before the field is read. No new template.
+- `rd_index_address`, `sm_index_address` and `sm_store_pushed` are split out of the routines that
+  held the code.
+- Full `build.py` with every program compiled again 27.5 s, the baseline for a change of pyuxc. The
+  ROM and the 56 programs are the same bytes as before.
+- All 215 compiler tests give the same result line and bytes with the pyuxc of `02dc516`. A scratch
+  program read into elements of each type, 1.9 s, and 9 wrong forms gave their messages.
+- Open: the compiler test ARRAYW fails against its golden, with the old pyuxc too. It expects BAD
+  SUBSCRIPT at `$09FE` and the program gives `$09F5`.
+
+Before that (2026-12-25), `docs/TODO.md` item B22, first half, built, tested, committed:
 
 - `ct_next` in `UXCBASIC/pyuxc/uxc_for.py` compares the value and the section of the name after
   `NEXT` with the counter's, and refuses a field. It took a field or a STRING whose value was the

@@ -551,7 +551,7 @@ Each step ends with a build, a run and a check.
          2026-10-10 (test STRRET). Not done: string arrays, a start value.
       3. 4.4c: `INPUT`, `LINPUT` (done 2026-10-10: R_INPUT in tpl/R-STRING.ASM). From the
          keyboard only. `INPUT "prompt"; a, b$` prints "? ", and fields split at commas.
-         `LINPUT` takes a whole line. Not done: an array element as the variable.
+         `LINPUT` takes a whole line. An array element as the variable: done 2026-12-25.
    5. file commands
       1. 4.5a: `OPEN`, `CLOSE`, `PRINT #`, `NOFILE` (done 2026-10-10: R_FILE in
          tpl/R-FILE.ASM). The mode must be `O.READ`, `O.WRITE` or `O.APPEND`, written as

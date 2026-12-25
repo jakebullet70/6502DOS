@@ -58,7 +58,6 @@ The stock ROM is not supported. pyuxc compiles for 6502DOS and has no target opt
   TYPEs are declared in the second pass, and the first pass reads the SUB headers, so a record
   parameter needs its TYPE declared in the first pass.
 - A record at a fixed address gets no string max. The user is to confirm this choice.
-- `INPUT` into an array element, a record element included, is not supported.
 - Step 4.5d, `DIR`, is put off by the user. It may become code in a `DIR` namespace.
 - Proposed, not approved: DIM in the first pass. The first pass declares each DIM, so a BIND
   to a variable and a use before the DIM work on any line; the second pass only emits the
