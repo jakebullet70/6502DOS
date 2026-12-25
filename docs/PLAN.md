@@ -110,7 +110,8 @@ The UXCBASIC library is the folder `lib/`. Each file holds one namespace of the 
 | `$0200–$027F` | the PSP of the running program (section 7) |
 | `$0280–$02F7` | kernel variables: the state of the console, the hooks, `exec` and the string heaps, 95 bytes in use |
 | `$02F8–$02FF` | the request of a block driver's input command (section 6) |
-| `$0300–$030A` | free |
+| `$0300–$0309` | free |
+| `$030A` | `SHARED_HEAP`: the RAM bank of VARBANK (String heaps, below) |
 | `$030B` | the bell's volume |
 | `$030C–$030F` | the A, X, Y and P bytes of UXCBASIC's `SYS` |
 | `$0310–$033F` | the gate code |
@@ -119,8 +120,8 @@ The UXCBASIC library is the folder `lib/`. Each file holds one namespace of the 
 | `$0801–$9EFF` | the program |
 | `$9F00–$9FFF` | I/O: VIAs, VERA, YM2151 |
 | `$A000–$BFFF` bank 0 | kernel tables: the system file table at `$A000`, the FAT32 library's variables at `$A100–$A7FF`, the keyboard queue at `$A800–$A80A`, the keycode ring at `$A80B–$A84F` and the mouse at `$A850–$A863` (section 6), the library's sector buffer at `$A900–$AAFF`, `rename`'s new path at `$AB00–$ABFF`, the bank owner table at `$AC00–$ACFF` (Banked RAM, below), the FAT32 library's 16 contexts at `$AD00–$AEFF`, the library's FAT sector buffer at `$B800–$B9FF`, the monitor's input line at `$BA00` and its output line at `$BA80`, and at `$BB00–$BFFF` the drive table, the variables and file buffers of `reg_get` and `reg_set`, and the monitor's variables, `$BB00–$BCFC` in use |
-| `$A000–$BFFF` bank 11 | VARBANK, the shared string heap (String heaps, below) |
-| `$A000–$BFFF` banks 1 to 10, 12 and up | handed out by `bank_alloc`: `exec`'s saves (section 7) and the programs' banks |
+| `$A000–$BFFF` the last bank | VARBANK, the shared string heap (String heaps, below) |
+| `$A000–$BFFF` the other banks | handed out by `bank_alloc`: `exec`'s saves (section 7) and the programs' banks |
 | `$C000–$FFFF` ROM bank 0 | kernel core and the vectors. `$FFCF` and `$FFD2` jump to `con_in` and `con_out`, and `$FFF6–$FFF9` hold `MIST` (section 10) |
 | `$C000–$FFFF` ROM bank 1 | the FAT32 library, the kernel's file calls on it, and its glue to the SD driver |
 | `$C000–$FFFF` ROM bank 2 | MSBASIC, started by `BASIC.COM` |
@@ -186,7 +187,9 @@ that it selects itself.
   a system bank, `$FE` (`BANK_KEPT`) for a bank of a program that ended with `keep`, else the
   exec depth of the program that took it plus 1. Bit 7 marks the first bank of a run.
 - Nothing frees a `BANK_KEPT` bank. `bank_free` of one gives error 9.
-- The system banks are bank 0, VARBANK and the banks the machine lacks.
+- The system banks are bank 0, VARBANK and the banks the machine lacks. VARBANK is the machine's
+  last bank: 63, 127 or 255. When the calls go to x16emu's host files, the bank before it is a
+  system bank too, for the searches and the listing window of `hostfs.inc`.
 - Reset's `bank_init` finds whether the machine has 64, 128 or 256 banks. Bank 64, then bank
   128, is missing when a byte written to it reads back wrong or lands in bank 0. x16emu has 64
   banks, so 62 are free at boot.
@@ -206,7 +209,11 @@ that it selects itself.
   `CURRENT`, `GET_BYTE`, `PUT_BYTE`, `FAR_CALL`.
 - `exit` frees each bank whose owner is the ending program's exec depth plus 1. The scan of 256
   bytes takes about 4400 cycles.
-- `exec`'s saves are runs from `bank_alloc` (section 7).
+- `exec`'s saves take the highest run of free banks, with `bank_top` (section 7). A program's banks
+  are the lowest free ones. The free banks then follow each other from bank 1 when a program starts,
+  unless a program that ran it, or one that ended with `keep`, holds some.
+- A program that takes all the free banks without `bank_alloc` checks them first: `bank_alloc` with
+  a size of 0 gives n, and `bank_alloc` with a size of n gives bank 1 when banks 1 to n are free.
 
 Extended memory blocks are not written. A program is to reach them through a copy call. They
 follow XMS, the interface of MS-DOS's `HIMEM.SYS`.
@@ -249,8 +256,11 @@ A string heap is one RAM bank of strings with garbage collection, in `src/asm/st
 calls are `str_alloc`, `str_free`, `str_gc` and `str_heap` (section 4). Heaps hold strings
 only; numbers stay at fixed addresses in the program.
 
-- VARBANK, bank 11, is the shared heap: the system's, and every program's at its start. A
-  program should take a bank of its own with `str_heap`.
+- VARBANK, the machine's last bank, is the shared heap: the system's, and every program's at its
+  start. The byte `SHARED_HEAP` at `$030A` holds its number. A program should take a bank of its own
+  with `str_heap`.
+- Trap: a program built with a `HEAP.UXI` that has the constant `VARBANK` looks for `P1$` to `P9$`
+  and `PATH$` in bank 11. It must be built again.
 - `str_heap` takes VARBANK, or a bank of a run the program took from `bank_alloc`. Any other
   bank gives error 9.
 - A heap's bank starts with a header:
@@ -600,7 +610,7 @@ Drivers follow MS-DOS 2.0's device drivers.
     its whole area, 5 banks. A program with a heap of its own from `STR_HEAP` that
     also uses `STR_SET` must be built again.
 - `exec` copies the parent's PSP, its zero page and its pages from `$0400` up to `PSP_TOP` to a run
-  of banks from `bank_alloc`: the PSP at `$A000` of its first bank, the zero page at `$A100`, the
+  of banks from `bank_top`: the PSP at `$A000` of its first bank, the zero page at `$A100`, the
   pages from `$A200`. The run is (`PSP_TOP` - `$03` + 2 + 31) / 32 banks: a save of the whole
   program area takes 5, boot's save for the shell 1. `save_bank` holds each level's first bank.
 - The copy back leaves out the kernel's bytes: `$80–$A8` and `$0280–$02FF`.

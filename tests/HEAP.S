@@ -23,7 +23,7 @@ SNAP3   = $1A00                 ; the program's bank
 second  = $1A80                 ; a descriptor in program RAM
 stale   = $1A82                 ; a descriptor whose block is not its own
 many    = $1B00                 ; 40 descriptors in the program's bank
-VARBANK = 11
+SHARED_HEAP = $030A             ; the RAM bank of VARBANK
 SYSTEM  = $A00C                 ; the first system descriptor of VARBANK
 
 .macro point register, address
@@ -95,7 +95,7 @@ SYSTEM  = $A00C                 ; the first system descriptor of VARBANK
         ldx first+1
         jsr save
         point r3, SNAP1         ; VARBANK: SYS2 at $A05E, the bump pointer $A065
-        lda #VARBANK
+        lda SHARED_HEAP
         jsr snap
         jsr API_STR_GC          ; 9: XY, SYS1, SYS2 move down: r0 = $1FA1
         jsr save_r0
@@ -103,7 +103,7 @@ SYSTEM  = $A00C                 ; the first system descriptor of VARBANK
         ldx first+1
         jsr save
         point r3, SNAP2
-        lda #VARBANK
+        lda SHARED_HEAP
         jsr snap
         lda #5                  ; 10: a bank not the program's: error 9
         jsr API_STR_HEAP
@@ -170,7 +170,7 @@ SYSTEM  = $A00C                 ; the first system descriptor of VARBANK
         point r3, SNAP3
         lda heap
         jsr snap
-        lda #VARBANK            ; 14: back to VARBANK
+        lda SHARED_HEAP            ; 14: back to VARBANK
         jsr API_STR_HEAP
         jsr save
         rts
@@ -180,7 +180,7 @@ SYSTEM  = $A00C                 ; the first system descriptor of VARBANK
 put:
         ldy RAM_BANK
         phy
-        lda #VARBANK
+        lda SHARED_HEAP
         sta RAM_BANK
         lda (r2)
         tay

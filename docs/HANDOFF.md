@@ -19,7 +19,25 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-25), `docs/TODO.md` item F40, the BRK hook, built, tested, committed. It is
+Resume here (2026-12-25), `docs/TODO.md` item F41, the RAM banks, built, tested, committed. It is
+the sixth of the features that Veranda needs:
+
+- VARBANK is the machine's last bank. `bank_init` finds it and stores it at `SHARED_HEAP`, `$030A`, so
+  it runs before `heap_init`. `lib/HEAP.UXI` reads the byte; the constant `VARBANK` is gone.
+- `host_peek` and `host_poke` in `src/asm/hostfs.inc` use the bank before VARBANK.
+- `bank_top` in `src/asm/banks.s` takes the highest free run, for the saves of `exec`.
+- Programs built before this that read `P1$` to `P9$` say "Too many parameters". `build.py` compiled
+  the 39 on the card again. The ROM and `card/sys` go together.
+- Build 32.0 s with those programs, other emulators running beside it. Free: bank 0 4416, bank 1
+  2683, KRAM 25.
+- A scratch program on 512 KB, 1 MB and 2 MB, from the card and from host files: the free banks are
+  one run from bank 1, 59, 123 and 251 of them, one less with host files. It fills them all, with a
+  file search open, and the shell goes on with its strings. `exec` 4 programs deep.
+- All 164 tests of the repo, 68 of them again with host files, and the 31 of MSBASIC, old against
+  new: only bank numbers differ. The goldens of `BANKS`, `EXEC`, `KEEP` and `RGERR` have the new ones.
+- Not run on the Pi or on a real X16.
+
+Before that (2026-12-25), `docs/TODO.md` item F40, the BRK hook, built, tested, committed. It is
 the fifth of the features that Veranda needs:
 
 - `setvect` and `getvect` take vector 3. `vector_slot` in `src/asm/exec.s` checks the vector and gives

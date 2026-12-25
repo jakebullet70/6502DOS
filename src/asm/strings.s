@@ -36,9 +36,9 @@ heap_caller:  .res 1            ; the caller's RAM bank, while the heap's bank i
 .segment "CODE"
 
 ; heap_init: makes VARBANK an empty heap with no system strings, and the running program's
-; heap. Selects RAM bank 0 after. Changes A, X, r0.
+; heap. Needs bank_init before it, for SHARED_HEAP. Selects RAM bank 0 after. Changes A, X, r0.
 heap_init:
-        lda #VARBANK
+        lda SHARED_HEAP
         sta PSP_HEAP
         sta RAM_BANK
         ldx #SYSTEM_STRINGS * 2
@@ -72,7 +72,7 @@ heap_fill:
 ; heap_exec: gives the child of exec_depth VARBANK, and sets its floor there to the bump
 ; pointer. Changes A, X and RAM_BANK.
 heap_exec:
-        lda #VARBANK
+        lda SHARED_HEAP
         sta PSP_HEAP
         sta OLD_PSP_HEAP
         sta RAM_BANK
@@ -88,7 +88,7 @@ heap_exec:
 ; heap_exit: drops the blocks in VARBANK of the program at exec_depth whose owners are in program
 ; RAM, and compacts VARBANK from its floor. Changes A, X, Y and RAM_BANK.
 heap_exit:
-        lda #VARBANK
+        lda SHARED_HEAP
         sta RAM_BANK
         sec
         jmp heap_gc
@@ -190,7 +190,7 @@ api_str_gc:
         bra heap_done
 
 api_str_heap:
-        cmp #VARBANK
+        cmp SHARED_HEAP
         bne @own
         sta PSP_HEAP
         clc

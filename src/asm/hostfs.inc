@@ -1256,19 +1256,21 @@ host_find_dir:
 @done:
         rts
 
-; host_peek: returns A = byte Y at fat32_ptr2 in HOST_BANK, and Z from A. RAM bank 0 must be
-; selected, and is again.
+; host_peek: returns A = byte Y at fat32_ptr2 in the host's bank, the one before VARBANK, and Z
+; from A. RAM bank 0 must be selected, and is again.
 host_peek:
-        lda #HOST_BANK
+        lda SHARED_HEAP
+        dec
         sta RAM_BANK
         lda (fat32_ptr2),y
         stz RAM_BANK            ; keeps Z
         rts
 
-; host_poke: stores A in byte Y at fat32_ptr2 in HOST_BANK, and returns Z from A. RAM bank 0 must be
-; selected, and is again. Changes X.
+; host_poke: stores A in byte Y at fat32_ptr2 in the host's bank, and returns Z from A. RAM bank 0
+; must be selected, and is again. Changes X.
 host_poke:
-        ldx #HOST_BANK
+        ldx SHARED_HEAP
+        dex
         stx RAM_BANK
         sta (fat32_ptr2),y
         stz RAM_BANK

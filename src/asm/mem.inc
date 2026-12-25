@@ -46,7 +46,9 @@ BLK_UNIT      = $02F8           ; the unit
 BLK_COUNT     = $02F9           ; the number of sectors, 1 to 255
 BLK_BUFFER    = $02FA           ; where the sectors go, 2 bytes
 BLK_SECTOR    = $02FC           ; the first sector, 4 bytes, the low byte first
-GATE_PAGE     = $0300           ; $0300-$030A free, BELL_LEVEL, SYS_A to SYS_P, the gate, the call entries
+GATE_PAGE     = $0300           ; $0300-$0309 free, SHARED_HEAP, BELL_LEVEL, SYS_A to SYS_P, the gate,
+                                ; the call entries
+SHARED_HEAP   = $030A           ; the RAM bank of VARBANK: the machine's last. HEAP.UXI reads it
 BELL_LEVEL    = $030B           ; the bell's volume, 0 to 63; con_init sets 63, VOL.SCOM changes it
 ; Trap: UXCBASIC's SYS loads A, X, Y and P from these four bytes and stores them back.
 ; The gate and the vectors must not use them.
@@ -71,17 +73,16 @@ EXEC_LEVELS   = 4
 BANKED_RAM    = $A000           ; $A000-$BFFF, the bank in RAM_BANK
 ROM           = $C000           ; $C000-$FFFF, the bank in ROM_BANK
 
-; RAM bank HOST_BANK, taken only when the calls go to the host: hostfs.inc's directories of the
-; searches in progress, 128 bytes each, and its window on a listing.
-HOST_BANK     = 12
+; The RAM bank before VARBANK, taken only when the calls go to the host: hostfs.inc's directories
+; of the searches in progress, 128 bytes each, and its window on a listing.
 HOST_DIRS     = $A000
 HOST_WINDOW   = $B400
 HOST_ITEM_SIZE = 42
 HOST_WINDOW_COUNT = 73
 .assert HOST_WINDOW + HOST_WINDOW_COUNT * HOST_ITEM_SIZE <= ROM, error, "the window fits the bank"
 
-; A string heap (strings.s): a RAM bank of string blocks. VARBANK is the shared one.
-VARBANK       = 11
+; A string heap (strings.s): a RAM bank of string blocks. VARBANK is the shared one. SHARED_HEAP
+; holds its bank.
 HEAP_BUMP     = $A000           ; the address of the next block
 HEAP_FLOORS   = $A002           ; a word for each exec depth: the lowest block GC moves
 HEAP_SYSTEM   = $A00C           ; VARBANK: the system descriptors, SYSTEM_STRINGS words

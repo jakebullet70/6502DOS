@@ -299,6 +299,10 @@ Kernel.
   `$A9-$FF` or `$0400-$077F` for its variables.
 - F40. Done. The BRK hook, vector 3 of `getvect` and `setvect`: a routine of the program gets a BRK
   in place of the monitor, with the registers on the stack. 46 bytes of bank 0.
+- F41. Done. The free RAM banks follow each other from bank 1. VARBANK is the machine's last bank, 11
+  before, the host's bank is the one before it, 12 before, and `exec` saves in the highest free
+  banks. `$030A` holds the bank of VARBANK. 42 bytes of bank 0 and 4 of bank 1. Programs that read
+  `P1$` to `P9$` must be built again. Open: a program that ended with `keep` holds low banks.
 
 Shell.
 

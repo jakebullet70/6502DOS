@@ -1,5 +1,5 @@
-; BANKS: the bank allocator, bank_alloc and bank_free, on x16emu's 64 banks: banks 1 to 10 and
-; 12 to 63 are free at boot. exec takes its save from them. tests/com/BANKKID.S takes banks and
+; BANKS: the bank allocator, bank_alloc and bank_free, on x16emu's 64 banks: banks 1 to 62
+; are free at boot. exec takes its save from their end. tests/com/BANKKID.S takes banks and
 ; exits without freeing them. Keeps each call's A, carry and X at RESULTS, 3 bytes a call, for
 ; BANKS.IN to dump.
 
@@ -11,6 +11,7 @@ r0      = $02
 r1      = $04
 index   = $50                   ; the offset of the next result
 RESULTS = $1200
+SHARED_HEAP = $030A             ; the RAM bank of VARBANK
 
 .macro point register, address
         lda #<(address)
@@ -40,7 +41,7 @@ RESULTS = $1200
         jsr alloc
         lda #0                  ; 9: bank 0, VARBANK and a bank the machine lacks: error 9
         jsr free
-        lda #11
+        lda SHARED_HEAP
         jsr free
         lda #255
         jsr free
@@ -48,7 +49,7 @@ RESULTS = $1200
         jsr alloc
         lda #0                  ; 11: 56
         jsr alloc
-        point r0, kid           ; 12: the save takes 12 to 16; BANKKID takes 8 and 9,
+        point r0, kid           ; 12: the save takes 58 to 62; BANKKID takes 8 and 9,
                                 ; then 4, and exits with 8
         point r1, empty
         jsr API_EXEC

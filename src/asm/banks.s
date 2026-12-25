@@ -10,20 +10,21 @@
 .include "mem.inc"
 .include "api.inc"
 
-.export api_bank_alloc, api_bank_free, api_bank_call, bank_init, bank_exit
+.export api_bank_alloc, api_bank_free, api_bank_call, bank_init, bank_top, bank_exit
 .import bank0, host_on, exec_depth
 .importzp saved_bank, gate_a
 
 .segment "KERNELRAM"
 
-bank_want:    .res 1            ; bank_alloc: the length of the run; bank_exit: the owner
+bank_want:    .res 1            ; bank_alloc, bank_top: the length of the run; bank_exit: the owner
 
 .segment "CODE"
 
-; bank_init: marks bank 0, VARBANK, HOST_BANK when the calls go to the host, and the banks the machine lacks as the system's, the other banks
-; as free. A machine has 64, 128 or 256 banks. Bank 64 or 128 is missing when a byte written to it
-; reads back wrong or lands in bank 0. Needs RAM bank 0 selected. Returns Y = the number of
-; banks, 0 for 256. Changes A and X.
+; bank_init: marks bank 0, the last bank, the one before it when the calls go to the host, and the
+; banks the machine lacks as the system's, the other banks as free. Sets SHARED_HEAP to the last
+; bank. A machine has 64, 128 or 256 banks. Bank 64 or 128 is missing when a byte written to it
+; reads back wrong or lands in bank 0. Needs RAM bank 0 selected, and kernel_init before it for
+; host_on. Returns Y = the number of banks, 0 for 256. Changes A and X.
 bank_init:
         stz BANK_OWNER          ; bank 0's probe byte
         lda #64
@@ -53,13 +54,15 @@ bank_init:
         cpx #2
         bcs @free
         lda #BANK_SYSTEM
-        sta BANK_OWNER + VARBANK
+        dey                     ; the last bank
+        sty SHARED_HEAP
+        sta BANK_OWNER,y
         bit host_on
         bpl @done
-        sta BANK_OWNER + HOST_BANK
+        sta BANK_OWNER - 1,y
 @done:
+        iny
         rts
-        .assert VARBANK < 64, error, "VARBANK is on every machine"
 
 ; api_bank_alloc: takes the lowest run of A free banks. A = 0 counts the free banks instead.
 api_bank_alloc:
@@ -81,7 +84,7 @@ api_bank_alloc:
         bra bank_done
 @scan:                          ; Y = the length of the free run that ends at bank X
         inx
-        beq @none
+        beq bank_none
         lda BANK_OWNER,x
         beq @free
         ldy #0
@@ -90,7 +93,8 @@ api_bank_alloc:
         iny
         cpy bank_want
         bne @scan
-        lda exec_depth          ; the run ends at bank X
+bank_take:                      ; takes the Y banks that end at bank X
+        lda exec_depth
         inc
 @take:
         sta BANK_OWNER,x
@@ -103,7 +107,7 @@ api_bank_alloc:
         txa
         clc
         bra bank_done
-@none:
+bank_none:
         lda #ERR_NO_MEMORY
         sec
         ; fall through
@@ -113,6 +117,28 @@ bank_done:
         ldy saved_bank
         sty RAM_BANK
         rts
+
+; bank_top: takes the highest run of A free banks, A from 1 up, and returns as api_bank_alloc.
+bank_top:
+        sta bank_want
+        jsr bank0
+        ldx #0
+@used:
+        ldy #0
+@down:                          ; Y = the length of the free run that starts at bank X
+        dex
+        beq bank_none
+        lda BANK_OWNER,x
+        bne @used
+        iny
+        cpy bank_want
+        bne @down
+        dex                     ; X = the run's last bank
+        txa
+        clc
+        adc bank_want
+        tax
+        bra bank_take
 
 ; api_bank_free: frees the run of banks that starts at bank A.
 api_bank_free:

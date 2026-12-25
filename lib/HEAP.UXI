@@ -7,10 +7,11 @@
 ' again after either call.
 
 NAMESPACE HEAP
-  ' The string heaps. PSP_HEAP holds the RAM bank of the program's heap. VARBANK's 32 system
-  ' descriptors start at SYS_STRINGS_BASE, in VARBANK; their strings outlive the program.
-  CONST RAM_BANK AS UWORD = $0000, PSP_HEAP AS UWORD = $0201
-  CONST VARBANK AS UBYTE = 11, SYS_STRINGS_BASE AS UWORD = $A00C
+  ' The string heaps. PSP_HEAP holds the RAM bank of the program's heap, SHARED_HEAP the RAM bank
+  ' of VARBANK, the shared heap. VARBANK's 32 system descriptors start at SYS_STRINGS_BASE, in
+  ' VARBANK; their strings outlive the program.
+  CONST RAM_BANK AS UWORD = $0000, PSP_HEAP AS UWORD = $0201, SHARED_HEAP AS UWORD = $030A
+  CONST SYS_STRINGS_BASE AS UWORD = $A00C
   ' System descriptors 0 to 8 are the slots P1$ to P9$, 9 is PATH$, 10 is PROMPT$, 11 is
   ' EDITOR$, 12 holds the shell's BIND aliases (PLAN section 8) and 13 is TEMP$.
   CONST PATH_STRING AS UWORD = $A01E, PROMPT_STRING AS UWORD = $A020
@@ -41,8 +42,8 @@ NAMESPACE HEAP
     RETURN DOS.R0
   END FUNCT
 
-  ' Makes BANK the program's heap. Any bank but VARBANK must be one the program took with
-  ' DOS.API_BANK_ALLOC; it becomes an empty heap whose blocks start at FIRST.
+  ' Makes BANK the program's heap. Any bank but the one in SHARED_HEAP must be one the program took
+  ' with DOS.API_BANK_ALLOC; it becomes an empty heap whose blocks start at FIRST.
   SUB STR_HEAP(BANK AS UBYTE, FIRST AS UWORD)
     DOS.REG_A = BANK
     DOS.R0 = FIRST
@@ -94,7 +95,7 @@ NAMESPACE HEAP
   FUNCT SYS_STRINGS_GET(SLOT AS UBYTE) AS STRING
     DIM HEAP AS UBYTE
     HEAP = ContentsAt(PSP_HEAP)
-    ContentsAt(PSP_HEAP) = VARBANK
+    ContentsAt(PSP_HEAP) = ContentsAt(SHARED_HEAP)
     STR_READ(SYS_STRINGS_BASE + SLOT * 2)
     ContentsAt(PSP_HEAP) = HEAP
     RETURN DOS.CALL_TEXT
@@ -106,7 +107,7 @@ NAMESPACE HEAP
   SUB SYS_STRINGS_SET(SLOT AS UBYTE, TEXT AS STRING)
     DIM HEAP AS UBYTE
     HEAP = ContentsAt(PSP_HEAP)
-    ContentsAt(PSP_HEAP) = VARBANK
+    ContentsAt(PSP_HEAP) = ContentsAt(SHARED_HEAP)
     STR_SET(SYS_STRINGS_BASE + SLOT * 2, TEXT)
     ContentsAt(PSP_HEAP) = HEAP
   END SUB

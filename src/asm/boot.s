@@ -51,9 +51,9 @@ reset:
         jsr smc_init
         jsr gate_init
         jsr kernel_init
-        jsr heap_init
         jsr bank_init
         sty r2                  ; the number of banks, for post
+        jsr heap_init
         lda #$01                ; VSYNC
         sta VERA_IEN
         cli

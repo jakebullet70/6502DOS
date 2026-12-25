@@ -16,7 +16,7 @@
 .export api_exec, api_exec_rest, api_exit, api_exitcode, api_keep, api_progpath, exec_break, exec_quit
 .export api_getvect, api_setvect, hook, exec_depth
 .import handles_inherit, handles_close, heap_exec, heap_exit, api_str_alloc, CHROUT, con_hide, con_cursor
-.import api_bank_alloc, api_bank_free, bank_exit
+.import bank_top, api_bank_free, bank_exit
 .import jsrfar, bank0, lib_open, lib_read, lib_close, gfx_mode, spr_zero, mouse_off, file_size
 .importzp saved_bank
 
@@ -583,8 +583,8 @@ find_start:
 
 ; parent_copy: copies the PSP, the program's zero page, and the pages from PROGRAM_LOW to PSP_TOP,
 ; at most to PROGRAM_END, to the save of level exec_depth with carry clear, or back from it with
-; carry set. The save's first page holds the PSP, its second the zero page. A save takes a run of
-; banks from bank_alloc, and the copy back frees it. The copy back restores the PSP first, so
+; carry set. The save's first page holds the PSP, its second the zero page. A save takes the
+; highest free run of banks, and the copy back frees it. The copy back restores the PSP first, so
 ; PSP_TOP is the parent's from then on. Returns carry set when no run is free. Changes A, X, Y and
 ; RAM_BANK.
 parent_copy:
@@ -602,7 +602,7 @@ parent_copy:
         lsr
         lsr
         lsr
-        jsr api_bank_alloc
+        jsr bank_top
         bcc @taken
         rts
 @taken:

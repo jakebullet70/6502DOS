@@ -207,9 +207,8 @@ CALLS = [
          "the last word. A word with no room in VARBANK leaves its slot and the ones after it "
          "empty. Its handles are copies of the "
          "caller's. `exec` saves the caller's PSP, its zero page, r0 to $7F and $A9 to $FF, and its "
-         "pages from $0400 to the page in `PSP_TOP`, $0202, in a run of RAM banks from "
-         "`bank_alloc`, and "
-         "frees the run when the program ends. No free run gives error 8, and so does a fifth "
+         "pages from $0400 to the page in `PSP_TOP`, $0202, in the highest run of free RAM banks, "
+         "and frees the run when the program ends. No free run gives error 8, and so does a fifth "
          "program inside 4.",
          in_=[("r0", "path"), ("r1", "command tail, length-prefixed")],
          errors=[2, 3, 8, 11, 15, 21, 30],
@@ -343,11 +342,11 @@ CALLS = [
     call(44, "str_gc", None, "Compacts the program's string heap.",
          out=[("r0", "free bytes")],
          written=True),
-    call(45, "str_heap", None, ("Chooses the program's string heap. Bank 11 is the shared heap, "
-          "every program's at its start. Any other bank must be one the program took from "
+    call(45, "str_heap", None, ("Chooses the program's string heap. The byte at $030A holds the "
+          "bank of the shared heap, the machine's last, every program's heap at its start. Any other bank must be one the program took from "
           "`bank_alloc`; it becomes a new, empty heap whose blocks start at r0, and the bytes "
           "from $A00C to r0 are the program's."),
-         in_=[("A", "bank: 11, or a bank of the program's"), ("r0", "the first block, $A00C or higher; not for bank 11")],
+         in_=[("A", "bank: the shared heap's, or one of the program's"), ("r0", "the first block, $A00C or higher; not for the shared heap")],
          errors=[9],
          written=True),
     call(46, "con_colour", None, ("Gets the console color with carry set, sets it with carry clear. "
