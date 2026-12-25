@@ -21,10 +21,10 @@
 ; than digits and ; do nothing. Esc then a byte other than [ shows that byte.
 ; Checklist: a sequence added or removed here changes lib/CONS.UXI, LX_TAGS in
 ; UXCBASIC/pyuxc/uxc_lex.py, con_out in tools/api.py, and tests/ANSI.S.
-; Keys come from the keyboard queue in RAM bank 0, then from the SMC keycode register in a US
-; layout. An extended key, an arrow, Home, End, PgUp, PgDn, Insert, Delete or F1 to F10, gives
-; two characters, as in MS-DOS: 0, then its IBM PC scan code. In the queue, KBD_EXTENDED then a
-; scan code is an extended key.
+; Keys come from the keyboard queue in RAM bank 0, then from KBD_CODES, where irq puts the
+; keycodes of the SMC, in a US layout. An extended key, an arrow, Home, End, PgUp, PgDn, Insert,
+; Delete or F1 to F10, gives two characters, as in MS-DOS: 0, then its IBM PC scan code. In the
+; queue, KBD_EXTENDED then a scan code is an extended key.
 
 .setcpu "65C02"
 
@@ -32,7 +32,7 @@
 .include "api.inc"
 .include "far.inc"
 
-.export con_init, api_con_line, api_con_edit, api_con_screen, api_con_status, api_con_out, api_con_in, api_con_cursor
+.export kbd_fill, con_init, api_con_line, api_con_edit, api_con_screen, api_con_status, api_con_out, api_con_in, api_con_cursor
 .export api_con_getkey, api_con_keys
 .export api_con_colour, api_con_break, con_hide, con_cursor
 .export CHRIN, CHROUT, clear, spr_zero
@@ -747,16 +747,13 @@ api_con_getkey:
         clc
         rts
 
-; api_con_keys: reads every keycode the SMC holds. When no character waited, the first key that
+; api_con_keys: takes every keycode in KBD_CODES. When no character waited, the first key that
 ; gives one waits for con_in; the characters of the keys after it are lost. A Ctrl+C obeys
 ; PSP_BREAK in both cases.
 ; Returns the keys held in A: $01 Right, $02 Left, $04 Down, $08 Up, $10 Space, $20 Enter,
 ; $40 Esc, $80 Ctrl; kbd_mods in X. Returns carry clear.
 api_con_keys:
-        ldx #SMC
-        ldy #SMC_KEYCODE
-        jsr i2c_read_byte
-        bcs @done
+        jsr kbd_code
         beq @done
         ldx con_key
         bne @drop
@@ -1518,18 +1515,77 @@ scr_open:
         bcc @cell
         rts
 
-; kbd_get: reads one keycode from the SMC. Returns its character in A, or 0 when there is
+; kbd_fill: moves the SMC's keycodes to KBD_CODES while there is room; the rest stay in the SMC.
+; A held key repeats: its keycode is left out while an older one waits, so a held key cannot fill
+; the ring and does not run on after its release. irq calls it at each VSYNC. Call with interrupts
+; masked and RAM bank 0 selected. Changes A, X and Y.
+kbd_fill:
+        ldx KBD_HEAD            ; X = KBD_HEAD past the new keycode
+        inx
+        cpx #KBD_CODES_SIZE
+        bne @room
+        ldx #0
+@room:
+        cpx KBD_TAIL
+        beq @done               ; full
+        phx
+        ldx #SMC
+        ldy #SMC_KEYCODE
+        jsr i2c_read_byte
+        plx
+        bcs @done               ; the SMC does not answer
+        tay
+        beq @done               ; no keycode
+        ldy KBD_HEAD
+        cmp KBD_LAST
+        sta KBD_LAST
+        bne @store
+        cpy KBD_TAIL
+        bne kbd_fill            ; a repeat, and an older keycode waits
+@store:
+        sta KBD_CODES,y
+        stx KBD_HEAD
+        bra kbd_fill
+@done:
+        rts
+
+; kbd_code: takes the oldest keycode out of KBD_CODES. Returns it in A, 0 for none, with Z set
+; from it. Changes X and Y.
+; Trap: irq does not run for a caller that masks interrupts, so kbd_fill is called for it here.
+kbd_code:
+        ldx RAM_BANK
+        phx
+        stz RAM_BANK
+        php
+        pla
+        and #$04                ; I
+        beq @take
+        jsr kbd_fill
+@take:
+        ldy #0
+        ldx KBD_TAIL
+        cpx KBD_HEAD
+        beq @done
+        ldy KBD_CODES,x
+        inx
+        cpx #KBD_CODES_SIZE
+        bne @next
+        ldx #0
+@next:
+        stx KBD_TAIL
+@done:
+        plx
+        stx RAM_BANK
+        tya
+        rts
+
+; kbd_get: takes one keycode from KBD_CODES. Returns its character in A, or 0 when there is
 ; none or the key gives no character. For an extended key returns 0 and sets con_scan to its
 ; scan code. Keeps track of Shift, Ctrl, Alt and Caps Lock. Alt and Ctrl give the IBM PC BIOS
 ; codes: Alt+letter, Alt+1 to Alt+= and Ctrl+2 give a scan code, and Ctrl+digit gives nothing
 ; but Ctrl+6 $1E and Ctrl+- $1F. Changes X and Y.
 kbd_get:
-        ldx #SMC
-        ldy #SMC_KEYCODE
-        jsr i2c_read_byte
-        bcc @read
-        lda #0                  ; the SMC does not answer: no keycode
-@read:
+        jsr kbd_code
         bne kbd_key
         rts
 

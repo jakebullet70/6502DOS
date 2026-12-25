@@ -22,6 +22,7 @@ CONST DATA_PIN AS UBYTE = 1, CLOCK_PIN AS UBYTE = 2, BOTH_PINS AS UBYTE = 3
 CONST TEXT_TICKS AS UWORD = 6             ' VSYNCs for the text to reach the screen
 CONST RESTART_TICKS AS UWORD = 120        ' VSYNCs for the restart to come
 DIM PORT AS UBYTE AT $9F01, DIRECTION AS UBYTE AT $9F03
+DIM VERA_IEN AS UBYTE AT $9F26            ' 1 turns the VSYNC interrupt on
 DIM ARGUMENT AS STRING * 255
 DIM REFUSED AS UBYTE                      ' 1 when the SMC did not answer a byte
 
@@ -70,6 +71,8 @@ END IF
 PRINT "Restarting"
 WAIT_TICKS(TEXT_TICKS)
 
+' The VSYNC interrupt reads the keyboard over the same bus, so it is off for the transfer.
+VERA_IEN = 0
 ' The start: data goes low while the clock is high.
 PORT = PORT AND (255 - BOTH_PINS)
 PIN_HIGH(DATA_PIN)
@@ -83,6 +86,7 @@ IF REFUSED = 0 THEN SEND_BYTE(HARD_REBOOT)
 PIN_LOW(DATA_PIN)
 PIN_HIGH(CLOCK_PIN)
 PIN_HIGH(DATA_PIN)
+VERA_IEN = 1
 
 IF REFUSED = 0 THEN WAIT_TICKS(RESTART_TICKS)
 PRINT "The computer did not restart"

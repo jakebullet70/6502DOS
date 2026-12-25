@@ -131,6 +131,14 @@ DIR_FILE_SIZE = 28
 KBD_QUEUE     = $A800           ; 10 characters, the oldest first
 KBD_QUEUE_SIZE = 10
 KBD_COUNT     = $A80A
+; The keycodes irq took from the SMC that no program has read yet, a ring: they run from
+; KBD_TAIL to the one before KBD_HEAD, and both are the same when there is none.
+KBD_HEAD      = $A80B           ; the index of the next keycode to put in
+KBD_TAIL      = $A80C           ; the index of the next keycode to take out
+KBD_LAST      = $A80D           ; the last keycode from the SMC
+KBD_CODES     = $A810
+KBD_CODES_SIZE = 32
+.assert KBD_CODES + KBD_CODES_SIZE <= FAT32_BUFFER, error, "KBD_CODES ends below FAT32_BUFFER"
 
 ; Driver header, PLAN section 6
 DRV_NEXT      = 0               ; the next driver in the chain, $FFFF for the last

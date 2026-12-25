@@ -19,7 +19,34 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-25), `docs/TODO.md` item F3, the IRQ hook, built, tested, committed. It is
+Resume here (2026-12-25), `docs/TODO.md` item F37, the keys read in the interrupt, built, tested,
+committed. It is the second of the features that Veranda needs:
+
+- `irq` in `src/asm/boot.s` calls `kbd_fill` in `src/asm/console.s` at each VSYNC, before the hook.
+  It moves the SMC's keycodes to the ring `KBD_CODES`, `$A810-$A82F` in RAM bank 0, with
+  `KBD_HEAD`, `KBD_TAIL` and `KBD_LAST` at `$A80B-$A80D`.
+- `kbd_get` and `api_con_keys` take keycodes with `kbd_code`. It calls `kbd_fill` itself for a
+  caller that masks interrupts.
+- `i2c_read_byte` and `i2c_write_byte` mask interrupts for the transfer. RESTART and SHUTDOWN, which
+  drive the bus themselves, turn the VSYNC interrupt off for theirs.
+- Build 2.06 s, with RESTART and SHUTDOWN compiled. Free: bank 0 5482, KRAM 56.
+- Tests with real key messages to a hidden x16emu window, `SDL_WINDOW_NO_ACTIVATION_WHEN_SHOWN=1`,
+  `-opacity 0`, `PostMessage` of `WM_KEYDOWN` and `WM_KEYUP`. 16 characters, Up, Ctrl+A and Enter
+  typed at a program that works for 4 s: the old ROM kept 5, the new one all, with the right
+  modifiers. 26 keys: 8 and 23. A key held for 60 repeats, then `y` and `Z`: the old ROM gave the
+  key 15 times and lost the rest, the new one gave the three keys.
+- `con_keys`, a caller with interrupts masked, Ctrl+C in MSBASIC and in a program that polls, the
+  count of SHUTDOWN, Delete at boot, and a kept hook with typing all work. RESTART and SHUTDOWN
+  work while keys go down. 2,168 `gettime` calls while keys came in gave no wrong time.
+- Speed: a loop of `ticks` calls runs 2.9% slower. A loop of `con_status` calls runs 13 times as
+  fast.
+- The stack has 148 bytes free at the least, in EDIT, 161 before.
+- 36 repo tests give the same output with the old and the new ROM, but for UPTIME's time in CLOCKCMD.
+  EDIT, EDIT2 and GUIPICK ran into the limit of 9 s with 6 emulators at once; with more time each ended
+  8 times of 8 on both ROMs. ROM banks 2 to 4 are the same bytes.
+- Not run on the Pi or on a real X16.
+
+Before that (2026-12-25), `docs/TODO.md` item F3, the IRQ hook, built, tested, committed. It is
 the first of the features that Veranda needs; the list is `docs/VERANDA.md` in the X16BareMetal repo:
 
 - `api_setvect` in `src/asm/exec.s` keeps the program's hook in `PSP_HOOK`, `$0704-$0706`, with the

@@ -3,7 +3,8 @@
 ; Ported from x16-rom, kernal/drivers/x16/i2c.s, github.com/X16Community/x16-rom. Kept: the
 ; subroutine form of the pin functions, i2c_write, i2c_read, i2c_start, i2c_stop, i2c_init,
 ; and the sequences of i2c_read_byte and i2c_write_byte. Left out: the mutex and the batch
-; calls.
+; calls. Added: i2c_read_byte and i2c_write_byte mask interrupts for the transfer, as irq reads
+; the SMC over the same bus.
 ;
 ; Original header:
 ; (C)2015-2022 Dieter Hauer, Michael Steil, Joe Burks
@@ -48,6 +49,21 @@ SCL = (1 << 1)
 ; i2c_read_byte: reads register Y of the I2C device X. Returns the byte in A, with Z and N
 ; set from it and carry clear, or carry set when the device does not answer. Changes X and Y.
 i2c_read_byte:
+        php
+        sei
+        jsr read_byte
+unmask:                         ; puts the caller's I back, and keeps A and carry
+        bcs @error
+        plp
+        ora #0                  ; Z and N
+        clc
+        rts
+@error:
+        plp
+        sec
+        rts
+
+read_byte:
         jsr i2c_init
         jsr i2c_start
         txa                     ; device
@@ -81,6 +97,12 @@ i2c_read_byte:
 ; i2c_write_byte: writes A to register Y of the I2C device X. Returns carry clear, or carry set
 ; when the device does not answer. Changes A, X and Y.
 i2c_write_byte:
+        php
+        sei
+        jsr write_byte
+        bra unmask
+
+write_byte:
         pha                     ; the value
         phy
         jsr i2c_init

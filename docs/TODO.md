@@ -277,6 +277,9 @@ Kernel.
   `PRN`, the environment, `xms_alloc` and its calls, a sound API, the mouse, more than one
   volume, FAT16.
 - F11. The call table is full, 64 of 64. A new call needs the Y dispatch grouping.
+- F37. Done. The VSYNC interrupt reads the keyboard, so no key is lost while a program works: 23
+  keys wait, 8 before. 115 bytes of bank 0. It takes about 2.9% of the time. The SMC's fast read,
+  one transfer for keys and mouse, would take less for each byte; it belongs to the mouse, F10.
 
 Shell.
 

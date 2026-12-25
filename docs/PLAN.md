@@ -117,7 +117,7 @@ The UXCBASIC library is the folder `lib/`. Each file holds one namespace of the 
 | `$0700–$07FF` | the PSP of the running program (section 7) |
 | `$0801–$9EFF` | the program |
 | `$9F00–$9FFF` | I/O: VIAs, VERA, YM2151 |
-| `$A000–$BFFF` bank 0 | kernel tables: the system file table at `$A000`, the FAT32 library's variables at `$A100–$A7FF`, the keyboard queue at `$A800–$A80A`, the library's sector buffer at `$A900–$AAFF`, `rename`'s new path at `$AB00–$ABFF`, the bank owner table at `$AC00–$ACFF` (Banked RAM, below), the FAT32 library's 16 contexts at `$AD00–$AEFF`, the library's FAT sector buffer at `$B800–$B9FF` |
+| `$A000–$BFFF` bank 0 | kernel tables: the system file table at `$A000`, the FAT32 library's variables at `$A100–$A7FF`, the keyboard queue at `$A800–$A80A`, the keycode ring at `$A80B–$A82F` (section 6), the library's sector buffer at `$A900–$AAFF`, `rename`'s new path at `$AB00–$ABFF`, the bank owner table at `$AC00–$ACFF` (Banked RAM, below), the FAT32 library's 16 contexts at `$AD00–$AEFF`, the library's FAT sector buffer at `$B800–$B9FF` |
 | `$A000–$BFFF` bank 11 | VARBANK, the shared string heap (String heaps, below) |
 | `$A000–$BFFF` banks 1 to 10, 12 and up | handed out by `bank_alloc`: `exec`'s saves (section 7) and the programs' banks |
 | `$C000–$FFFF` ROM bank 0 | kernel core and the vectors. `$FFCF` and `$FFD2` jump to `con_in` and `con_out`, and `$FFF6–$FFF9` hold `MIST` (section 10) |
@@ -501,15 +501,22 @@ Drivers follow MS-DOS 2.0's device drivers.
   0, 2, 5, 9, 6, 4, 3 and 15.
 - The screen scrolls in hardware: the map has 64 rows, the vertical scroll register picks the
   top one, and a scroll blanks one row.
-- The keyboard reads keycodes from SMC register `$07` over I2C and maps them in a US layout,
-  with Shift, Ctrl, Alt and Caps Lock. The cursor blinks while the console waits for a key.
+- The VSYNC interrupt reads keycodes from SMC register `$07` over I2C into a ring of 31 in RAM
+  bank 0, `KBD_CODES`. A full ring leaves the next keycodes in the SMC. A press and a release are a
+  keycode each. The repeat of a held key is left out while an older keycode waits.
+- The console takes keycodes from the ring and maps them in a US layout, with Shift, Ctrl, Alt and
+  Caps Lock, so the modifiers are the ones held when the key went down. The cursor blinks while
+  the console waits for a key.
+- `i2c_read_byte` and `i2c_write_byte` mask interrupts for the transfer.
+- Trap: a program that drives the I2C bus itself sets `VERA_IEN`, `$9F26`, to 0 first and to 1
+  after, or the interrupt breaks its transfer. RESTART and SHUTDOWN do.
 - An extended key gives two characters, as in MS-DOS: 0, then its IBM PC BIOS scan code.
   `docs/API.md` lists the codes under `con_in`.
 - Trap: UXCBASIC's `GETKEY()` gives 0 both for no key and for an extended key's first
   character. A `GETKEY()` poll then takes the scan code for a plain character: Up's $48 is `H`.
   A program polls `con_status` until a key waits, then reads `GETKEY()`, and after a 0 reads
   `GETKEY()` again for the scan code.
-- The console takes a key from the keyboard queue in RAM bank 0 before it reads the SMC. The
+- The console takes a key from the keyboard queue in RAM bank 0 before it looks in the ring. The
   queue is the stock KERNAL's: 10 characters at `$A800`, the count at `$A80A`.
 - Built-in drivers: `CON` (VERA screen and SMC keyboard), `NUL`, `CLOCK$` (RTC), and the SD card
   block driver. `NUL`, `CON` and the SD card driver exist; their headers are in ROM. The chain
@@ -522,7 +529,7 @@ Drivers follow MS-DOS 2.0's device drivers.
 - IRQ:
   - A driver with the IRQ bit in its header joins the IRQ chain.
   - While the kernel is busy, an IRQ only sets a flag. It never calls the file API.
-  - The tick counter runs on VSYNC.
+  - The tick counter and the keyboard run on VSYNC.
 
 ### The host file system
 
@@ -609,7 +616,7 @@ Drivers follow MS-DOS 2.0's device drivers.
     sets `BREAK_OFF` for the monitor.
   - A get, with carry set, gives the mode in A and the flag in X, and clears the flag. A set,
     with carry clear, takes the mode in A; a mode above 2 gives error 13.
-  - `con_status` checks for Ctrl+C, in the key queue and from the SMC. Ctrl+C is seen only
+  - `con_status` checks for Ctrl+C, in the key queue and in the keycode ring. Ctrl+C is seen only
     while a program asks for a key: `con_status`, `con_in`, `con_line`, UXCBASIC's `GETKEY`.
   - `BREAK_END` ends the program from inside any call: the stack goes back to the pointer at
     PSP offset `$00`.

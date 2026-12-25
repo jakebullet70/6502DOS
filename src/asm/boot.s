@@ -8,7 +8,7 @@
 
 .import host_on, host_status
 .import CHROUT, gate_init, kernel_init, heap_init, bank_init, monitor_cold, monitor_brk, put_decimal
-.import sd_ready, hook, hook_kept
+.import sd_ready, hook, hook_kept, kbd_fill
 .importzp mon_number, gate_a
 .export boot_shell, irq, sprite_hits
 .exportzp ticks
@@ -38,6 +38,8 @@ reset:
         stz ROM_BANK            ; trap: reads back as noise until written
         stz RAM_BANK
         stz KBD_COUNT
+        stz KBD_HEAD
+        stz KBD_TAIL
         stz sprite_hits
         stz hook+1
         stz hook_kept+1
@@ -346,8 +348,8 @@ print:
         rts
 
 ; irq: counts VSYNCs, the only VERA interrupt on, adds the frame's sprite collisions to
-; sprite_hits, and calls hook with its RAM bank selected. A BRK goes to the monitor. irq_entry
-; jumps here with A and the interrupted ROM bank on the stack.
+; sprite_hits, takes the keycodes from the SMC, and calls hook with its RAM bank selected. A BRK
+; goes to the monitor. irq_entry jumps here with A and the interrupted ROM bank on the stack.
 irq:
         phx
         tsx
@@ -373,11 +375,13 @@ irq:
         bne @done
         inc ticks+3
 @done:
-        lda hook+1
-        beq @exit
         phy
         lda RAM_BANK
         pha
+        stz RAM_BANK
+        jsr kbd_fill
+        lda hook+1
+        beq @exit
         ldx #3                  ; gate_a, gate_x and gate_vector: the hook may call ticks
 @save:
         lda gate_a,x
@@ -394,10 +398,10 @@ irq:
         inx
         cpx #4
         bne @restore
+@exit:
         pla
         sta RAM_BANK
         ply
-@exit:
         plx
         jmp irq_exit
 @hook:
