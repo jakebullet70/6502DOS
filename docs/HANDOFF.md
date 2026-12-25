@@ -19,7 +19,16 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-24), `docs/TODO.md` items B12, B13 and B18, built, tested, committed:
+Resume here (2026-12-25), `docs/TODO.md` item B14, built, tested, committed:
+
+- `src/scom/VOL.UXB` prints a bad parameter's message through `BAD_LINE`, which is silent under
+  `SILENT`. It reads the level itself: `ARGS.NUMBER` prints under `SILENT` too.
+- `VOL.SCOM` 2092 to 1968 bytes. No ROM change.
+- `build.py --only VOL` 0.50 s.
+- A scratch test ran 19 command lines with the old and the new VOL, 3.4 s: the exit codes are the
+  same, and only the lines with `SILENT` print less.
+
+Before that (2026-12-24), `docs/TODO.md` items B12, B13 and B18, built, tested, committed:
 
 - B18: `IS_SAME_FILE`, a new FUNCT in `src/bas/CMDSHELL.UXI`, and `COPY_FILE` calls it first and
   deletes the target when the copy does not give all its bytes. Before, `COPY A A` cut a file of

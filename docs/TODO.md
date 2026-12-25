@@ -58,8 +58,8 @@ The first 10 were read again in the source after the review found them.
   the shell's `PROGRAM_NAME`, `PROGRAM_PATH`, `SEARCH_DIRECTORY`, `TAIL_TEXT`, `PIPE_TEXT` and
   `PIPE_PATH`. A path over 127 characters cannot be typed in the shell, so an edit of a long name
   in HELPED's field is not tested.
-- B14. `src/scom/VOL.UXB:31,43-44`: `ARGS.FAIL` prints under `SILENT`; the header says `SILENT`
-  prints nothing.
+- B14. Done. VOL reads all its parameters before it reports a bad one, so `SILENT` prints nothing
+  wherever it stands. The exit codes are as before. `VOL.SCOM` 2092 to 1968 bytes.
 - B15. `src/dos/SUBST.UXB:72-81`: a bad drive letter exits 1; the header says 4.
 - B16. `src/bank6/DB_DO.UXI:256-261`: a stray `ENDDO` in a called file pops the caller's loop.
 - B17. `src/bank6/DB_CHANGE.UXI:339`, `DB_INDEX.UXI:46`: `CREATE` and `USE` do not refuse a table
