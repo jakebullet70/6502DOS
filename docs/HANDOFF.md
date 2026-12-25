@@ -19,7 +19,18 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-25), `docs/TODO.md` item B15, built, tested, committed:
+Resume here (2026-12-25), `docs/TODO.md` item B16, built, tested, committed. B17, the other XBASE
+item, waits until the other bugs are done:
+
+- `END_LOOP` in `src/bank6/DB_DO.UXI` compares `LOOP_DEPTH` with `CALLER_LOOPS` of the running file.
+- Full `build.py` 5.41 s. Free ROM: bank 6 159, bank 7 5195, bank 8 434.
+- A scratch test ran 5 command files with the old and the new ROM, 2.6 s: a stray `ENDDO` in a
+  called file, after a loop of its own, in a PROC, with no loop, and three files deep. The old ROM
+  stopped with Syntax error in two of them. The new one runs all of them.
+- Open: the repo test `DBDO` fails against its golden at the first line after `RUN XBASE.COM`. It
+  was not run with the old ROM, so the cause is not known.
+
+Before that (2026-12-25), `docs/TODO.md` item B15, built, tested, committed:
 
 - `STOP_ON_ERROR` in `src/dos/SUBST.UXB` ends with `ARGS.FAIL` on `ERR_BAD_DRIVE`, as CHKDSK does.
 - `SUBST.COM` 2016 to 2041 bytes. No ROM change.

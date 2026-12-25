@@ -62,7 +62,8 @@ The first 10 were read again in the source after the review found them.
   wherever it stands. The exit codes are as before. `VOL.SCOM` 2092 to 1968 bytes.
 - B15. Done. SUBST gives exit code 4 with Invalid drive for every drive that the kernel refuses, of
   the drive or of the path. The other kernel errors give 1. `SUBST.COM` 2016 to 2041 bytes.
-- B16. `src/bank6/DB_DO.UXI:256-261`: a stray `ENDDO` in a called file pops the caller's loop.
+- B16. Done. `END_LOOP` in `src/bank6/DB_DO.UXI` stops at the loops of the file that called this one,
+  so a stray `ENDDO` in a called file does nothing. XBASE's code is 19 bytes smaller.
 - B17. `src/bank6/DB_CHANGE.UXI:339`, `DB_INDEX.UXI:46`: `CREATE` and `USE` do not refuse a table
   open in the other area. `COPY TO` at line 364 does.
 - B18. Done. `COPY_FILE` in `src/bas/CMDSHELL.UXI` calls `IS_SAME_FILE`, which looks the target

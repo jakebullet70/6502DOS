@@ -252,9 +252,11 @@ SUB GO_TO_LINE(SPOT AS UWORD, LINE_NUMBER AS UWORD)
   DO_LINE = LINE_NUMBER
 END SUB
 
-' ENDDO: goes back to the DO WHILE of the innermost loop running. Without one it does nothing.
+' ENDDO: goes back to the DO WHILE of the innermost loop running in this file. Without one it does
+' nothing.
 SUB END_LOOP()
-  IF LOOP_DEPTH = 0 THEN RETURN
+  IF DO_DEPTH = 0 THEN RETURN
+  IF LOOP_DEPTH = CALLER_LOOPS(DO_DEPTH - 1) THEN RETURN
   IF LOOP_IS_GOSUB(LOOP_DEPTH - 1) THEN RETURN
   LOOP_DEPTH = LOOP_DEPTH - 1
   GO_TO_LINE(LOOP_SPOT(LOOP_DEPTH), LOOP_LINE(LOOP_DEPTH) - 1)
