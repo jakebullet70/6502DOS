@@ -503,14 +503,15 @@ CALLS = [
          out=[("r0", "to get: buffer, filled with a length-prefixed path")],
          errors=[1, 3, 15, 16, 21],
          written=True),
-    call(61, "vera", None, ("VRAM, the sprites and the palette, in ROM bank 1. Runs function Y "
-          "of VERA_FUNCTIONS. A Y past the last gives error 1."),
+    call(61, "vera", None, ("VRAM, the sprites, the palette and the mouse, in ROM bank 5. Runs "
+          "function Y of VERA_FUNCTIONS. A Y past the last gives error 1. `exit` turns the mouse "
+          "off."),
          in_=[("Y", "function"), ("A X r0-r3", "by function")],
-         out=[("A", "by function"), ("r1", "by function")],
+         out=[("A X r0 r1", "by function")],
          errors=[1, 5, 6, 21, 30],
          written=True),
     call(62, "gfx", None, ("The bitmap on VERA's layer 0, under the console's text, in ROM bank "
-          "1. Runs function Y of GFX_FUNCTIONS. A Y past the last gives error 1. `exit` puts "
+          "5. Runs function Y of GFX_FUNCTIONS. A Y past the last gives error 1. `exit` puts "
           "screen 0 back."),
          in_=[("Y", "function"), ("A r0-r3", "by function")],
          out=[("A r0 r1 r4-r7", "by function")],
@@ -633,6 +634,16 @@ VERA_FUNCTIONS = [
      "`sprclear`", True),
     (10, "sprclear", "none", "none; `sprhits` gives 0", True),
     (11, "palette", "`X` entry<br>`r0` color, $0RGB", "none", True),
+    (12, "mouse", ("`A` 0 off, 1 on with the arrow in sprite 0, 2 on with the picture that sprite 0 "
+                   "has<br>`r0` width and `r1` height the pointer moves over, 1 to 1024 pixels, 0 "
+                   "for the screen's"),
+     ("none; the pointer is in the middle, and sprite 0 follows it at each frame; off hides sprite "
+      "0; error 21 when there is no mouse. The arrow lies in VRAM at $1F800-$1F87F. The range and "
+      "the arrow stay when `gfx` changes the screen, so call it again after that. While the mouse "
+      "is on, the keys past 63 presses and releases that no program read are lost"), True),
+    (13, "mouseget", "none",
+     ("`r0` x<br>`r1` y<br>`A` the buttons held: $01 left, $02 right, $04 middle<br>`X` the "
+      "wheel's steps since the last `mouseget`, signed, below 0 away from the user"), True),
 ]
 
 # The functions of call 62, gfx: (Y, name, in, out, written). The name becomes GFX_NAME in asm.

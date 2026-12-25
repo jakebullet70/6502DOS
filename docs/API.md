@@ -80,7 +80,7 @@ Conventions:
 | `fp` | 58 | `$03EE` | none | `Y` function<br>`X r0-r2` by function | `A X r0-r2` by function | 1, 13 | yes |
 | `progpath` | 59 | `$03F1` | none | `r0` buffer, 84 bytes | `r0` buffer, filled with a length-prefixed path | none | yes |
 | `subst` | 60 | `$03F4` | none | `carry` set: get, clear: set<br>`A` drive: 0 A:, 1 B:<br>`r0` to set: path; to get: buffer, 256 bytes | `r0` to get: buffer, filled with a length-prefixed path | 1, 3, 15, 16, 21 | yes |
-| `vera` | 61 | `$03F7` | none | `Y` function<br>`A X r0-r3` by function | `A` by function<br>`r1` by function | 1, 5, 6, 21, 30 | yes |
+| `vera` | 61 | `$03F7` | none | `Y` function<br>`A X r0-r3` by function | `A X r0 r1` by function | 1, 5, 6, 21, 30 | yes |
 | `gfx` | 62 | `$03FA` | none | `Y` function<br>`A r0-r3` by function | `A r0 r1 r4-r7` by function | 1 | yes |
 | `con_keys` | 63 | `$03FD` | none | none | `A` keys held: $01 Right, $02 Left, $04 Down, $08 Up, $10 Space, $20 Enter, $40 Esc, $80 Ctrl<br>`X` modifiers: $01 Shift, $04 Caps Lock on, $40 Alt, $80 Ctrl | none | yes |
 
@@ -147,8 +147,8 @@ Conventions:
 - `fp`: The float library in ROM bank 5, MSBASIC's arithmetic. Runs function Y of FP_FUNCTIONS. A value is MSBASIC's 5-byte float: the exponent, then the mantissa, high byte first, whose top bit is the sign. A Y past the last gives error 1. An overflow gives error 13.
 - `progpath`: Gives the path `exec` ran the program with, as the caller gave it, cut to 83 characters. It holds a folder only when the caller's path did: a program found in the current directory may have a bare name. A path that does not start at a root is relative to the current directory at the program's start.
 - `subst`: Gets a drive's substitution with carry set, sets it with carry clear. The drive is A:, B: or a letter past the card's. A set with a path makes the drive a substituted drive whose \ names that directory; with an empty path it makes the drive no drive. A set on the current drive gives error 16. A get copies the directory's path, as `getcwd` gives a path; a drive not substituted gives error 15. `getcwd` on a substituted drive gives the path below that directory. Host files give error 1. On a substituted drive, .. in its \ directory goes above it, `ioctl` and `absread` are not supported, and `rename` to or from another drive gives error 17.
-- `vera`: VRAM, the sprites and the palette, in ROM bank 1. Runs function Y of VERA_FUNCTIONS. A Y past the last gives error 1.
-- `gfx`: The bitmap on VERA's layer 0, under the console's text, in ROM bank 1. Runs function Y of GFX_FUNCTIONS. A Y past the last gives error 1. `exit` puts screen 0 back.
+- `vera`: VRAM, the sprites, the palette and the mouse, in ROM bank 5. Runs function Y of VERA_FUNCTIONS. A Y past the last gives error 1. `exit` turns the mouse off.
+- `gfx`: The bitmap on VERA's layer 0, under the console's text, in ROM bank 5. Runs function Y of GFX_FUNCTIONS. A Y past the last gives error 1. `exit` puts screen 0 back.
 - `con_keys`: Tells which game keys are held down. The call reads every key press and release the keyboard holds. When no key was waiting, the first key read that gives a character waits for `con_in`, and Ctrl+C there obeys the break mode. The characters of the keys after it are lost. A key pressed and released between two calls does not show as held.
 
 ## Errors
@@ -257,6 +257,8 @@ Call 61, `vera`, runs function Y. A VRAM address is 17 bits: bits 0 to 15 in `r0
 | 9 | `VERA_SPRHITS` | none | `A` bits 0 to 3: the collision mask bits of the sprites that collided since the last `sprclear` | yes |
 | 10 | `VERA_SPRCLEAR` | none | none; `sprhits` gives 0 | yes |
 | 11 | `VERA_PALETTE` | `X` entry<br>`r0` color, $0RGB | none | yes |
+| 12 | `VERA_MOUSE` | `A` 0 off, 1 on with the arrow in sprite 0, 2 on with the picture that sprite 0 has<br>`r0` width and `r1` height the pointer moves over, 1 to 1024 pixels, 0 for the screen's | none; the pointer is in the middle, and sprite 0 follows it at each frame; off hides sprite 0; error 21 when there is no mouse. The arrow lies in VRAM at $1F800-$1F87F. The range and the arrow stay when `gfx` changes the screen, so call it again after that. While the mouse is on, the keys past 63 presses and releases that no program read are lost | yes |
+| 13 | `VERA_MOUSEGET` | none | `r0` x<br>`r1` y<br>`A` the buttons held: $01 left, $02 right, $04 middle<br>`X` the wheel's steps since the last `mouseget`, signed, below 0 away from the user | yes |
 
 ## The gfx functions
 

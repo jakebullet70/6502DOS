@@ -136,9 +136,21 @@ KBD_COUNT     = $A80A
 KBD_HEAD      = $A80B           ; the index of the next keycode to put in
 KBD_TAIL      = $A80C           ; the index of the next keycode to take out
 KBD_LAST      = $A80D           ; the last keycode from the SMC
+SMC_FAST      = $A80E           ; bit 7 set when the SMC has the fast read (mouse.s)
 KBD_CODES     = $A810
-KBD_CODES_SIZE = 32
-.assert KBD_CODES + KBD_CODES_SIZE <= FAT32_BUFFER, error, "KBD_CODES ends below FAT32_BUFFER"
+KBD_CODES_SIZE = 64
+; What smc_read last took from the SMC, and the mouse (mouse.s). smc_init zeroes it to MOUSE_END.
+SMC_EVENT     = $A850           ; a keycode, 0 for none, then a mouse packet, its first byte 0 for none
+MOUSE_SIZE    = $A855           ; the bytes of a mouse packet, 3 or 4; 0 while the mouse is off
+MOUSE_BUTTONS = $A856           ; bit 0 the left, 1 the right, 2 the middle button held
+MOUSE_WHEEL   = $A857           ; the wheel's steps since the last mouseget, signed
+MOUSE_AT      = $A858           ; the pointer's place across, then down, 2 bytes each
+MOUSE_MAX     = $A85C           ; the last place across, then down, 2 bytes each
+MOUSE_HALF    = $A860           ; 1 when a place across is half a pixel, and 2 bytes on down
+MOUSE_CLICK   = $A863           ; 1 when smc_fill stopped at a packet that changed the buttons
+MOUSE_END     = $A864
+.assert KBD_CODES + KBD_CODES_SIZE <= SMC_EVENT, error, "KBD_CODES ends below SMC_EVENT"
+.assert MOUSE_END <= FAT32_BUFFER, error, "the mouse's variables end below FAT32_BUFFER"
 
 ; Driver header, PLAN section 6
 DRV_NEXT      = 0               ; the next driver in the chain, $FFFF for the last
@@ -228,7 +240,15 @@ SCREEN_MAP    = $10000          ; layer 1 text: 64 rows of 128 cells, a characte
 CHARSET       = $1F000          ; the font: 256 glyphs of 8 bytes
 PALETTE       = $1FA00          ; palette entry 0
 SPRITES       = $1FC00          ; sprite 0's attributes: 128 sprites of 8 bytes
+POINTER       = $1F800          ; the arrow of the mouse: 16 rows of 8 bytes
 
 ; I2C
 SMC           = $42             ; the I2C address of the SMC
 SMC_KEYCODE   = $07             ; SMC register: the next keycode, 0 when none
+SMC_MOUSE     = $21             ; the next mouse packet, 3 or 4 bytes, or a 0 when none
+SMC_MOUSE_ID  = $22             ; 0 a mouse with no wheel, 3 or 4 with one, $FC no mouse
+SMC_VERSION   = $30             ; the firmware's major version
+SMC_DEFAULT_READ = $40          ; takes the register that a read with no register number gives
+SMC_FAST_KEY  = $41             ; the next keycode; does not answer when none
+SMC_FAST_BOTH = $43             ; the next keycode, then the next mouse packet; does not answer
+                                ; when neither

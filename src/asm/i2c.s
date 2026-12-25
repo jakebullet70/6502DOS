@@ -4,7 +4,7 @@
 ; subroutine form of the pin functions, i2c_write, i2c_read, i2c_start, i2c_stop, i2c_init,
 ; and the sequences of i2c_read_byte and i2c_write_byte. Left out: the mutex and the batch
 ; calls. Added: i2c_read_byte and i2c_write_byte mask interrupts for the transfer, as irq reads
-; the SMC over the same bus.
+; the SMC over the same bus; and smc_read, after i2c_direct_read and ps2data_fetch in ps2data.s.
 ;
 ; Original header:
 ; (C)2015-2022 Dieter Hauer, Michael Steil, Joe Burks
@@ -37,7 +37,7 @@
 
 .include "mem.inc"
 
-.export i2c_read_byte, i2c_write_byte
+.export i2c_read_byte, i2c_write_byte, smc_read
 
 pr  = VIA1_PRA
 ddr = VIA1_DDRA
@@ -64,6 +64,23 @@ unmask:                         ; puts the caller's I back, and keeps A and carr
         rts
 
 read_byte:
+        jsr read_open
+        bcc @read
+        rts
+@read:
+        jsr i2c_read
+read_last:                      ; ends the read after the byte in A. Keeps A. Returns carry clear
+        pha
+        sec                     ; NAK: the last byte wanted
+        jsr send_bit
+        jsr i2c_stop
+        pla
+        clc
+        rts
+
+; read_open: starts a read of register Y of the device X. Returns carry clear, or carry set and the
+; bus stopped when the device does not answer. Changes A, X and Y.
+read_open:
         jsr i2c_init
         jsr i2c_start
         txa                     ; device
@@ -80,19 +97,11 @@ read_byte:
         pla
         inc                     ; device * 2 + 1: read
         jsr i2c_write
-        jsr i2c_read
-        pha
-        sec                     ; NAK: the last byte wanted
-        jsr send_bit
-        jsr i2c_stop
-        pla
         clc
         rts
 @error:
         pla
-        jsr i2c_stop
-        sec
-        rts
+        jmp i2c_stop            ; keeps carry
 
 ; i2c_write_byte: writes A to register Y of the I2C device X. Returns carry clear, or carry set
 ; when the device does not answer. Changes A, X and Y.
@@ -121,6 +130,58 @@ write_byte:
 @error:
         pla
         jmp i2c_stop
+
+; smc_read: takes the next keycode from the SMC to SMC_EVENT, 0 for none, and with MOUSE_SIZE not 0
+; the next mouse packet to the bytes after it, the first 0 for none. Returns carry clear, or carry
+; set when the SMC does not answer, as the fast read does when it has neither. Call with
+; interrupts masked and RAM bank 0 selected. Changes A, X and Y.
+; The fast read gives both in one transfer, with no register number. Trap: every byte of it is
+; read, or the next one starts in the middle.
+smc_read:
+        stz SMC_EVENT+1
+        bit SMC_FAST
+        bpl @slow
+        jsr i2c_init
+        jsr i2c_start
+        lda #SMC << 1 | 1       ; device * 2 + 1: read
+        jsr i2c_write
+        ldx #0
+        bcc @byte
+        jmp i2c_stop            ; keeps carry
+@slow:
+        ldx #SMC
+        ldy #SMC_KEYCODE
+        jsr read_byte
+        bcs @done
+        sta SMC_EVENT
+        lda MOUSE_SIZE
+        beq @done               ; carry clear
+        ldx #SMC
+        ldy #SMC_MOUSE
+        jsr read_open
+        ldx #1
+        bcc @byte
+        clc                     ; the keycode is good
+@done:
+        rts
+@byte:
+        phx
+        jsr i2c_read
+        plx
+        sta SMC_EVENT,x
+        cpx MOUSE_SIZE          ; 0 with the mouse off: the keycode is the last
+        beq @last
+        cpx #1
+        bne @more
+        tay
+        beq @last               ; no packet
+@more:
+        clc                     ; ACK: more
+        jsr send_bit
+        inx
+        bra @byte
+@last:
+        jmp read_last
 
 ; i2c_write: sends the byte in A. Returns carry clear on ACK, set on NAK. Changes A, X and Y.
 i2c_write:

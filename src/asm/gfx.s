@@ -10,7 +10,7 @@
 .include "api.inc"
 .include "far.inc"
 
-.export gfx_mode, gfx_clear, gfx_pset, gfx_point, gfx_line, gfx_frame, gfx_rect, gfx_circle, gfx_char
+.export jsrfar5, gfx_mode, gfx_clear, gfx_pset, gfx_point, gfx_line, gfx_frame, gfx_rect, gfx_circle, gfx_char
 .import clear, gate_far
 .importzp con_last_row, con_last_col, gate_a, gate_x, gate_vector
 
@@ -250,8 +250,8 @@ gfx_line:
 ; slope has 9 bits of fraction, rounded, so a pixel between the ends can differ by one from
 ; gfx_line's own steps. Changes A, X, Y and r4 to r6.
 ;
-; Trap: FX stays on until the last pixel. irq touches only VERA_ISR; an IRQ that wrote VRAM or
-; VERA_CTRL would break the line.
+; Trap: FX stays on until the last pixel. irq puts back every VERA register it changes; one that
+; did not would break the line.
 gfx_line_fx:
         cpy #$06
         bcc @no                 ; 2 bpp: FX has no 2 bpp line; carry clear
@@ -444,8 +444,8 @@ gfx_rect:
 ; byte. With r7 bit 7 set, the FX cache holds r7+1 in its 4 bytes and the whole bytes go 4 at a
 ; store. Changes A, X, Y, r4 and r5.
 ;
-; Trap: FX stays on through the groups of 4. irq touches only VERA_ISR; an IRQ that wrote VRAM
-; or VERA_CTRL would break the row.
+; Trap: FX stays on through the groups of 4. irq puts back every VERA register it changes; one
+; that did not would break the row.
 gfx_span:
         jsr gfx_swap
         jsr gfx_at              ; the last byte

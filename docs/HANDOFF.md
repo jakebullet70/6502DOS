@@ -19,7 +19,32 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-25), `docs/TODO.md` item F37, the keys read in the interrupt, built, tested,
+Resume here (2026-12-25), `docs/TODO.md` item F38, the mouse, built, tested, committed. It is the
+third of the features that Veranda needs:
+
+- `vera`, call 61, has the functions `mouse`, 12, and `mouseget`, 13. The driver is `src/asm/mouse.s`
+  in bank 0; `vera_mouse` in `src/asm/vera.s` draws the arrow.
+- `smc_read` in `src/asm/i2c.s` takes a keycode and a mouse packet in one transfer. `kbd_fill` is now
+  `smc_fill`. The keycode ring holds 63, `$A810-$A84F`, so 39 keys wait, 32 with the mouse on; the
+  mouse's variables are at `$A850-$A863`.
+- `exec_quit` turns the mouse off. `$FF68` holds `mouse_config`, which x16emu looks for.
+- Build 3.08 s for the ROM, 1.54 to 1.65 s for a change of one file. Free: bank 0 4812, bank 5 5348,
+  KRAM 56.
+- Tests on a copy of x16emu that plays mouse packets from a script: moves, edges, buttons, wheel, a
+  press and a release in one frame, a range of 1016 by 504, no mouse. The same places come out with
+  firmware 47, with firmware 45, with an SMC that does not answer when it has nothing, and with a
+  mouse with no wheel.
+- Lines, boxes and dots on screens 1 to 3 give the same bitmap with the pointer moving at each frame.
+  They do not when `mouse_point` leaves out the address or `FX_CTRL`.
+- x16emu R49 with real mouse and key messages: the pointer moves, both buttons show, and 16 characters
+  typed at a program that does not read keys all reach the shell. The key tests of F37 pass.
+- Speed, calls of `ticks` in 240 frames: 151352 with F37, 155646 now, 154668 with the mouse on and
+  148064 with it moving at each frame.
+- The stack has 150 bytes free at the least, in EDIT, 148 before.
+- 36 repo tests give the same output with the old and the new ROM, but for UPTIME's time in CLOCKCMD.
+- Not run on the Pi or on a real X16.
+
+Before that (2026-12-25), `docs/TODO.md` item F37, the keys read in the interrupt, built, tested,
 committed. It is the second of the features that Veranda needs:
 
 - `irq` in `src/asm/boot.s` calls `kbd_fill` in `src/asm/console.s` at each VSYNC, before the hook.

@@ -117,14 +117,14 @@ The UXCBASIC library is the folder `lib/`. Each file holds one namespace of the 
 | `$0700–$07FF` | the PSP of the running program (section 7) |
 | `$0801–$9EFF` | the program |
 | `$9F00–$9FFF` | I/O: VIAs, VERA, YM2151 |
-| `$A000–$BFFF` bank 0 | kernel tables: the system file table at `$A000`, the FAT32 library's variables at `$A100–$A7FF`, the keyboard queue at `$A800–$A80A`, the keycode ring at `$A80B–$A82F` (section 6), the library's sector buffer at `$A900–$AAFF`, `rename`'s new path at `$AB00–$ABFF`, the bank owner table at `$AC00–$ACFF` (Banked RAM, below), the FAT32 library's 16 contexts at `$AD00–$AEFF`, the library's FAT sector buffer at `$B800–$B9FF` |
+| `$A000–$BFFF` bank 0 | kernel tables: the system file table at `$A000`, the FAT32 library's variables at `$A100–$A7FF`, the keyboard queue at `$A800–$A80A`, the keycode ring at `$A80B–$A84F` and the mouse at `$A850–$A863` (section 6), the library's sector buffer at `$A900–$AAFF`, `rename`'s new path at `$AB00–$ABFF`, the bank owner table at `$AC00–$ACFF` (Banked RAM, below), the FAT32 library's 16 contexts at `$AD00–$AEFF`, the library's FAT sector buffer at `$B800–$B9FF` |
 | `$A000–$BFFF` bank 11 | VARBANK, the shared string heap (String heaps, below) |
 | `$A000–$BFFF` banks 1 to 10, 12 and up | handed out by `bank_alloc`: `exec`'s saves (section 7) and the programs' banks |
 | `$C000–$FFFF` ROM bank 0 | kernel core and the vectors. `$FFCF` and `$FFD2` jump to `con_in` and `con_out`, and `$FFF6–$FFF9` hold `MIST` (section 10) |
-| `$C000–$FFFF` ROM bank 1 | the FAT32 library, the kernel's file calls on it, and its glue to the SD driver; call 61, `vera`, and call 62, `gfx` |
+| `$C000–$FFFF` ROM bank 1 | the FAT32 library, the kernel's file calls on it, and its glue to the SD driver |
 | `$C000–$FFFF` ROM bank 2 | MSBASIC, started by `BASIC.COM` |
 | `$C000–$FFFF` ROM banks 3 and 4 | the UXCBASIC program in `src/bank3`, the shell `ROMSHELL`, started by its `.COM` stub |
-| `$C000–$FFFF` ROM bank 5 | the DB library, call 57, and MSBASIC's float, call 58 |
+| `$C000–$FFFF` ROM bank 5 | the DB library, call 57, MSBASIC's float, call 58, call 61, `vera`, and call 62, `gfx` |
 | `$C000–$FFFF` ROM banks 6 to 8 | the UXCBASIC program in `src/bank6`, `DB`, started by `XBASE.COM` |
 | `$C000–$FFFF` ROM banks 9 and up | not in the image yet |
 
@@ -139,6 +139,7 @@ VRAM:
 | `$00000`, or past the bitmap, to `$0FFFF` | `VERA.UXI`'s stack of saved screen boxes |
 | `$10000–$13FFF` | the text map of layer 1: 64 rows of 128 cells, each a character and a color byte |
 | `$1F000–$1F7FF` | the CP437 font |
+| `$1F800–$1F87F` | the arrow of the mouse, once `vera`'s function `mouse` shows it |
 | `$1FA00–$1FBFF` | the palette |
 | `$1FC00–$1FFFF` | the sprite attributes: 128 sprites of 8 bytes |
 
@@ -501,9 +502,22 @@ Drivers follow MS-DOS 2.0's device drivers.
   0, 2, 5, 9, 6, 4, 3 and 15.
 - The screen scrolls in hardware: the map has 64 rows, the vertical scroll register picks the
   top one, and a scroll blanks one row.
-- The VSYNC interrupt reads keycodes from SMC register `$07` over I2C into a ring of 31 in RAM
-  bank 0, `KBD_CODES`. A full ring leaves the next keycodes in the SMC. A press and a release are a
-  keycode each. The repeat of a held key is left out while an older keycode waits.
+- The VSYNC interrupt reads the SMC over I2C. `smc_fill` puts keycodes in a ring of 63 in RAM bank 0,
+  `KBD_CODES`, and gives mouse packets to `mouse_packet`. A press and a release are a keycode each.
+  The repeat of a held key is left out while an older keycode waits. A full ring leaves the next
+  keycodes in the SMC while the mouse is off, and loses them while it is on.
+- SMC firmware 46 and up has a fast read: a transfer with no register number gives the next keycode,
+  and with the mouse on a mouse packet after it. `smc_mode` sets which. Older firmware is read through
+  register `$07`, and `$21` for the mouse. `smc_init` tells them apart at reset by register `$30`.
+- The mouse is functions `mouse` and `mouseget` of call 61. It is off until a program turns it on, and
+  `exit` turns it off. Sprite 0 is the pointer. `mouse_point` moves it in the interrupt, and puts
+  back VERA's port 0 address, `VERA_CTRL` and `FX_CTRL`.
+- The pointer's place counts in half pixels on an axis of 320 across or 240 down and fewer, so the
+  pointer moves as fast on every screen.
+- A packet that changes the buttons is the last one an interrupt takes, so a press and its release
+  show in two frames.
+- Trap: x16emu hides the PC's own pointer when the PC reaches `$FF68` with A not 0. `mouse_config`
+  lies there for that.
 - The console takes keycodes from the ring and maps them in a US layout, with Shift, Ctrl, Alt and
   Caps Lock, so the modifiers are the ones held when the key went down. The cursor blinks while
   the console waits for a key.
@@ -529,7 +543,7 @@ Drivers follow MS-DOS 2.0's device drivers.
 - IRQ:
   - A driver with the IRQ bit in its header joins the IRQ chain.
   - While the kernel is busy, an IRQ only sets a flag. It never calls the file API.
-  - The tick counter and the keyboard run on VSYNC.
+  - The tick counter, the keyboard and the mouse run on VSYNC.
 
 ### The host file system
 

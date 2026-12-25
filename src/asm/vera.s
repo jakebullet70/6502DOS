@@ -1,5 +1,5 @@
-; 6502DOS ROM bank 5: call 61, vera. VRAM, the sprites and the palette, through VERA's data
-; port 0.
+; 6502DOS ROM bank 5: call 61, vera. VRAM, the sprites, the palette and the mouse's pointer,
+; through VERA's data port 0.
 ;
 ; Trap: the console keeps VERA_CTRL at 0, so ADDRSEL selects port 0; these routines rely on it.
 
@@ -7,10 +7,12 @@
 
 .include "mem.inc"
 .include "api.inc"
+.include "far.inc"
 
 .export api_vera, api_gfx
 .import sprite_hits, gfx_mode, gfx_clear, gfx_pset, gfx_point, gfx_line, gfx_frame, gfx_rect, gfx_circle, gfx_char
-.importzp gate_a
+.import jsrfar5, mouse_set, mouse_get
+.importzp gate_a, gate_x, gate_vector, con_last_col
 
 .segment "B5CODE"
 
@@ -56,6 +58,8 @@ vera_table:
         .addr vera_sprhits - 1  ; 9 sprhits
         .addr vera_sprclear - 1 ; 10 sprclear
         .addr vera_palette - 1  ; 11 palette
+        .addr vera_mouse - 1    ; 12 mouse
+        .addr vera_mouseget - 1 ; 13 mouseget
         .assert * - vera_table = 2 * VERA_COUNT, error, "vera_table needs a routine for each function"
         .addr gfx_mode - 1      ; gfx 0 mode
         .addr gfx_clear - 1     ; gfx 1 clear
@@ -286,6 +290,127 @@ vera_palette:
         sta VERA_DATA0
         clc
         rts
+
+; vera_mouse: A = 0 turns the mouse off and hides sprite 0. Else the mouse goes on, and the pointer
+; to the middle of r0 by r1 pixels, 0 for the screen's: with A = 1 sprite 0 becomes the arrow, in
+; front of the text, and with A = 2 its picture stays as the program set it. Returns carry set and
+; A = ERR_NOT_READY when there is no mouse.
+; The arrow is 8 by 12 pixels of 320 across. A byte of it at POINTER is one of these pixels: on a
+; screen of 640 two pixels of 4 bpp, on one of 320 a pixel of 8 bpp.
+vera_mouse:
+        pha
+        FARCALL mouse_set, jsrfar5
+        plx
+        bcs @done
+        dex
+        bmi @hide
+        bne @done               ; carry clear
+        .assert <POINTER = 0 && <SPRITES = 0, error, "stz VERA_ADDR_L needs a page boundary"
+        stz VERA_ADDR_L
+        lda #>POINTER
+        sta VERA_ADDR_M
+        lda #$10 | ^POINTER     ; increment 1
+        sta VERA_ADDR_H
+        ldy #31                 ; white, palette entry 31
+        lda con_last_col
+        cmp #40
+        bcc @color
+        ldy #$FF                ; white twice, 15 with palette offset 1
+@color:
+        sty gate_vector         ; bit 7 set on a screen of 640
+        ldx #0
+@row:
+        lda arrow_edge,x
+        sta gate_a
+        lda arrow_fill,x
+        sta gate_x
+        ldy #8
+@pixel:
+        lda #0
+        asl gate_x
+        bcc @edge
+        lda gate_vector
+@edge:
+        asl gate_a
+        bcc @put
+        lda #$11                ; near black, palette entry 17, or 1 twice with palette offset 1
+@put:
+        sta VERA_DATA0
+        dey
+        bne @pixel
+        inx
+        cpx #ARROW_ROWS
+        bne @row
+        ldx #0                  ; sprite 0
+        txa
+        jsr vera_sprite_at
+        lda #$11                ; increment 1
+        sta VERA_ADDR_H
+        lda #<(POINTER >> 5)
+        sta VERA_DATA0
+        lda #>(POINTER >> 5)    ; bit 7 clear: 4 bpp
+        ldy #1 << 6 | 1 << 4 | 1 ; 16 rows, 16 across, palette offset 1
+        bit gate_vector
+        bmi @mode
+        ora #$80                ; 8 bpp
+        ldy #1 << 6 | 1         ; 8 across
+@mode:
+        sta VERA_DATA0
+        lda #6
+        sta VERA_ADDR_L         ; past x and y, which are irq's
+        lda #3 << 2             ; in front of layer 1
+        sta VERA_DATA0
+        sty VERA_DATA0
+        lda #$40                ; DC_VIDEO bit 6: the sprites on
+        tsb VERA_DC_VIDEO
+        clc
+@done:
+        rts
+@hide:
+        ldx #0
+        lda #6                  ; the depth, 0
+        jsr vera_sprite_at
+        stz VERA_DATA0
+        clc
+        rts
+
+; The arrow by rows, the leftmost pixel in bit 7: the dark edge, and the white inside it.
+arrow_edge:
+        .byte %10000000
+        .byte %11000000
+        .byte %10100000
+        .byte %10010000
+        .byte %10001000
+        .byte %10000100
+        .byte %10000010
+        .byte %10001111
+        .byte %10110100
+        .byte %11001010
+        .byte %10001010
+        .byte %00000100
+        .res 4, 0
+ARROW_ROWS = * - arrow_edge
+arrow_fill:
+        .byte %00000000
+        .byte %00000000
+        .byte %01000000
+        .byte %01100000
+        .byte %01110000
+        .byte %01111000
+        .byte %01111100
+        .byte %01110000
+        .byte %01001000
+        .byte %00000100
+        .byte %00000100
+        .byte %00000000
+        .res 4, 0
+        .assert ARROW_ROWS = 16, error, "the arrow is a sprite of 16 rows"
+
+; vera_mouseget: returns the pointer's pixel in r0 and r1, the buttons in A and the wheel in X, as
+; mouse_get does.
+vera_mouseget:
+        FARCALL mouse_get, jsrfar5
+        rts                     ; carry clear
 
 ; vera_sprite_at: points data port 0 at byte A, 0 to 7, of sprite X, 0 to 127, with no
 ; increment.

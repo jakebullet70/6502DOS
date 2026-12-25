@@ -274,12 +274,15 @@ Kernel.
 - F9. File names outside ASCII show wrong glyphs: the library keeps ISO-8859-15, the font is
   CP437. By reading; not run.
 - F10. Planned and absent: `SYSINIT.COM` and `CONFIG.SYS`, loadable drivers, `CLOCK$`, `AUX`,
-  `PRN`, the environment, `xms_alloc` and its calls, a sound API, the mouse, more than one
-  volume, FAT16.
+  `PRN`, the environment, `xms_alloc` and its calls, a sound API, more than one volume,
+  FAT16.
 - F11. The call table is full, 64 of 64. A new call needs the Y dispatch grouping.
-- F37. Done. The VSYNC interrupt reads the keyboard, so no key is lost while a program works: 23
-  keys wait, 8 before. 115 bytes of bank 0. It takes about 2.9% of the time. The SMC's fast read,
-  one transfer for keys and mouse, would take less for each byte; it belongs to the mouse, F10.
+- F37. Done. The VSYNC interrupt reads the keyboard, so no key is lost while a program works: 39
+  keys wait, 8 before. 115 bytes of bank 0. It took about 2.9% of the time, until the fast read of
+  F38.
+- F38. Done. The mouse, functions 12 and 13 of call 61: position, buttons, wheel and an arrow in
+  sprite 0. 670 bytes of bank 0 and 185 of bank 5. The SMC's fast read takes the time of F37 back.
+  Open: `lib/VERA.UXI` has no SUBs for the two functions, and no program uses the mouse.
 
 Shell.
 

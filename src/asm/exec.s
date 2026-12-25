@@ -17,7 +17,7 @@
 .export api_getvect, api_setvect, hook, hook_kept
 .import handles_inherit, handles_close, heap_exec, heap_exit, api_str_alloc, CHROUT, con_hide, con_cursor
 .import api_bank_alloc, api_bank_free, bank_exit
-.import jsrfar, bank0, lib_open, lib_read, lib_close, gfx_mode, spr_zero
+.import jsrfar, bank0, lib_open, lib_read, lib_close, gfx_mode, spr_zero, mouse_off
 .importzp file_size, saved_bank
 .exportzp exec_depth
 
@@ -264,6 +264,7 @@ exec_quit:
         pha
         lda #$50                ; DC_VIDEO bits 6 and 4: the sprites and layer 0 off, gfx screen 0
         trb VERA_DC_VIDEO
+        jsr mouse_off
         jsr spr_zero
         bit VERA_DC_HSCALE      ; bit 7 set: 80 columns, screen 0 or 1
         bmi @columns

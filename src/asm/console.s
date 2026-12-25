@@ -32,12 +32,12 @@
 .include "api.inc"
 .include "far.inc"
 
-.export kbd_fill, con_init, api_con_line, api_con_edit, api_con_screen, api_con_status, api_con_out, api_con_in, api_con_cursor
+.export smc_fill, con_init, api_con_line, api_con_edit, api_con_screen, api_con_status, api_con_out, api_con_in, api_con_cursor
 .export api_con_getkey, api_con_keys
 .export api_con_colour, api_con_break, con_hide, con_cursor
 .export CHRIN, CHROUT, clear, spr_zero
 .exportzp con_last_row, con_last_col
-.import font_stream, jsrfar, i2c_read_byte, sft_find, bank_restore, api_read, exec_break
+.import font_stream, jsrfar, smc_read, mouse_packet, sft_find, bank_restore, api_read, exec_break
 .importzp ticks
 
 COLUMNS       = 80              ; at boot; then con_last_col + 1
@@ -1515,11 +1515,16 @@ scr_open:
         bcc @cell
         rts
 
-; kbd_fill: moves the SMC's keycodes to KBD_CODES while there is room; the rest stay in the SMC.
+; smc_fill: takes what the SMC has: its keycodes to KBD_CODES, its mouse packets to mouse_packet.
+; A full ring leaves the next keycodes in the SMC while the mouse is off, and loses them while it is
+; on, so that the pointer moves.
 ; A held key repeats: its keycode is left out while an older one waits, so a held key cannot fill
-; the ring and does not run on after its release. irq calls it at each VSYNC. Call with interrupts
-; masked and RAM bank 0 selected. Changes A, X and Y.
-kbd_fill:
+; the ring and does not run on after its release. A packet that changes the buttons is the last one
+; taken, so a short click shows for a frame. irq calls it at each VSYNC. Call with interrupts masked
+; and RAM bank 0 selected. Changes A, X and Y.
+smc_fill:
+        stz MOUSE_CLICK
+@next:
         ldx KBD_HEAD            ; X = KBD_HEAD past the new keycode
         inx
         cpx #KBD_CODES_SIZE
@@ -1527,31 +1532,47 @@ kbd_fill:
         ldx #0
 @room:
         cpx KBD_TAIL
+        bne @read
+        lda MOUSE_SIZE
         beq @done               ; full
+@read:
         phx
-        ldx #SMC
-        ldy #SMC_KEYCODE
-        jsr i2c_read_byte
+        jsr smc_read
+        bcs @none
+        lda SMC_EVENT+1
+        beq @key
+        jsr mouse_packet
+@key:
         plx
-        bcs @done               ; the SMC does not answer
-        tay
-        beq @done               ; no keycode
+        lda SMC_EVENT
+        bne @code
+        lda SMC_EVENT+1
+        bne @more
+        rts
+@code:
+        cpx KBD_TAIL
+        beq @more               ; full: lost
         ldy KBD_HEAD
         cmp KBD_LAST
         sta KBD_LAST
         bne @store
         cpy KBD_TAIL
-        bne kbd_fill            ; a repeat, and an older keycode waits
+        bne @more               ; a repeat, and an older keycode waits
 @store:
         sta KBD_CODES,y
         stx KBD_HEAD
-        bra kbd_fill
+@more:
+        lda MOUSE_CLICK
+        beq @next
+        rts
+@none:
+        plx
 @done:
         rts
 
 ; kbd_code: takes the oldest keycode out of KBD_CODES. Returns it in A, 0 for none, with Z set
 ; from it. Changes X and Y.
-; Trap: irq does not run for a caller that masks interrupts, so kbd_fill is called for it here.
+; Trap: irq does not run for a caller that masks interrupts, so smc_fill is called for it here.
 kbd_code:
         ldx RAM_BANK
         phx
@@ -1560,7 +1581,7 @@ kbd_code:
         pla
         and #$04                ; I
         beq @take
-        jsr kbd_fill
+        jsr smc_fill
 @take:
         ldy #0
         ldx KBD_TAIL
