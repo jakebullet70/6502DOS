@@ -227,7 +227,7 @@ class BuildWindow:
         if not names:
             self.write("nothing selected to build; ROM programs need a full build\n")
             return
-        self.start(BUILD, ["--only"] + names)
+        self.start(BUILD, ["--only"] + names + (["--force"] if self.force.get() else []))
 
     def run_test(self):
         selected = self.tests.selection()

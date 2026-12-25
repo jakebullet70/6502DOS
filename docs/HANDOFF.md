@@ -19,7 +19,15 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-25), `docs/TODO.md` item B19, built, tested, committed:
+Resume here (2026-12-25), `docs/TODO.md` item B20, tested, committed:
+
+- `build_only` in `tools/build.py` takes `force` and sets `uxb.FORCE` after `make_templates`.
+- `build_selected` in `tools/gui/buildgui.py` adds `--force` when Force is ticked.
+- `build.py --only VOL --force` 0.21 s. The compiled `VOL.SCOM` and `SUBST.COM` are the same bytes
+  as before. An unknown name, a ROM program and `--force` with no name each give their message.
+- The GUI's command was checked by a call of `build_selected`, not in its window.
+
+Before that (2026-12-25), `docs/TODO.md` item B19, built, tested, committed:
 
 - The `SHELL` topic of `src/dos/HELP.HLP` lists `EXIT` and not `END`. No ROM change.
 - `build.py --only HELP` 0.02 s. It writes `HELP.HLP` and `HELP.IDX` to `card/sys`.

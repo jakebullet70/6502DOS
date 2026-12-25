@@ -2,10 +2,11 @@ r"""Build the 6502DOS ROM image.
 
     python tools/build.py [--release] [--card] [--force]
     python tools/build.py --list
-    python tools/build.py --only NAME...
+    python tools/build.py --only NAME... [--force]
 
 --force rebuilds the template tables and compiles every program, stale or not. --list prints each program the build makes, its group and whether it is stale; --only compiles
-the named programs when they are stale, without the ROM. The programs in ROM banks need a full
+the named programs when they are stale, without the ROM. With --only, --force compiles the named
+programs, stale or not, and leaves the template tables. The programs in ROM banks need a full
 build.
 
 Runs tools/genapi.py, assembles every src/asm/*.s and build/gen/*.s with ca65, links them
@@ -239,11 +240,12 @@ def list_targets():
         print("\t".join((group, name, state, os.path.relpath(source, ROOT), os.path.relpath(program, ROOT))))
 
 
-def build_only(names):
-    """Compile the programs of targets() named in names that uxb.stale says are out of date, after
-    genapi and the templates, and copy what the full build copies with each: the shell to
-    card/sys, a dos program's TXT and HLP files, a utility's folder to card/source/xcbasic. Exit
-    when a name is unknown or a rom program, which only a full build makes."""
+def build_only(names, force):
+    """Compile the programs of targets() named in names that uxb.stale says are out of date, or all
+    of them when force is set, after genapi and the templates, and copy what the full build copies
+    with each: the shell to card/sys, a dos program's TXT and HLP files, a utility's folder to
+    card/source/xcbasic. Exit when a name is unknown or a rom program, which only a full build
+    makes."""
     by_name = {name: (group, source, program) for name, group, source, program in targets()}
     for name in names:
         if name not in by_name:
@@ -253,6 +255,8 @@ def build_only(names):
     started = time.time()
     genapi.main()
     make_templates()
+    # After make_templates: a new template table makes every other program stale.
+    uxb.FORCE = force
     for name in names:
         group, source, program = by_name[name]
         os.makedirs(os.path.dirname(program), exist_ok=True)
@@ -421,14 +425,14 @@ def main():
     if arguments == ["--list"]:
         list_targets()
         return
-    if arguments[:1] == ["--only"] and len(arguments) > 1:
-        build_only([name.upper() for name in arguments[1:]])
+    if arguments[:1] == ["--only"] and set(arguments[1:]) - {"--force"}:
+        build_only([name.upper() for name in arguments[1:] if name != "--force"], "--force" in arguments)
         return
     release = "--release" in arguments
     card_image = "--card" in arguments
     uxb.FORCE = "--force" in arguments
     if set(arguments) - {"--release", "--card", "--force"}:
-        sys.exit("usage: build.py [--release] [--card] [--force] | --list | --only NAME...")
+        sys.exit("usage: build.py [--release] [--card] [--force] | --list | --only NAME... [--force]")
     started = time.time()
     genapi.main()
     os.makedirs(OBJ, exist_ok=True)

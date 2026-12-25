@@ -76,8 +76,8 @@ The first 10 were read again in the source after the review found them.
   name, which the kernel did not find.
 - B19. Done. The `SHELL` topic of `src/dos/HELP.HLP` lists `EXIT` and not `END`, as `RUN_LINE` in
   `CMDSHELL.UXI` has them.
-- B20. `tools/build.py:424`: `--only X --force` fails with "no program --FORCE". The GUI's Force
-  tick has no effect on "Build selected".
+- B20. Done. `build.py --only NAME... --force` compiles the named programs, stale or not, and leaves
+  the template tables. The GUI's Force tick does the same for "Build selected".
 - B21. MSBASIC: `10 X=1: DATA 5` gives `?OUT OF DATA`, because `FINDATA` in `input.s` does not
   skip spaces. `IF c THEN name` with a label does nothing. Both are in `MSBASIC/TODO.md`.
 - B22. pyuxc: `NEXT R.X` is not checked (`uxc_for.py:305`). `INPUT` into an array or record
