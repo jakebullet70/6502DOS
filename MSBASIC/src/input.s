@@ -401,6 +401,13 @@ FINDATA:
         sta     Z8C+1
 L2B7C:
         lda     (TXTPTR),y
+.ifdef CONFIG_HOSTED
+        cmp     #' '		; "X=1: DATA 5": the spaces before DATA
+        bne     L_FD1
+        iny
+        bne     L2B7C		; always
+L_FD1:
+.endif
         tax
         jsr     ADDON
         cpx     #$83

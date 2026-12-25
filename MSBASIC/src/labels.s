@@ -1,5 +1,5 @@
 ; Labels (CONFIG_LABELS): GOTO name, GOSUB name, ON x GOTO/GOSUB name,...,
-; RESTORE name, RUN name.
+; IF c THEN name, RESTORE name, RUN name.
 
 ; ----------------------------------------------------------------------------
 ; A LABEL IS A NAME AND A COLON AT THE START OF A LINE: "100 MAIN:". THE NAME
@@ -63,6 +63,32 @@ L_LF6:
         jmp     UNDERR
 L_LF7:
         rts
+
+; ----------------------------------------------------------------------------
+; IF: "THEN NAME" GOES TO THE LABEL, ANY OTHER TEXT AFTER THEN IS A STATEMENT.
+; A = THE CHARACTER AT TXTPTR, NOT A DIGIT. THE NAME HAS ":" OR THE END OF THE
+; LINE RIGHT BEHIND IT; A TOKEN IS NO PART OF A NAME.
+; ----------------------------------------------------------------------------
+LABEL_THEN:
+        cmp     #'A'
+        bcc     L_LT2
+        ldy     #$00
+L_LT1:
+        asl     a		; carry = a token
+        bcs     L_LT2
+        iny
+        lda     (TXTPTR),y
+        cmp     #$00		; carry set, as GOTO wants for a name
+        beq     L_LT3
+        cmp     #':'
+        beq     L_LT3
+        cmp     #'0'
+        bcs     L_LT1
+L_LT2:
+        jsr     CHRGOT		; EXECUTE_STATEMENT takes A and Z
+        jmp     EXECUTE_STATEMENT
+L_LT3:
+        jmp     GOTO
 
 ; ----------------------------------------------------------------------------
 ; ON: SKIP ONE LINE NUMBER OR LABEL OF THE LIST, UP TO "," OR THE END

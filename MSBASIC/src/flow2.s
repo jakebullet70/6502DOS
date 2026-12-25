@@ -202,7 +202,11 @@ L288D:
         bcs     L2895
         jmp     GOTO
 L2895:
+.ifdef CONFIG_LABELS
+        jmp     LABEL_THEN	; a label or a statement
+.else
         jmp     EXECUTE_STATEMENT
+.endif
 
 ; ----------------------------------------------------------------------------
 ; "ON" STATEMENT

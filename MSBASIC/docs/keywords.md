@@ -106,7 +106,7 @@ is not crunched: `Y SHAPE` reads as the variable `YS`.
 | Keywords | Flag | Bytes |
 |---|---|---|
 | `IF c THEN` / `ELSE` / `END IF`, `DO` / `LOOP` / `EXIT [DO]`, `CONTINUE` | `CONFIG_BLOCK` | 307 |
-| labels: `name:` lines, `GOTO`/`GOSUB`/`RUN`/`RESTORE name`, names in `ON` lists (no keyword) | `CONFIG_LABELS` | 126 |
+| labels: `name:` lines, `GOTO`/`GOSUB`/`RUN`/`RESTORE name`, `IF c THEN name`, names in `ON` lists (no keyword) | `CONFIG_LABELS` | 159 |
 | `TEXTAT x,y,a$ or code[,color]` (ANSI codes in the sim) | `CONFIG_TEXTAT` | 181 |
 | `INSTR([start,] a$, b$)` | `CONFIG_INSTR` | 167 |
 | `a MOD b` | `CONFIG_MOD` | 160 |

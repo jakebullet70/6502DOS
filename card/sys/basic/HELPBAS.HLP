@@ -146,9 +146,9 @@ HEX$(n)
   PRINT HEX$(255)
 :IF
 IF c THEN statements
-IF c THEN line
+IF c THEN line or label
 IF c THEN ... [ELSE ...] END IF
-  Runs the statements, or goes to line, when c is true (not 0).
+  Runs the statements, or goes to line or label, when c is true (not 0).
   A line that ends with THEN starts a block IF, which ends at END IF.
   10 IF A=1 THEN
   20   PRINT "ONE"

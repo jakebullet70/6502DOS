@@ -78,8 +78,8 @@ The first 10 were read again in the source after the review found them.
   `CMDSHELL.UXI` has them.
 - B20. Done. `build.py --only NAME... --force` compiles the named programs, stale or not, and leaves
   the template tables. The GUI's Force tick does the same for "Build selected".
-- B21. MSBASIC: `10 X=1: DATA 5` gives `?OUT OF DATA`, because `FINDATA` in `input.s` does not
-  skip spaces. `IF c THEN name` with a label does nothing. Both are in `MSBASIC/TODO.md`.
+- B21. Done. MSBASIC: `READ` finds a `DATA` that has spaces before it in its line, as in
+  `10 X=1: DATA 5`. `IF c THEN name` goes to the label. 40 bytes: bank 2 2554 to 2514 free.
 - B22. Done. pyuxc: `NEXT` takes only the counter: `ct_next` compares the section of the variable
   too, and refuses a field. `INPUT` and `LINPUT` read into an array element and into a field of a
   record element, from the keyboard and from a file.

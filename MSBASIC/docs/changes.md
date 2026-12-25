@@ -622,8 +622,6 @@ late cost more than one made early. Now the address of each variable's entry is 
   `CONFIG_LABELS`; the CBM builds keep the old `RESTORE`). It calls `DATA` first to skip the
   name, because `DATA` leaves `LOWTR` alone. These two moves saved 12 bytes over the first
   version, which kept both routines in `labels.s`.
-- Not done: `IF c THEN name` runs the label as a statement and does nothing; write
-  `THEN GOTO name`.
 - Net: 126 bytes (CODE 43, EXTRA 83), image 11866 bytes. New test `tests/labels`.
 
 ## No keyword search inside a name (21 bytes)
@@ -1132,3 +1130,13 @@ are allowed in this target only.
   `CONINT`.
 - 6502dos bytes: `6502dos_extra.s` 14, keywords 9. No new RAM.
 - Bank 2 holds 13754 bytes, and 2630 bytes are free.
+
+## READ skips spaces before DATA, and IF c THEN name (+40 bytes)
+
+- `FINDATA` (`input.s`, `CONFIG_HOSTED`) skips the spaces before a statement, so `READ` finds the
+  `DATA` in `10 X=1: DATA 5`. 7 bytes.
+- `LABEL_THEN` (`labels.s`, `CONFIG_LABELS`): `IF c THEN name` goes to the label. The name has `:` or
+  the end of the line right behind it. Any other text after `THEN` runs as a statement. 33 bytes.
+- `IF` (`flow2.s`) jumps to `LABEL_THEN` in place of `EXECUTE_STATEMENT`, so `flow2.s` keeps its
+  size: `ON` behind it has a branch near its limit.
+- Bank 2 holds 13870 bytes, and 2514 bytes are free.

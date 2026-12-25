@@ -19,7 +19,20 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-25), `docs/TODO.md` item B22, second half, built, tested, committed. B21 is
+Resume here (2026-12-25), `docs/TODO.md` item B21, built, tested, committed. The B items are done but
+B17, which is XBASE and comes last. The user approved all asm through 2026-12-28:
+
+- `FINDATA` in `MSBASIC/src/input.s` skips the spaces before a statement, 7 bytes. `LABEL_THEN` in
+  `MSBASIC/src/labels.s` takes a name after THEN with `:` or the end of the line right behind it as a
+  label, 33 bytes. Before, such a line gave ?SYNTAX ERROR, or did nothing with `:` behind the name.
+- Build 1.5 s, the baseline with nothing to compile. `sim` assembles; it is not run, as no sim65 is
+  installed.
+- 17 scratch programs pass, and `IF 1 THEN name` in direct mode. MSBASIC's 31 tests print the same
+  with the old and the new ROM.
+- Open: the MSBASIC tests `linein` and `screen` fail against their goldens, with the old ROM too.
+  `linein` expects lines of 80 characters, and the ROM takes 78.
+
+Before that (2026-12-25), `docs/TODO.md` item B22, second half, built, tested, committed. B21 is
 asm and waits for the user's word. B17 is XBASE and comes last:
 
 - `sg_input` in `UXCBASIC/pyuxc/uxc_str.py` takes `name(i)` and `name(i).field`. The index is worked
