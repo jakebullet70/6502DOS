@@ -293,9 +293,8 @@ the order.
 - `COPY TO path` makes the table `path`, with `.DB` added when it has no extension, with the
   fields of the table in use. It copies the records that are not deleted and meet the filter,
   in the order, and prints `n records copied`. The place past the last record is then
-  current. A file of that path is emptied. The path of either area's table prints
-  `Table in use`.
-  - Trap: another path to the table in use, such as `.\CLUB.DB` for `CLUB.DB`, empties it.
+  current. A file of that path is emptied. The table of either area prints `Table in use`, by any
+  path to it, as `USE` finds it.
 - `PACK` removes the deleted records, prints `n records left`, and makes the first record of
   the order current. A failed `PACK` leaves no table in use.
 - `ZAP` marks every record deleted, then packs. It asks nothing and prints `0 records left`.

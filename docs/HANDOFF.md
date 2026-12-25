@@ -19,7 +19,25 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-25), `docs/TODO.md` item B17, built, tested, committed. It was the last bug of
+Resume here (2026-12-25), `docs/TODO.md` item B26, the short name of a long name, and `COPY TO` of
+B17, built, tested, committed. No bug of the list's section B is open:
+
+- `match_entry` in `src/asm/fat32.s` compares the entry's 8.3 name when the long name does not match,
+  for every call: `LONGTA~1.DB` finds `Longtablename.DB`. A pattern with `*` or `?` takes the long name
+  only. Trap: it skips an entry with no long name, or `..` would match the entry `.`.
+- A create that names a file by its alias empties it in place, so the long name and the alias stay.
+  Of a name over 32 characters the long name is lost, as before.
+- `COPY TO` refuses the table of either area with `Table in use`, by any path: `OPEN_IN` in
+  `src/bank6/XBASE.UXB`.
+- The ROM and `card/sys/xbase/XBASE.STR` go together.
+- Build 4.67 s with XBASE compiled, 1.50 s without. Free ROM: bank 1 2507, it was 2683; banks 6 to 8
+  5430, it was 5511. 50 searches of a folder with 40 long names take 146 ticks, 143 before.
+- Scratch scripts on the old and the new ROM: 12 runs of the shell with aliases, the card's file system
+  checked after each, and 10 of `COPY TO`. All 164 tests of the repo: 128 give their golden, and the
+  other 36 give the same output with the old ROM. `tests/LFN` and `tests/DBCOPY` have new lines.
+- Open: host files are not checked by place. Not run on the Pi or on a real X16.
+
+Before that (2026-12-25), `docs/TODO.md` item B17, built, tested, committed. It was the last bug of
 XBASE on the list. The Veranda work is parked by the user, the 63-character names with it:
 
 - `CREATE` and `USE` refuse the table of the other work area with `Table in use`, by any path to it.
@@ -33,8 +51,7 @@ XBASE on the list. The Veranda work is parked by the user, the 63-character name
   `.OUT` have the new lines. DBFILT's card has `TWIN.DB`.
 - These goldens fail with the old ROM too: DBIXEDIT, DBIXMAKE, DBLOGIC, DBMEM, DBMOD, DBSHELL,
   HELPBIDX, HELPDBIDX, HELPIDX, HELPSW2.
-- Open: `COPY TO` compares the paths as typed; host files are not checked; B26, the short alias of a
-  long name. Not run on the Pi or on a real X16.
+- Host files are not checked. Not run on the Pi or on a real X16.
 
 Before that (2026-12-25), `docs/TODO.md` item F42, the screen after a program, built, tested,
 committed. It is the seventh of the features that Veranda needs:
@@ -516,7 +533,7 @@ Before that (2026-11-04), `XBASE.COM`, `BROWSE` and cmdlets:
 - Known limits of the window, in the contract and not checked: a box of `@ 0,0 TO 29,79` scrolls the screen, and a label too wide for its box gives a wild column.
 - Cmdlets: `DB.PLAN.md`, section Cmdlets, holds the lookup, the kinds, the limits and steps 1 to 5. Step 1 is built and working, run by the user: the `.COM` and `.CMD` lookup, in the last `ELSE` of the command loop in `XBASE.UXB`, with `CMDLET_FOLDER$`. A `.CMD` runs through `C:\sys\ROMSHELL.COM -C`. It took 249 bytes of ROM and 40 of low RAM, against an estimate of 110 to 140 and about 30; the excess is not analyzed. Step 2 is built and working, as the user reports: the `.PRG` lookup and `ARGS`, in the `ERR_NOT_FOUND` branch, with `RUN_COMMAND_FILE` split out of `DO_DO` in `DB_DO.UXI`. It took 140 bytes of ROM and 6 of low RAM. Whether `MODIFY STRUCTURE` and `APPEND FROM` forward to a cmdlet is not decided; the proposal is no forward.
 - One file opened twice, read from the code and not run. Real SD: `fat32_open` in `src/asm/fat32.s` has no check for the same file and no lock. Each context keeps its own position and a size copied at open, so a write through one is not seen by the other. HostFS: `host_open` has no check either, but with x16emu holding `BUGS.DB`, a Windows open with shared read and write was refused. A second open from inside the emulator is not tested. A failed read open there gives `File not found`. A child's inherited handle is one open file, and is safe.
-- Traps for cmdlets: `USE` does not check the other area for the same table. Only `COPY TO` checks, with "Table in use", and by the path as typed, so `.\CLUB.DB` passes it and empties the table. A `.COM` cmdlet that rewrites an open table leaves XBASE's copy stale. The contract is `CLOSE` first, and nothing checks it.
+- Traps for cmdlets: `USE`, `CREATE` and `COPY TO` refuse a table that is open, with "Table in use"; a cmdlet has no such check. A `.COM` cmdlet that rewrites an open table leaves XBASE's copy stale. The contract is `CLOSE` first, and nothing checks it.
 - The ROM review of `XBASE.COM`. Rows 1 to 6 are done. The user has not picked from the rest: 7, the stack push as a `JSR`, 1377 bytes at 12 more cycles a push; 8, hot variables in zero page `$50` to `$7F`, `DIM AT ZP` not built; 9, one runtime copy in low RAM, up to 2136 bytes of ROM for about 1200 of RAM; 10, a command table in place of the `IS()` chain, estimate 400 to 600; 11, asm helpers `IS`, `IS_LETTER`, `COPY_BYTES`, `NAME_AT` and `NEXT_WORD`, estimate 300 to 400; 12, ROM bank 9, about 14 KB, where the compiler's limit is 3 banks. The 206 veneers take 1442 bytes.
 - Left alone, each needs the user's word: `host_probe` sends no close at boot despite its comment, `src/asm/hostfs.inc`, about 10 bytes of asm; `tests/sd` has no `sys/xbase`; `pyuxc/README.md` has no row for `uxc_branch.py`; `HELPXBASE.HLP`'s `:HELP` says `C:\sys\HELPXBASE.COM` while the code uses the program's folder, not checked; the window took 1167 bytes against an estimate of 540, not analyzed.
 

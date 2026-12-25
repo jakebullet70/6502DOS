@@ -67,16 +67,16 @@ The first 10 were read again in the source after the review found them.
 - B17. Done. `CREATE` and `USE` refuse the table of the other area with `Table in use`, by any path.
   `KEEP_PLACE` in `src/bank6/XBASE.UXB` keeps the place of the table's directory entry, 7 bytes an
   area, and `OPEN_ELSEWHERE` compares it. Before, a `CREATE` emptied the open table and its file was
-  no table afterwards. 277 bytes of ROM. Open: `COPY TO` compares the paths as typed, so `.\CLUB.DB`
-  passes. Host files are not checked.
+  no table afterwards. `COPY TO` refuses the table of either area the same way, with `OPEN_IN`. 358
+  bytes of ROM. Host files are not checked by place.
 - B18. Done. `COPY_FILE` in `src/bas/CMDSHELL.UXI` calls `IS_SAME_FILE`, which looks the target
   up and compares the 7-byte directory position in its find buffer with the source's. A target
   that is the source prints File cannot be copied onto itself, however it is named: `A`, `.\A`,
   `C:\A`, `a`, `D\B` from `D`, `..\D\B`, `COPY *.* C:\` in the same folder. A copy that does not
   give all its bytes deletes the target. 430 bytes of ROM: bank 3 0 to 15 free, bank 4 14370 to
   13925. XCOPY needs no change: it refuses a target folder that is the source folder, and checks
-  the free space before it copies. HostFS mode works too. Not tested: the 8.3 name of a long
-  name, which the kernel did not find.
+  the free space before it copies. HostFS mode works too. With B26 the
+  8.3 name of a long name counts as the same file.
 - B19. Done. The `SHELL` topic of `src/dos/HELP.HLP` lists `EXIT` and not `END`, as `RUN_LINE` in
   `CMDSHELL.UXI` has them.
 - B20. Done. `build.py --only NAME... --force` compiles the named programs, stale or not, and leaves
@@ -95,9 +95,11 @@ The first 10 were read again in the source after the review found them.
 - B25. Done. A program that ended with interrupts masked left them masked in its parent. An asm
   parent then had no ticks and no keys. UXCBASIC's `SYS` clears the mask, so the shell went on.
   `exec_quit` clears it. 1 byte of bank 0.
-- B26. `findfirst` and `open` do not find the 8.3 alias of a long name of 32 characters or less:
-  `LONGTA~1.DB` for `Longtablename.DB` gives error 2. PLAN section 5 says that the alias works wherever
-  the name does. The alias of a longer name works.
+- B26. Done. Every call takes the 8.3 alias of a long name, of a file and of a directory.
+  `match_entry` in `src/asm/fat32.s` compares it when the long name does not match, without
+  wildcards. `fat32_create` empties a file named by its alias in place, so the long name and the
+  alias stay. Before, `LONGTA~1.DB` for `Longtablename.DB` gave error 2, and a create made a second
+  file with the same 8.3 name. 176 bytes of bank 1.
 
 ## R: the release and the card
 

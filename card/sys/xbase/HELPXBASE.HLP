@@ -157,9 +157,8 @@ COPY TO path
   fields of the table in use. Copies to it, in the order, each record that
   is not deleted and meets SET FILTER, and prints "n records copied". The
   place past the last record is then current.
-  A file of that path is emptied. The path of the table of either work
-  area gives Table in use. Another path to the table in use, such as
-  .\PEOPLE.DB for PEOPLE.DB, empties it.
+  A file of that path is emptied. The table of either work area gives Table
+  in use, by any path to it.
   COPY TO OLDPEOPLE
 :COUNT
 COUNT [scope] [TO name]

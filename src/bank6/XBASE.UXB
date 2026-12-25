@@ -214,11 +214,11 @@ END SUB
 ' gives the same 7.
 CONST PLACE_START AS UBYTE = 34, PLACE_SIZE AS UBYTE = 7
 
-' Keeps the place of the table in use, for OPEN_ELSEWHERE. Each command that opens a table or
-' makes its file new calls it.
-' Trap: DOS.EXISTS runs FINDFIRST, so this and OPEN_ELSEWHERE end a search in progress.
+' Keeps the place of the table in use, for OPEN_IN. Each command that opens a table or makes its
+' file new calls it.
+' Trap: DOS.EXISTS runs FINDFIRST, so this and OPEN_IN end a search in progress.
 ' Trap: x16emu on Windows does not find a host file that is open to write, so with host files no
-' place is kept and OPEN_ELSEWHERE gives 0.
+' place is kept and OPEN_IN gives 0.
 SUB KEEP_PLACE()
   DIM INDEX AS UBYTE
   IF DOS.EXISTS(TABLE_NAME) = 0 THEN RETURN
@@ -227,17 +227,23 @@ SUB KEEP_PLACE()
   NEXT
 END SUB
 
-' 1 when the file PATH is the table of the other area, and prints so; else 0.
-FUNCT OPEN_ELSEWHERE(PATH AS STRING) AS UBYTE
-  DIM INDEX AS UBYTE, OTHER AS UBYTE
-  IF OTHER_TABLE = 0 THEN RETURN 0
+' 1 when the file PATH is the table of area WHERE, and prints so; else 0. The area must have a
+' table in use.
+FUNCT OPEN_IN(WHERE AS UBYTE, PATH AS STRING) AS UBYTE
+  DIM INDEX AS UBYTE
   IF DOS.EXISTS(PATH) = 0 THEN RETURN 0
-  OTHER = (1 - AREA) * PLACE_SIZE
+  WHERE = WHERE * PLACE_SIZE
   FOR INDEX = 0 TO PLACE_SIZE - 1
-    IF TABLE_PLACE(OTHER + INDEX) <> DOS.FIND_BUFFER(PLACE_START + INDEX) THEN RETURN 0
+    IF TABLE_PLACE(WHERE + INDEX) <> DOS.FIND_BUFFER(PLACE_START + INDEX) THEN RETURN 0
   NEXT
   REPORT_ERROR("Table in use")
   RETURN 1
+END FUNCT
+
+' OPEN_IN for the table of the other area, 0 when it has none.
+FUNCT OPEN_ELSEWHERE(PATH AS STRING) AS UBYTE
+  IF OTHER_TABLE = 0 THEN RETURN 0
+  RETURN OPEN_IN(1 - AREA, PATH)
 END FUNCT
 
 SUB RECORD_ERROR()

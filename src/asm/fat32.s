@@ -11,7 +11,9 @@
 ; find_dirent takes . and .. in the root as the root, and fails on the root in a search for files
 ; only, so fat32_walk_tree calls find_dir; cluster_count is the cluster past the last, from the
 ; sectors of the partition, so find_free_cluster stops at the end of the volume; read_dirent gives
-; the short name of an entry whose long name is over 32 characters. Left out: the 65816 routines
+; the short name of an entry whose long name is over 32 characters; find_dirent and
+; fat32_read_dirent_filtered call match_entry, which takes the short name too; fat32_create empties
+; a file named by its short name in place, so both names stay. Left out: the 65816 routines
 ; fat32_read_long and fat32_write_long, and their MVN trampoline.
 ; fat32glue.s holds the routines and variables the library imports.
 ;
@@ -150,7 +152,8 @@ fat32_top:           .dword 0
 tmp_attrib:          .byte 0       ; temporary: attribute when creating a dir entry
 tmp_dirent_flag:     .byte 0
 shortname_buf:       .res 11       ; Used for shortname creation
-short_limit:         .byte 0       ; create_shortname: the end of the part being filled
+short_limit:         .byte 0       ; create_shortname, match_short: the end of the part
+short_char:          .byte 0       ; match_short: the character of the short name
 tmp_timestamp:       .byte 0
 tmp_filetype:        .byte 0       ; Used to match file type in find_dirent
 
@@ -1274,7 +1277,7 @@ find_dirent:
 	bcc @error
 
 	ldy name_offset
-	jsr match_name
+	jsr match_entry
 	bcc @next
 
 	; Check for '/'
@@ -1338,6 +1341,97 @@ find_file:
 find_dir:
 	lda #$40 ; directories only
 	jmp find_dirent
+
+;-----------------------------------------------------------------------------
+; match_entry
+;
+; match_name for the entry read_dirent gave, which also takes the entry's short
+; name. A '*' or '?' matches the long name only: a short name made here is hex
+; digits, which DEL *1* would match.
+;
+; In:   fat32_ptr   name
+;       y           name offset
+; Out:  c           =1: matched; y at the end of the pattern
+;-----------------------------------------------------------------------------
+match_entry:
+	phy
+	jsr match_name
+	bcc @short
+	plx			; keeps y and carry
+	rts
+@short:	ply
+	lda lfn_count		; no long name: match_name has compared the short one
+	beq @no			; and .. must not match the entry .
+	set16 fat32_lfn_bufptr, cur_context + context::dirent_bufptr
+	ldx #0
+	lda #8
+	jsr match_short
+	bcc @no
+	phy
+	ldy #8
+	lda (fat32_lfn_bufptr), y
+	ply
+	cmp #' '
+	bne @dot
+	lda (fat32_ptr), y	; no extension: the name may end in a dot, as in match_name
+	cmp #'.'
+	bne @end
+	iny
+	bra @end
+@dot:	lda (fat32_ptr), y
+	cmp #'.'
+	bne @no
+	iny
+	ldx #8
+	lda #11
+	jsr match_short
+	bcc @no
+@end:	lda (fat32_ptr), y
+	beq @yes
+	cmp #'/'
+	beq @yes
+@no:	clc
+	rts
+@yes:	sec
+	rts
+
+;-----------------------------------------------------------------------------
+; match_short
+;
+; Compare a part of the short name, up to a space, with the name at fat32_ptr
+;
+; In:   fat32_lfn_bufptr  directory entry
+;       x                 start of the part
+;       a                 end of the part
+;       y                 name offset
+; Out:  c                 =1: matched; y past the part
+;-----------------------------------------------------------------------------
+match_short:
+	sta short_limit
+@char:	phy
+	txa
+	tay
+	lda (fat32_lfn_bufptr), y
+	ply
+	cmp #' '
+	beq @done		; carry set
+	phx
+	jsr filename_cp437_to_internal
+	plx
+	jsr to_lower
+	sta short_char
+	lda (fat32_ptr), y
+	beq @no			; before the compare: a character with no mapping is 0
+	jsr to_lower
+	cmp short_char
+	bne @no
+	iny
+	inx
+	cpx short_limit
+	bne @char		; carry set at the end
+@done:	rts
+@no:	clc
+	rts
 
 ;-----------------------------------------------------------------------------
 ; delete_entry
@@ -1409,11 +1503,11 @@ delete_file:
 delete_file2:
 	clc ; respect read-only bit
 	jsr delete_entry
-	bcs @1
+	bcs unlink_file
 	rts
 
-@1:
-	; Unlink cluster chain
+; Unlink the cluster chain of the file in fat32_dirent
+unlink_file:
 	set32 cur_context + context::cluster, fat32_dirent + dirent::start
 	jmp unlink_cluster_chain
 
@@ -2361,7 +2455,7 @@ fat32_read_dirent_filtered:
 	cmp16_z fat32_ptr, @ok
 
 	ldy #0
-	jsr match_name
+	jsr match_entry
 	bcc fat32_read_dirent_filtered
 @ok:
 	sec
@@ -2898,26 +2992,11 @@ create_dir_entry:
 	cpy #11
 	bne @2
 
-	; File attribute
-	lda tmp_attrib
-	sta (fat32_bufptr), y
-	iny
-
-	; Zero fill rest of entry
-	lda #0
-@3:	sta (fat32_bufptr), y
-	iny
-	cpy #32
-	bne @3
-
-	; Save lba + fat32_bufptr
-	set32 cur_context + context::dirent_lba,    cur_context + context::lba
-	set16 cur_context + context::dirent_bufptr, fat32_bufptr
-
-	; Write sector buffer to disk
-	jsr save_sector_buffer
+	jsr clear_entry
 	bcc @error
 
+; Leave the context at the start of an empty file
+start_empty:
 	; Set context as in-use
 	lda #FLAG_IN_USE
 	sta cur_context + context::flags
@@ -2927,6 +3006,35 @@ create_dir_entry:
 
 	sec
 	rts
+
+;-----------------------------------------------------------------------------
+; clear_entry
+;
+; Make the directory entry at fat32_bufptr an empty file's: the attributes
+; tmp_attrib and zeros after its short name. Writes its sector.
+;
+; * c=0: failure; sets errno
+;-----------------------------------------------------------------------------
+clear_entry:
+	; File attribute
+	ldy #11
+	lda tmp_attrib
+	sta (fat32_bufptr), y
+	iny
+
+	; Zero fill rest of entry
+	lda #0
+@1:	sta (fat32_bufptr), y
+	iny
+	cpy #32
+	bne @1
+
+	; Save lba + fat32_bufptr
+	set32 cur_context + context::dirent_lba,    cur_context + context::lba
+	set16 cur_context + context::dirent_bufptr, fat32_bufptr
+
+	; Write sector buffer to disk
+	jmp save_sector_buffer
 
 ;-----------------------------------------------------------------------------
 ; fat32_create
@@ -2973,6 +3081,27 @@ fat32_create:
 	jmp set_errno
 
 @overwrite:
+	; Named by its short name: empty it in place, so both names stay
+	ldy name_offset
+	jsr match_name
+	bcs @delete
+	set16 fat32_bufptr, cur_context + context::dirent_bufptr
+	ldy #11
+	lda (fat32_bufptr), y
+	and #1
+	beq @writable
+	lda #ERRNO_FILE_READ_ONLY
+	jmp set_errno
+@writable:
+	jsr clear_entry
+	bcc @error2
+	jsr unlink_file		; moves fat32_bufptr
+	bcc @error2
+	jmp start_empty
+@error2:
+	rts
+
+@delete:
 	; Delete file first if it exists
 	jsr delete_file2
 	bcc @error

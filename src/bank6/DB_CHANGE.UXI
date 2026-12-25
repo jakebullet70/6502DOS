@@ -354,8 +354,7 @@ END SUB
 ' of the table in use, and copies to it the records that are not deleted and meet FILTER, in the
 ' order. Prints
 ' "n records copied". The place past the last record is then current. A file path is emptied.
-' A path that is TABLE_NAME of either area prints "Table in use".
-' Trap: another path to the table in use, such as .\CLUB.DB for CLUB.DB, empties it.
+' The table of either area prints "Table in use".
 SUB DO_COPY()
   DIM PATH AS STRING * 80, TEXT AS STRING * 255, TARGET AS UBYTE, FIELDS AS UBYTE
   DIM N AS UBYTE, RECORD AS UWORD, COPIED AS UWORD, CODE AS UBYTE
@@ -366,10 +365,13 @@ SUB DO_COPY()
     RETURN
   ENDIF
   PATH = WITH_EXTENSION(REST, ".DB")
+  ' The names too: OPEN_IN gives 0 with host files.
   IF PATH = TABLE_NAME OR PATH = OTHER_NAME
     REPORT_ERROR("Table in use")
     RETURN
   ENDIF
+  IF OPEN_IN(AREA, PATH) THEN RETURN
+  IF OPEN_ELSEWHERE(PATH) THEN RETURN
   FIELDS = DB.FIELD_COUNT()
   FOR N = 1 TO FIELDS
     TEXT = DB.FIELD_NAME(N)

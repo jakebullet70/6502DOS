@@ -411,7 +411,11 @@ Errors use MS-DOS 2.0's numbers:
 - Every name also has an 8.3 alias, which works wherever the name does. A name the kernel
   makes that fits 8.3 is its own alias, in capitals. Any other gets an alias of hex digits
   and `~`.
-- A name over 32 characters, made on another system, shows as its alias in every call.
+  - A search for an alias gives the long name. A pattern with `*` or `?` is compared with the long
+    name only.
+  - A create that names a file by its alias empties the file and leaves both its names.
+- A name over 32 characters, made on another system, shows as its alias in every call. A create
+  that names such a file makes the alias its name, and the long name is lost.
 - Create, mkdir and the new name of rename give error 3 for a name part over 32 characters,
   a blank name, a name of dots only, or a name with `*` or `?`. Delete and the old name of
   rename give error 2 for the last three.
