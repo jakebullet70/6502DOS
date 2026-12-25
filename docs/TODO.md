@@ -303,6 +303,10 @@ Kernel.
   before, the host's bank is the one before it, 12 before, and `exec` saves in the highest free
   banks. `$030A` holds the bank of VARBANK. 42 bytes of bank 0 and 4 of bank 1. Programs that read
   `P1$` to `P9$` must be built again. Open: a program that ended with `keep` holds low banks.
+- F42. Done. `exit` gives the console its screen back after a program that changed VERA. Before, such a
+  program left its picture, or stopped the machine with a VERA interrupt left on. The setup of the
+  screen is in bank 5, 725 bytes, and bank 0 has 622 bytes more. Open: the monitor's text does not
+  show after a BRK in such a program.
 
 Shell.
 

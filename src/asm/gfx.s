@@ -37,8 +37,11 @@ gfx_mode:
         sta con_last_col
         lda gfx_last_row,x
         sta con_last_row
-        lda #1 << 1             ; DCSEL 1: DC_VSTART and DC_VSTOP
+        lda #1 << 1             ; DCSEL 1: the window
         sta VERA_CTRL
+        stz VERA_DC_HSTART
+        lda #640 / 4
+        sta VERA_DC_HSTOP
         lda gfx_vstart,x
         sta VERA_DC_VSTART
         lda gfx_vstop,x

@@ -2,7 +2,7 @@
 ' -- FONT file
 ' -- loads file into the console's font. The file is 2048 bytes, 256 glyphs of 8 bytes. Each
 ' -- byte is one row of a glyph, top row first, bit 7 the left pixel. The font stays until the
-' -- next reset.
+' -- next reset, or the end of a program that changed the text layer.
 ' -- No file prints Required parameter missing, a second name prints Too many parameters, and
 ' -- a file of another size prints Invalid font file. Each gives exit code 1. A file that does
 ' -- not open prints its error message and gives exit code 2. Exit code 0 otherwise.

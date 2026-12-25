@@ -44,7 +44,7 @@
 .segment "B5CODE"
 
 ; font_stream: writes the font, 2048 bytes, to VERA data port 0, at the address the caller set
-; with increment 1. con_init calls it by FARCALL. Changes A, X, Y and gate_vector.
+; with increment 1. screen_init calls it. Changes A, X, Y and gate_vector.
 font_stream:
         lda #<font
         sta gate_vector

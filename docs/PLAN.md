@@ -126,7 +126,7 @@ The UXCBASIC library is the folder `lib/`. Each file holds one namespace of the 
 | `$C000–$FFFF` ROM bank 1 | the FAT32 library, the kernel's file calls on it, and its glue to the SD driver |
 | `$C000–$FFFF` ROM bank 2 | MSBASIC, started by `BASIC.COM` |
 | `$C000–$FFFF` ROM banks 3 and 4 | the UXCBASIC program in `src/bank3`, the shell `ROMSHELL`, started by its `.COM` stub |
-| `$C000–$FFFF` ROM bank 5 | the DB library, call 57, MSBASIC's float, call 58, call 61, `vera`, and call 62, `gfx` |
+| `$C000–$FFFF` ROM bank 5 | the DB library, call 57, MSBASIC's float, call 58, call 61, `vera`, call 62, `gfx`, the font, and the setup of the screen |
 | `$C000–$FFFF` ROM banks 6 to 8 | the UXCBASIC program in `src/bank6`, `DB`, started by `XBASE.COM` |
 | `$C000–$FFFF` ROM banks 9 and up | not in the image yet |
 
@@ -514,6 +514,17 @@ Drivers follow MS-DOS 2.0's device drivers.
   cursor.
 - The console is 80 columns by 30 rows on VERA layer 1. It obeys CR, LF, BS, TAB, BEL and FF,
   skips `$0F`, and shows every other byte as its CP437 glyph.
+- `screen_init` in `src/asm/screen.s` sets up VERA for the console: the palette, the font, both
+  layers, the scale, the window and the output, VGA. It clears the text. Reset calls it.
+- `exit` and `keep` call `screen_back`, and so do Ctrl+C and the monitor's `Q`:
+  - It sets `VERA_CTRL` to 0, `VERA_IEN` to VSYNC alone and the vertical scroll to the console's. It
+    turns off VERA's effects, the sprites and layer 0.
+  - A program that changed layer 1, the scale or the window, or turned the output off, gets
+    `screen_init` too. The ROM's font comes back then, not one that `FONT` loaded.
+  - After any other program the text, the font and the palette stay as they are, so a program that
+    changes only the font or the palette puts them back itself.
+- Trap: the monitor does not call `screen_back`. After a BRK in a program with a screen of its own the
+  monitor's text does not show, but it takes `Q`.
 - CR moves to the start of the next line, and an LF right after a CR does nothing. So CR, LF and
   CR LF each end one line.
 - The console obeys a part of MS-DOS's `ANSI.SYS`, always: `Esc[r;cH`, `Esc[2J`, `Esc[K` and

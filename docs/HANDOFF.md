@@ -19,7 +19,24 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-25), `docs/TODO.md` item F41, the RAM banks, built, tested, committed. It is
+Resume here (2026-12-25), `docs/TODO.md` item F42, the screen after a program, built, tested,
+committed. It is the seventh of the features that Veranda needs:
+
+- `src/asm/screen.s`, new, in ROM bank 5: `screen_init` sets up VERA for the console, and
+  `screen_back` runs at the end of each program. PLAN section 6 has its rules.
+- `con_init` calls `screen_init`. The palette's table is in bank 5 now.
+- `gfx_mode` sets the window's left and right side too.
+- `exec_quit` clears the decimal mode before it calls anything.
+- Build 2.13 s, with other programs running beside it. Free: bank 0 5038, bank 5 4621.
+- A scratch program leaves VERA in 15 states, one a run, and a second one reads the registers, the
+  font, the palette, the sprites and the text's colors: all as after a reset, also in a program under
+  another one and after a BRK and `Q`. A font and a palette changed alone stay. With F41's system the
+  same program stopped the machine or left its picture.
+- 85 tests of the repo, the ones for the console, the graphics, the shell and `exec`: the same output
+  as with F41's system. The tests of the mouse and of both hooks: as before.
+- Not run on the Pi or on a real X16.
+
+Before that (2026-12-25), `docs/TODO.md` item F41, the RAM banks, built, tested, committed. It is
 the sixth of the features that Veranda needs:
 
 - VARBANK is the machine's last bank. `bank_init` finds it and stores it at `SHARED_HEAP`, `$030A`, so

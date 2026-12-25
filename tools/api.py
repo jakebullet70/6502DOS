@@ -215,7 +215,9 @@ CALLS = [
          written=True),
     call(26, "exit", 0x4C, "Ends the program and returns to its parent. `RTS` from the "
          "program's start is `exit` with code 0. Does not return, except with error 1 when no "
-         "program is running.",
+         "program is running. The console gets its screen back: when the program changed VERA's "
+         "layer 1, the scale or the window, the screen is as after a reset, with no text. Else "
+         "the text, the font and the palette stay.",
          in_=[("A", "exit code")],
          errors=[1],
          written=True),
