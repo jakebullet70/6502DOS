@@ -39,26 +39,39 @@ The first 10 were read again in the source after the review found them.
   work file has the archive's name. The failed renames are not tested.
 - B9. Done. `CLEAR_OLD` in `src/dos/EDIT.UXB` renames first and deletes the old `.BAK` only when
   it is in the way.
-- B10. `src/bank6/XBASE.UXB:163`, `src/utils/zip/UNZIP.UXB:887`, `src/utils/helped/HELPED.UXB:68`:
-  the "has an extension" test looks for a dot in the whole path. `USE ..\DATA\PEOPLE` gets no
-  `.DB`, `UNZIP ..\GAMES` never tries `GAMES.ZIP`. `ZIP.UXB:1316` has the right test.
-- B11. `src/utils/zip/UNZIP.UXB:234-240,842-846`: on a write failure, a short read, bad data or
-  a bad CRC the target is closed and the partial file stays.
-- B12. Saves that ignore the write result, then clear `CHANGED` and report Saved:
-  `FONTEDIT.UXB:469`, `SPRITEEDIT.UXB:797-799,828-834,951`, `THEMED.UXB:242`. `HELPED.UXB:73`
-  overwrites after an unchecked rename to `.BAK`. A full card loses the work.
-- B13. File-name buffers shorter than a path, cut on assignment: `VIEW.UXB:42`, `TED.UXB:73`,
-  `EDIT.UXB:104,108,769` (`STRING * 80`); `HELPED.UXB:32` (`* 12` and `* 40`);
-  `CMDSHELL.UXI:40-41,48,71` (`* 128`, filled at lines 928 and 1041). TED and EDIT save to the
-  cut name. `PATH_MAX` is 83 in the kernel.
+- B10. Done. XBASE's `WITH_EXTENSION`, UNZIP and HELPED look for the dot after the last `\`.
+  13 bytes of ROM.
+- B11. Done. UNZIP deletes the target after a write failure, a short read, bad data or a bad CRC.
+- B12. Done. `SAVE_FONT`, the sheet and palette saves, `SAVE_THEME` and HELPED's `SAVE_TEXT` check
+  the write result, and `GUI.MEMO_SAVE` in `lib/GUI.UXI` returns `MEMO_MISSING` when the file
+  takes fewer bytes than it was given: it reads the count that `WRITE` leaves in the zero page
+  word at `$04`. Each shows Cannot write on a card with no free cluster, and the font and sheet
+  keep `CHANGED`. A short save leaves the short file. Not tested: the palette save of SPRITEEDIT,
+  GUIDEMO's Save button (the same call), THEMED's exit question after a failed save, and a write
+  that fails with an error and not with a short count.
+- B13. Done. The path buffers are 255 characters, the longest path the kernel takes: `FILE_NAME` of
+  VIEW, TED and EDIT, EDIT's `PICKED`, `KEPT`, `CHOSEN`, `TEMPORARY` and `BACKUP_NAME`, TED's
+  `TEMPORARY`, and the shell's `FROM_PATH`, `TO_PATH`, `SOURCE_PATH`, `TARGET_PATH`,
+  `SCRIPT_PATH` and `CALLER_PATH`. HELPED's `FILE_NAME` is 80 characters, its `PATH` and
+  `BACKUP_PATH` 90; its field stays 12 characters wide. No ROM change. `EDIT.COM` 34659 to 34834
+  bytes. Not changed: EDIT's `RECENT_1` to `RECENT_4`, THEMED's `FILE_NAME` and `TYPED_NAME`,
+  the shell's `PROGRAM_NAME`, `PROGRAM_PATH`, `SEARCH_DIRECTORY`, `TAIL_TEXT`, `PIPE_TEXT` and
+  `PIPE_PATH`. A path over 127 characters cannot be typed in the shell, so an edit of a long name
+  in HELPED's field is not tested.
 - B14. `src/scom/VOL.UXB:31,43-44`: `ARGS.FAIL` prints under `SILENT`; the header says `SILENT`
   prints nothing.
 - B15. `src/dos/SUBST.UXB:72-81`: a bad drive letter exits 1; the header says 4.
 - B16. `src/bank6/DB_DO.UXI:256-261`: a stray `ENDDO` in a called file pops the caller's loop.
 - B17. `src/bank6/DB_CHANGE.UXI:339`, `DB_INDEX.UXI:46`: `CREATE` and `USE` do not refuse a table
   open in the other area. `COPY TO` at line 364 does.
-- B18. `src/bas/CMDSHELL.UXI:894-905`: `COPY A A` opens the source, then creates the same file.
-  A failed `COPY` keeps the partial target. Not checked against the kernel.
+- B18. Done. `COPY_FILE` in `src/bas/CMDSHELL.UXI` calls `IS_SAME_FILE`, which looks the target
+  up and compares the 7-byte directory position in its find buffer with the source's. A target
+  that is the source prints File cannot be copied onto itself, however it is named: `A`, `.\A`,
+  `C:\A`, `a`, `D\B` from `D`, `..\D\B`, `COPY *.* C:\` in the same folder. A copy that does not
+  give all its bytes deletes the target. 430 bytes of ROM: bank 3 0 to 15 free, bank 4 14370 to
+  13925. XCOPY needs no change: it refuses a target folder that is the source folder, and checks
+  the free space before it copies. HostFS mode works too. Not tested: the 8.3 name of a long
+  name, which the kernel did not find.
 - B19. `src/dos/HELP.HLP:125`: the `SHELL` topic lists `END`, which the shell does not have, and
   leaves out `EXIT`, which it has (`CMDSHELL.UXI:1694`).
 - B20. `tools/build.py:424`: `--only X --force` fails with "no program --FORCE". The GUI's Force
@@ -287,6 +300,10 @@ Commands.
   drive change, no hex view, no look inside an archive.
 - F24. SPRITEEDIT: export and the mouse. FONTEDIT: the SPRITEEDIT layout. `GUI.F08` replaces
   `$DB`, which breaks block art.
+- F36. CHKDSK prints nothing while it works. On a card of 64 MB, 126,976 clusters, it stands still
+  for about 6 s on the Pi 4 at 8 MHz, by the owner's report. It needs a `Busy...` message at the
+  start. The pass over the two FATs, from `CHKDSK.UXB:352`, reads about 2,000 sectors there.
+  `tests/CHKDSK.OUT` changes with the message.
 
 EDIT, from `docs/EDIT.PLAN.md`; only E1 is built.
 

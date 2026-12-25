@@ -1147,14 +1147,18 @@ NAMESPACE GUI
   END FUNCTION
 
   ' Writes the memo's text to the file FILE_NAME$, made or emptied first, each line ending in
-  ' LF. Returns 0, or MEMO_MISSING when the file does not open.
+  ' LF. Returns 0, or MEMO_MISSING when the file does not open or takes fewer bytes than it was
+  ' given. Trap: WRITE leaves the count it wrote in the zero page word at $04, the kernel's r1;
+  ' a full card stops a write early with no error, and the file is left short.
   FUNCTION MEMO_SAVE(FILE_NAME$ AS CONST) AS UBYTE
-    DIM HANDLE AS UWORD
+    DIM HANDLE AS UWORD, WRITTEN AS UWORD
     IF MEMO_END = 0 THEN MEMO_CLEAR()
     HANDLE = OPEN(FILE_NAME$, O.WRITE)
     IF HANDLE = NOFILE THEN RETURN MEMO_MISSING
     WRITE HANDLE, MEMO_TEXT, MEMO_END - MEMO_TEXT
+    WRITTEN = ContentsAtW($04)
     CLOSE HANDLE
+    IF WRITTEN <> MEMO_END - MEMO_TEXT THEN RETURN MEMO_MISSING
     RETURN 0
   END FUNCTION
 

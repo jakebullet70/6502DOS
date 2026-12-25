@@ -19,7 +19,100 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-22), `docs/TODO.md` items B8 and B9, built, tested, committed:
+Resume here (2026-12-24), `docs/TODO.md` items B12, B13 and B18, built, tested, committed:
+
+- B18: `IS_SAME_FILE`, a new FUNCT in `src/bas/CMDSHELL.UXI`, and `COPY_FILE` calls it first and
+  deletes the target when the copy does not give all its bytes. Before, `COPY A A` cut a file of
+  2300 bytes to 1024 and printed 2 File(s) copied; on a card with no free cluster `COPY` left
+  the partial target. After, File cannot be copied onto itself, the file unchanged, and no
+  partial target. ROM bank 3 0 to 15 free, bank 4 14370 to 13925. `CMDSHELL.COM` 17949 to 18238
+  bytes. XCOPY unchanged: it already refuses the same folder and checks the space.
+- B13: path buffers of 255 characters in `VIEW.UXB`, `TED.UXB`, `EDIT.UXB`, and `CMDSHELL.UXI`; 80
+  and 90 in `HELPED.UXB`. Before, TED and EDIT on an 87-character path opened and saved the file
+  `LONGF`, VIEW gave File not found, HELPED cut `DOCS\README.TXT` to 12 characters, `COPY` made
+  `LONGROOT.TX` and a script in a 116-character folder gave File not found. After, each works on
+  the whole path. No ROM bytes. `EDIT.COM` 34659 to 34834, `TED.COM` 12180 to 12178, `VIEW.COM`
+  6180 to 6178.
+- B12: `GUI.MEMO_SAVE` in `lib/GUI.UXI` reads the count that `WRITE` left at `$04`. `GUIDEMO.COM`
+  36509 to 36562 and `HELPED.COM` 14173 to 14226 bytes. FONTEDIT, SPRITEEDIT, THEMED and HELPED
+  were run on a card with no free cluster: the committed versions before the fixes showed Saved
+  and left a 0-byte file; the fixed ones show Cannot write. On a roomy card they save 2048, 160,
+  15 and 5 bytes.
+- Builds: `build.py` with no change 3.18 s, the baseline; B18 4.87 s; B13 11.44 s; B12 16.86 s,
+  every GUI program recompiled.
+- Tests ok: SHFILES 2.8 s, ROMERR 2.4 s, SHSCRIPT 2.9 s, SHSTEP 2.7 s, SHCALL 3.0 s, HELPED 3.3
+  s, GUIMEMO 2.4 s, FONTIO 3.9 s, EDITSET 4.8 s, XCOPY 4.0 s. TED, VIEW, TEDBIG, THEMED and
+  SHBOOT fail on their goldens, which have the old banner or the theme's color codes; TED, VIEW
+  and EDIT print the same screens with the old and the new `.COM`. EDITBIG and EDIT stop at the
+  5 s limit, 4.9 to 5.2 s with the old and the new `EDIT.COM`.
+- Open: `UXC-HELP.md` and `GUI.PLAN.md` say `MEMO_SAVE` returns 0 or `MEMO_MISSING` when the file
+  does not open.
+
+Before that (2026-12-22), `docs/TODO.md` item B12, part 4 of 4, HELPED, built, tested,
+committed with B13 and B18:
+
+- `SAVE_TEXT` in `src/utils/helped/HELPED.UXB` checks the rename to `.BAK`. A failed rename shows
+  Cannot rename to and returns, with nothing written. A `.BAK` file gets no backup.
+- `HELPED.COM` 14026 to 14173 bytes. No ROM change.
+- `build.py --only HELPED` 1.00 s.
+
+Before that (2026-12-22), `docs/TODO.md` item B12, part 3 of 4, THEMED, built, not tested,
+committed as `401665c`:
+
+- `SAVE_THEME` in `src/utils/themed/THEMED.UXB` writes with `DOS.WRITE_FILE`. A short write
+  closes the file, shows Cannot write and returns: `SAVED_COLORS` and `MESSAGE` stay.
+- `THEMED.COM` 13420 to 13529 bytes. No ROM change.
+- `build.py --only THEMED` 1.00 s.
+
+Before that (2026-12-22), `docs/TODO.md` item B12, part 2 of 4, SPRITEEDIT, built, not tested,
+committed as `dc2d9bd`:
+
+- `src/utils/spriteedit/SPRITEEDIT.UXB`: `MOVE_FRAMES` is a FUNCT that writes with
+  `DOS.WRITE_FILE` and returns 0 when a write comes short, else 1. Reads are unchecked as before.
+- `SAVE_SHEET` writes the header with `DOS.WRITE_FILE`. A short header or frame write closes the
+  file, shows Cannot write and returns: `CHANGED` stays set.
+- The palette save does the same, without Palette saved.
+- `SPRITEEDIT.COM` 32154 to 32384 bytes. No ROM change.
+- `build.py --only SPRITEEDIT` 1.69 s.
+
+Before that (2026-12-22), `docs/TODO.md` item B12, part 1 of 4, FONTEDIT, built, not tested,
+committed as `f35575b`:
+
+- `SAVE_FONT` in `src/utils/fontedit/FONTEDIT.UXB` writes with `DOS.WRITE_FILE`. A short write
+  closes the file, shows Cannot write and returns: `CHANGED` stays set, the message stays.
+- `FONTEDIT.COM` 24146 to 24289 bytes. No ROM change.
+- `build.py --only FONTEDIT` 1.47 s.
+
+Before that (2026-12-22), `docs/TODO.md` item B11, built, tested, committed as `983bde5`:
+
+- `src/utils/zip/UNZIP.UXB` deletes `TARGET_NAME` after a write that fails in `WRITE_BLOCK`, a
+  stored entry that ends early, invalid compressed data and a bad CRC. UNZIP's header says so.
+- `UNZIP.COM` 14082 to 14153 bytes. No ROM change.
+- `build.py --only UNZIP` 0.57 s.
+- UNZIPX makes `CORRUPT.TXT` with a bad CRC, UNZIPD `KIND.TXT` and `SHORT.TXT` with invalid data.
+  Neither test looks for the files after.
+- UNZIPX ok 2.6 s, UNZIPD ok 2.6 s.
+- A scratch test, deleted after, ran `UNZIP BADD`, `UNZIP BAD` and `DIR *.TXT` in 4.5 s: only
+  `GOOD.TXT` stays.
+
+Before that (2026-12-22), `docs/TODO.md` item B10, built, tested, committed as `e1b4b9b`:
+
+- `WITH_EXTENSION` in `src/bank6/XBASE.UXB` looks for the dot after the last `\`.
+- `FOLDER_LENGTH` moved from `ZIP.UXB` to `src/utils/zip/ZIPFILE.UXI`. UNZIP adds `.ZIP` when the
+  part after the folder has no dot. UNZIP's header says so.
+- `SAVE_TEXT` in `src/utils/helped/HELPED.UXB` cuts the backup's name at the last dot after the
+  last `\`.
+- Free ROM: bank 6 21, bank 7 5623, bank 8 125, total 5769; it was 5782, so 13 bytes. Bank 0
+  5766. RAM unchanged.
+- `build.py` 7.40 s.
+- Scratch tests, deleted after: in XBASE `USE .\CLUB` and `USE SUB\..\CLUB` open `CLUB.DB`, 4.6 s;
+  `UNZIP -l .\NEW` and `UNZIP -l DOCS\..\NEW` open `NEW.ZIP`, 4.5 s; HELPED with Backup saves
+  `DOCS\..\NOTE` and puts the old text in `NOTE.BAK`, 4.6 s.
+- ZIPS ok 3.1 s, ZIPDEF ok 2.7 s, UNZIPL ok 1.5 s, UNZIPX ok 2.3 s, UNZIPD ok 2.5 s, HELPED ok
+  1.8 s.
+
+Before that (2026-12-22), `docs/TODO.md` items B8 and B9, built, tested, committed as `5e1922c`
+and `54cbf65`:
 
 - B8: `FINISH` in `src/utils/zip/ZIP.UXB` renames the old archive to `LIST_NAME`, renames
   `TEMP_NAME` to the archive's name, then deletes `LIST_NAME`. A rename that fails gives the old

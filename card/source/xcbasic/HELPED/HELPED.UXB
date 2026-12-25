@@ -7,7 +7,8 @@
 ' -- that file is loaded at the start.
 ' -- Load reads the file the name and folder give. Save writes the text there, LF at each
 ' -- line's end. With Backup checked, Save first renames the old file to the same name with
-' -- the extension .BAK. A file cut at 2047 bytes is not saved. Quit or Esc ends the program
+' -- the extension .BAK; when it cannot, the text is not saved. A .BAK file gets no backup.
+' -- A file cut at 2047 bytes is not saved. Quit or Esc ends the program
 ' -- without saving. The theme takes effect when the form is drawn again, after a button.
 ' -- The status line, the screen's last row, tells what Load and Save did.
 ' -- -H or -? as the first parameter runs HELP HELPED.
@@ -29,7 +30,7 @@ CONST BTN_LOAD AS UBYTE = 1, BTN_SAVE AS UBYTE = 2, BTN_QUIT AS UBYTE = 3
 CONST TEXT_WIDTH AS UBYTE = 64, TEXT_HEIGHT AS UBYTE = 12
 CONST FORM_WIDTH AS UBYTE = 76, BUTTON_ROW AS UBYTE = TEXT_HEIGHT + 7
 
-DIM FILE_NAME AS STRING * 12, PATH AS STRING * 40, BACKUP_PATH AS STRING * 40
+DIM FILE_NAME AS STRING * 80, PATH AS STRING * 90, BACKUP_PATH AS STRING * 90
 DIM MESSAGE AS STRING * 64
 DIM FOLDER AS UBYTE, BACKUP AS UBYTE, THEME_CHOICE AS ENUM.GUI.THEMES, SHOWN_THEME AS UBYTE
 DIM FORM AS UBYTE, EVENT AS UBYTE, CUT AS UBYTE, DOT AS UBYTE, PLACE AS UBYTE
@@ -74,8 +75,14 @@ SUB SAVE_TEXT()
     BACKUP_PATH = PATH
     IF DOT <> 0 THEN BACKUP_PATH = LEFT$(PATH, DOT - 1)
     BACKUP_PATH = BACKUP_PATH + ".BAK"
-    DOS.DELETE(BACKUP_PATH)
-    DOS.RENAME(PATH, BACKUP_PATH)
+    IF BACKUP_PATH <> PATH THEN
+      DOS.DELETE(BACKUP_PATH)
+      DOS.RENAME(PATH, BACKUP_PATH)
+      IF DOS.ERROR <> 0 THEN
+        MESSAGE = "Cannot rename to " + BACKUP_PATH
+        RETURN
+      ENDIF
+    ENDIF
   ENDIF
   MESSAGE = "Saved " + PATH
   IF GUI.MEMO_SAVE(PATH) <> 0 THEN MESSAGE = "Cannot write " + PATH

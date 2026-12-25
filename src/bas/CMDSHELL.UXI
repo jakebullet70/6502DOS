@@ -37,12 +37,14 @@ DIM NUMBER_TEXT AS STRING * 6
 DIM STRING_RESULT AS STRING * 255
 
 ' The paths of the file statements. COPY builds SOURCE_PATH and TARGET_PATH for each file.
-DIM FROM_PATH AS STRING * 128, TO_PATH AS STRING * 128
-DIM SOURCE_PATH AS STRING * 128, TARGET_PATH AS STRING * 128
+DIM FROM_PATH AS STRING * 255, TO_PATH AS STRING * 255
+DIM SOURCE_PATH AS STRING * 255, TARGET_PATH AS STRING * 255
 ' COPY_HANDLE moves the bytes of a file through COPY_BUFFER, and keeps the last in LAST_BYTE.
 CONST COPY_SIZE AS UWORD = 1024, DISK_FULL AS UBYTE = 255
 DIM COPY_BUFFER(1024) AS UBYTE
 DIM LAST_BYTE AS UBYTE
+' IS_SAME_FILE keeps the search state of the find buffer here.
+DIM SEARCH_SAVE(41) AS UBYTE
 DIM FILE_SIZE AS ULONG
 
 ' RUN_PROGRAM: the name typed, the file found for it, a directory of PATH$, the command tail.
@@ -71,7 +73,7 @@ DIM PIPE_OUTPUT AS UWORD, PIPE_INPUT AS UWORD, PIPE_DIGIT AS UWORD, PIPE_NUMBER 
 ' while a line of a script runs. RESUMING is set by ONERROR(1).
 ' Trap: a script edited while it runs goes on at its old position, and up to 255 bytes of it
 ' come from the read-ahead as they were.
-DIM SCRIPT_PATH AS STRING * 128
+DIM SCRIPT_PATH AS STRING * 255
 DIM SCRIPT_LOW AS UWORD, SCRIPT_HIGH AS UWORD, SCRIPT_LINE AS UWORD
 DIM SCRIPT_ACTIVE AS UBYTE, IN_SCRIPT AS UBYTE, RESUMING AS UBYTE
 ' STEPPING is set from the tail -S until the prompt. SWITCH_CHAR is the tail's letter.
@@ -92,7 +94,7 @@ DIM FLOW_COUNT AS UBYTE
 ' CALLER_PATH, CALLER_LOW, CALLER_HIGH, CALLER_LINE and CALLER_RESUMING, and goes on when the
 ' called script ends. The called script's flow stack starts at FLOW_BASE, above the caller's
 ' entries; FLOW_BASE is 0 otherwise.
-DIM CALLER_PATH AS STRING * 128
+DIM CALLER_PATH AS STRING * 255
 DIM CALLER_LOW AS UWORD, CALLER_HIGH AS UWORD, CALLER_LINE AS UWORD
 DIM CALLER_RESUMING AS UBYTE, CALLED AS UBYTE, FLOW_BASE AS UBYTE
 
@@ -888,9 +890,34 @@ SUB DO_LIST()
   REPORT_DOS(CODE)
 END SUB
 
-' Copies the file SOURCE_PATH to TARGET_PATH. Sets FAILED on an error.
+' Whether TARGET_PATH is the file that the find buffer holds. A find buffer keeps the position
+' of the entry it found, so a name that reaches the entry any way gives the same position.
+' Puts the find buffer back as it was.
+FUNCT IS_SAME_FILE() AS UBYTE
+  DIM INDEX AS UBYTE, SAME AS UBYTE
+  FOR INDEX = 0 TO 40
+    SEARCH_SAVE(INDEX) = DOS.FIND_BUFFER(INDEX)
+  NEXT
+  DOS.FINDFIRST(TARGET_PATH, 0)
+  SAME = 1
+  IF DOS.ERROR THEN SAME = 0
+  FOR INDEX = 34 TO 40
+    IF DOS.FIND_BUFFER(INDEX) <> SEARCH_SAVE(INDEX) THEN SAME = 0
+  NEXT
+  FOR INDEX = 0 TO 40
+    DOS.FIND_BUFFER(INDEX) = SEARCH_SAVE(INDEX)
+  NEXT
+  RETURN SAME
+END FUNCT
+
+' Copies the file SOURCE_PATH to TARGET_PATH, which DO_COPY has just found in the find buffer.
+' Sets FAILED on an error. A target that did not get all the bytes is deleted.
 SUB COPY_FILE()
   DIM SOURCE AS UWORD, TARGET AS UWORD, CODE AS UBYTE
+  IF IS_SAME_FILE()
+    REPORT_ERROR("File cannot be copied onto itself")
+    RETURN
+  ENDIF
   SOURCE = DOS.OPEN_FILE(SOURCE_PATH, DOS.ACCESS_READ)
   REPORT_DOS(DOS.ERROR)
   IF FAILED THEN RETURN
@@ -900,6 +927,7 @@ SUB COPY_FILE()
     CODE = COPY_HANDLE(SOURCE, TARGET)
     DOS.CLOSE_FILE(TARGET)
     IF CODE = 0 THEN CODE = DOS.ERROR
+    IF CODE <> 0 THEN DOS.DELETE(TARGET_PATH)
   ENDIF
   DOS.CLOSE_FILE(SOURCE)
   REPORT_DOS(CODE)

@@ -101,11 +101,11 @@ CONST ID_RECENT AS UBYTE = 208
 CONST TOO_LARGE AS UBYTE = 254
 
 
-DIM FILE_NAME AS STRING * 80, STATUS AS STRING * 120, MESSAGE AS STRING * 40
+DIM FILE_NAME AS STRING * 255, STATUS AS STRING * 120, MESSAGE AS STRING * 40
 DIM EDITED_FILE AS UWORD
 ' NAMED is 0 for UNTITLED. PICKED gets the file dialog's path; KEPT holds FILE_NAME while a
 ' new name is tried.
-DIM NAMED AS UBYTE, PICKED AS STRING * 80, KEPT AS STRING * 80
+DIM NAMED AS UBYTE, PICKED AS STRING * 255, KEPT AS STRING * 255
 ' The recent files, the last opened or saved first, as the File menu's captions: &1 to &4, a
 ' space and the full path in capitals; "" for none.
 DIM RECENT_1 AS STRING * 63, RECENT_2 AS STRING * 63, RECENT_3 AS STRING * 63
@@ -594,7 +594,7 @@ END FUNCT
 ' Sets MESSAGE to Saved and clears MODIFIED, or sets MESSAGE to the error. Returns 0 or the
 ' error number.
 FUNCT SAVE() AS UBYTE
-  DIM TEMPORARY AS STRING * 90, LENGTH AS UBYTE, PLACE AS UBYTE, CODE AS UBYTE
+  DIM TEMPORARY AS STRING * 255, LENGTH AS UBYTE, PLACE AS UBYTE, CODE AS UBYTE
   ' LENGTH ends as the length of the directory part: up to the last \, / or :.
   LENGTH = 0
   FOR PLACE = 1 TO LEN(FILE_NAME)
@@ -766,7 +766,7 @@ END FUNCT
 ' Loads recent file RECENT, 1 to 4, or with RECENT 0 a file asked in the file dialog, in place
 ' of the text, after ASK_SAVE. A file that does not load shows its error in a dialog.
 SUB OPEN_TEXT(RECENT AS UBYTE)
-  DIM CHOSEN AS STRING * 80, CODE AS UBYTE
+  DIM CHOSEN AS STRING * 255, CODE AS UBYTE
   ' The recent file is named before ASK_SAVE, whose save may change the recent files.
   IF RECENT <> 0 THEN RECENT_NAME(RECENT, CHOSEN)
   IF ASK_SAVE() = 0 THEN RETURN
@@ -1010,7 +1010,7 @@ END SUB
 ' a .BAK, it is deleted. A file that does not exist is no error, and leaves the old .BAK.
 ' Returns 0 or the error number.
 FUNCT CLEAR_OLD() AS UBYTE
-  DIM BACKUP_NAME AS STRING * 84, DOT AS UBYTE, PLACE AS UBYTE, CODE AS UBYTE
+  DIM BACKUP_NAME AS STRING * 255, DOT AS UBYTE, PLACE AS UBYTE, CODE AS UBYTE
   IF BACKUP = 1 THEN
     ' DOT ends as the place of the last . after the last \, / or :, or 0.
     DOT = 0
