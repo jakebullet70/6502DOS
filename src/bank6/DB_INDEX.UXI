@@ -30,7 +30,8 @@ SUB OPEN_INDEXES()
 END SUB
 
 ' USE path, or USE path INDEX names: closes the table in use, then opens path, with .DB added
-' when it has no extension, and the indexes, as OPEN_INDEXES. USE alone only closes.
+' when it has no extension, and the indexes, as OPEN_INDEXES. USE alone only closes. The table of
+' the other area prints "Table in use", and no table is in use.
 SUB DO_USE()
   DIM SPACE AS UBYTE
   SPACE = INSTR(REST, " ")
@@ -44,11 +45,13 @@ SUB DO_USE()
     RETURN
   ENDIF
   TABLE_NAME = FIND_FILE(TABLE_NAME)
+  IF OPEN_ELSEWHERE(TABLE_NAME) THEN RETURN
   TABLE = DB.OPEN_TABLE(TABLE_NAME)
   IF TABLE = 0
     FILE_ERROR()
     RETURN
   ENDIF
+  KEEP_PLACE()
   OPEN_INDEXES()
 END SUB
 

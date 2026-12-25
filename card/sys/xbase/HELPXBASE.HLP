@@ -170,7 +170,8 @@ COUNT [scope] [TO name]
 :CREATE
 CREATE path
   Makes a new table, path with .DB added when it has no extension. A file of
-  that path is emptied.
+  that path is emptied. The table of the other work area gives Table in use,
+  and the table in use stays.
   CREATE asks for the fields, one a line, as name,type,length,decimals. An
   empty line ends the fields. A table has at most 32 fields. A wrong line
   prints its error and is asked again.
@@ -801,6 +802,7 @@ USE [path [INDEX name [, name ...]]]
   index is the order, and the first record of the order is current. An
   index that fails to open prints its error, and the names after it are
   not opened. USE alone only closes the table. USE ends the LOCATE.
+  The table of the other work area gives Table in use, and no table is in use.
   USE PEOPLE INDEX NAMES
 :VAL
 VAL(text)

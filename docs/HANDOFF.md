@@ -19,7 +19,24 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-25), `docs/TODO.md` item F42, the screen after a program, built, tested,
+Resume here (2026-12-25), `docs/TODO.md` item B17, built, tested, committed. It was the last bug of
+XBASE on the list. The Veranda work is parked by the user, the 63-character names with it:
+
+- `CREATE` and `USE` refuse the table of the other work area with `Table in use`, by any path to it.
+  `KEEP_PLACE` and `OPEN_ELSEWHERE` in `src/bank6/XBASE.UXB`; `DO_PACK` calls `KEEP_PLACE` too.
+- The ROM and `card/sys/xbase/XBASE.STR` go together.
+- Build 5.04 s, with XBASE compiled; the last one without it is 2.24 s. Free ROM: bank 6 63, bank 7
+  5380, bank 8 68, total 5511; it was 5788.
+- 15 runs of a scratch script on the old and the new ROM: other paths, a substituted drive, `PACK`,
+  `ZAP`, `SET PATH`, a changed directory, `CLOSE`, `PUSH`. The old `CREATE` left a file that is no
+  table. The 40 XBASE tests and 7 help tests: only DBAREA and DBFILT change, and their `.IN` and
+  `.OUT` have the new lines. DBFILT's card has `TWIN.DB`.
+- These goldens fail with the old ROM too: DBIXEDIT, DBIXMAKE, DBLOGIC, DBMEM, DBMOD, DBSHELL,
+  HELPBIDX, HELPDBIDX, HELPIDX, HELPSW2.
+- Open: `COPY TO` compares the paths as typed; host files are not checked; B26, the short alias of a
+  long name. Not run on the Pi or on a real X16.
+
+Before that (2026-12-25), `docs/TODO.md` item F42, the screen after a program, built, tested,
 committed. It is the seventh of the features that Veranda needs:
 
 - `src/asm/screen.s`, new, in ROM bank 5: `screen_init` sets up VERA for the console, and

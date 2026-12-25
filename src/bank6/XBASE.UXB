@@ -48,6 +48,7 @@ DIM OTHER_TABLE AS UBYTE            ' TABLE of the other area
 DIM OTHER_CURRENT AS UWORD          ' CURRENT of the other area
 DIM OTHER_BEFORE AS UBYTE     ' BEFORE_FIRST of the other area
 DIM OTHER_DELETED AS UBYTE          ' DB.DELETED of the other area
+DIM TABLE_PLACE(14) AS UBYTE        ' where each area's table is on the card, as KEEP_PLACE
 DIM SEARCH_PATH AS STRING * 80      ' the directories of SET PATH TO, apart by ;
 DIM FILTER AS STRING * 240          ' the condition of SET FILTER TO, "" for none
 DIM OTHER_FILTER AS STRING * 240    ' FILTER of the other area
@@ -208,6 +209,36 @@ END SUB
 SUB SYNTAX_ERROR()
   REPORT_ERROR("Syntax error")
 END SUB
+
+' The find buffer's 7 bytes that give the place of the directory entry found. Any path to a file
+' gives the same 7.
+CONST PLACE_START AS UBYTE = 34, PLACE_SIZE AS UBYTE = 7
+
+' Keeps the place of the table in use, for OPEN_ELSEWHERE. Each command that opens a table or
+' makes its file new calls it.
+' Trap: DOS.EXISTS runs FINDFIRST, so this and OPEN_ELSEWHERE end a search in progress.
+' Trap: x16emu on Windows does not find a host file that is open to write, so with host files no
+' place is kept and OPEN_ELSEWHERE gives 0.
+SUB KEEP_PLACE()
+  DIM INDEX AS UBYTE
+  IF DOS.EXISTS(TABLE_NAME) = 0 THEN RETURN
+  FOR INDEX = 0 TO PLACE_SIZE - 1
+    TABLE_PLACE(AREA * PLACE_SIZE + INDEX) = DOS.FIND_BUFFER(PLACE_START + INDEX)
+  NEXT
+END SUB
+
+' 1 when the file PATH is the table of the other area, and prints so; else 0.
+FUNCT OPEN_ELSEWHERE(PATH AS STRING) AS UBYTE
+  DIM INDEX AS UBYTE, OTHER AS UBYTE
+  IF OTHER_TABLE = 0 THEN RETURN 0
+  IF DOS.EXISTS(PATH) = 0 THEN RETURN 0
+  OTHER = (1 - AREA) * PLACE_SIZE
+  FOR INDEX = 0 TO PLACE_SIZE - 1
+    IF TABLE_PLACE(OTHER + INDEX) <> DOS.FIND_BUFFER(PLACE_START + INDEX) THEN RETURN 0
+  NEXT
+  REPORT_ERROR("Table in use")
+  RETURN 1
+END FUNCT
 
 SUB RECORD_ERROR()
   REPORT_ERROR("Record out of range")

@@ -270,6 +270,10 @@ the order.
 - `USE path` closes the table in use, then opens `path`, with `.DB` added when it has no
   extension. `USE` alone only closes. `USE path INDEX names` opens the indexes too, as
   `SET INDEX TO`. Another word after the path is `Syntax error`, and no table is in use.
+  - The table of the other area prints `Table in use`, and no table is in use. Any path to the
+    file counts: XBASE keeps the place of each area's table on the card, `TABLE_PLACE`.
+  - Host files have no such place. x16emu on Windows gives `File not found` for a file open to
+    write, but not once the kernel has given the file's channel to another file.
 - `CLOSE` closes the table in use and its indexes, as `USE` alone does. The other area's table
   stays open. The filter and the `SET FIELDS TO` list are cleared, and the `LOCATE` ends. Words
   after it are ignored.
@@ -283,6 +287,8 @@ the order.
     asked again. An empty line ends the fields, at most 32.
   - With no fields no table is made, and the table in use stays. Else the table in use
     closes, and the new one is in use with no records. A file of that path is emptied.
+  - The table of the other area prints `Table in use` before the first field, as `USE` finds it,
+    and the table in use stays.
   - A failed create leaves no table in use. A record past 1000 bytes gives `Invalid data`.
 - `COPY TO path` makes the table `path`, with `.DB` added when it has no extension, with the
   fields of the table in use. It copies the records that are not deleted and meet the filter,

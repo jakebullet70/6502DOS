@@ -64,8 +64,11 @@ The first 10 were read again in the source after the review found them.
   the drive or of the path. The other kernel errors give 1. `SUBST.COM` 2016 to 2041 bytes.
 - B16. Done. `END_LOOP` in `src/bank6/DB_DO.UXI` stops at the loops of the file that called this one,
   so a stray `ENDDO` in a called file does nothing. XBASE's code is 19 bytes smaller.
-- B17. `src/bank6/DB_CHANGE.UXI:339`, `DB_INDEX.UXI:46`: `CREATE` and `USE` do not refuse a table
-  open in the other area. `COPY TO` at line 364 does.
+- B17. Done. `CREATE` and `USE` refuse the table of the other area with `Table in use`, by any path.
+  `KEEP_PLACE` in `src/bank6/XBASE.UXB` keeps the place of the table's directory entry, 7 bytes an
+  area, and `OPEN_ELSEWHERE` compares it. Before, a `CREATE` emptied the open table and its file was
+  no table afterwards. 277 bytes of ROM. Open: `COPY TO` compares the paths as typed, so `.\CLUB.DB`
+  passes. Host files are not checked.
 - B18. Done. `COPY_FILE` in `src/bas/CMDSHELL.UXI` calls `IS_SAME_FILE`, which looks the target
   up and compares the 7-byte directory position in its find buffer with the source's. A target
   that is the source prints File cannot be copied onto itself, however it is named: `A`, `.\A`,
@@ -92,6 +95,9 @@ The first 10 were read again in the source after the review found them.
 - B25. Done. A program that ended with interrupts masked left them masked in its parent. An asm
   parent then had no ticks and no keys. UXCBASIC's `SYS` clears the mask, so the shell went on.
   `exec_quit` clears it. 1 byte of bank 0.
+- B26. `findfirst` and `open` do not find the 8.3 alias of a long name of 32 characters or less:
+  `LONGTA~1.DB` for `Longtablename.DB` gives error 2. PLAN section 5 says that the alias works wherever
+  the name does. The alias of a longer name works.
 
 ## R: the release and the card
 

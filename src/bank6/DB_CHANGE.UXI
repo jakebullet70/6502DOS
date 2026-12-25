@@ -51,6 +51,7 @@ SUB DO_PACK(ZAPPING AS UBYTE)
     LOCATE_ACTIVE = 0
     RETURN
   ENDIF
+  KEEP_PLACE()
   PRINT RIGHT_ALIGN(RECORDS, 6); " records left"
   TOP_OF_ORDER()
 END SUB
@@ -311,14 +312,16 @@ END SUB
 ' 255; N a length of 1 to 10, then decimals, 0 when left out, with room for a digit and the
 ' point; L has length 1, D length 8. A name is 1 to 10 letters, digits and _, from a letter.
 ' An empty line ends the fields, at most 32. A wrong line prints its error and is asked again.
-' With no fields no table is made; when the table cannot be made, none is in use.
+' With no fields no table is made; when the table cannot be made, none is in use. The table of
+' the other area prints "Table in use" before the first field, and the table in use stays.
 SUB DO_CREATE()
   DIM PATH AS STRING * 80, FIELDS AS UBYTE, ENTRY AS UWORD
   IF REST = ""
     SYNTAX_ERROR()
     RETURN
   ENDIF
-  PATH = REST
+  PATH = WITH_EXTENSION(REST, ".DB")
+  IF OPEN_ELSEWHERE(PATH) THEN RETURN
   PRINT "Name,type,length,decimals"
   FIELDS = 0
   ENTRY = AddrOf(FIELD_TABLE)
@@ -343,6 +346,7 @@ SUB DO_CREATE()
     FILE_ERROR()
     RETURN
   ENDIF
+  KEEP_PLACE()
   MOVE_TO(1)
 END SUB
 
