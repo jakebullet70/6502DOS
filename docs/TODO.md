@@ -60,7 +60,8 @@ The first 10 were read again in the source after the review found them.
   in HELPED's field is not tested.
 - B14. Done. VOL reads all its parameters before it reports a bad one, so `SILENT` prints nothing
   wherever it stands. The exit codes are as before. `VOL.SCOM` 2092 to 1968 bytes.
-- B15. `src/dos/SUBST.UXB:72-81`: a bad drive letter exits 1; the header says 4.
+- B15. Done. SUBST gives exit code 4 with Invalid drive for every drive that the kernel refuses, of
+  the drive or of the path. The other kernel errors give 1. `SUBST.COM` 2016 to 2041 bytes.
 - B16. `src/bank6/DB_DO.UXI:256-261`: a stray `ENDDO` in a called file pops the caller's loop.
 - B17. `src/bank6/DB_CHANGE.UXI:339`, `DB_INDEX.UXI:46`: `CREATE` and `USE` do not refuse a table
   open in the other area. `COPY TO` at line 364 does.

@@ -8,7 +8,8 @@
 ' -- .. in drive:\ goes up past path.
 ' -- -H or -? as the first parameter runs HELP SUBST.
 ' -- Exit codes: 0 set, removed or listed. 1 the kernel's error, such as a path not found. 4
-' -- Required parameter missing, Invalid switch, Too many parameters, and Invalid drive.
+' -- Required parameter missing, Invalid switch, Too many parameters, and Invalid drive, of drive
+' -- or of path.
 ' --
 ' -- From a prompt:
 ' --     SUBST E: C:\DOCS
@@ -27,9 +28,10 @@ CONST DRIVE_COUNT AS UBYTE = 8
 DIM ARGUMENT AS STRING * 255, DRIVE_NAME AS STRING * 255, FOLDER AS STRING * 255
 DIM DRIVE AS UBYTE, REMOVE AS UBYTE
 
-' Prints the message of DOS.ERROR and ends the program. The kernel gives ERR_BAD_FUNCTION only
-' for host files.
+' Prints the message of DOS.ERROR and ends the program, with exit code 4 for a drive the kernel
+' refuses and 1 for the rest. The kernel gives ERR_BAD_FUNCTION only for host files.
 SUB STOP_ON_ERROR()
+  IF DOS.ERROR = DOS.ERR_BAD_DRIVE THEN ARGS.FAIL(BAD_PARAMETER, "Invalid drive")
   IF DOS.ERROR = DOS.ERR_CURRENT_DIR THEN
     PRINT "Cannot change the current drive"
   ELSEIF DOS.ERROR = DOS.ERR_BAD_FUNCTION THEN

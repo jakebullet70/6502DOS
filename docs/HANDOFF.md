@@ -19,7 +19,15 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-25), `docs/TODO.md` item B14, built, tested, committed:
+Resume here (2026-12-25), `docs/TODO.md` item B15, built, tested, committed:
+
+- `STOP_ON_ERROR` in `src/dos/SUBST.UXB` ends with `ARGS.FAIL` on `ERR_BAD_DRIVE`, as CHKDSK does.
+- `SUBST.COM` 2016 to 2041 bytes. No ROM change.
+- `build.py --only SUBST` 0.27 s.
+- A scratch test ran 29 command lines with the old and the new SUBST, 3.2 s: the messages are the
+  same, and only the exit codes with Invalid drive changed.
+
+Before that (2026-12-25), `docs/TODO.md` item B14, built, tested, committed:
 
 - `src/scom/VOL.UXB` prints a bad parameter's message through `BAD_LINE`, which is silent under
   `SILENT`. It reads the level itself: `ARGS.NUMBER` prints under `SILENT` too.
