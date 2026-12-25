@@ -14,6 +14,7 @@
 .include "far.inc"
 
 .export api_exec, api_exec_rest, api_exit, api_exitcode, api_keep, api_progpath, exec_break, exec_quit
+.export api_getvect, api_setvect, hook, hook_kept
 .import handles_inherit, handles_close, heap_exec, heap_exit, api_str_alloc, CHROUT, con_hide, con_cursor
 .import api_bank_alloc, api_bank_free, bank_exit
 .import jsrfar, bank0, lib_open, lib_read, lib_close, gfx_mode, spr_zero
@@ -45,6 +46,11 @@ exit_how:     .res 1            ; how the last program ended: 0 exit, 1 break, 3
 exec_file:    .res 1            ; the program file's context in the FAT32 library
 fill_slot:    .res 1            ; slots_fill: the descriptor's offset from HEAP_SYSTEM
 fill_mode:    .res 1            ; word_walk: bit 7 set to store the word, bit 6 inside quotes
+; Each hook is as PSP_HOOK. hook is the one irq calls: PSP_HOOK, or hook_kept without one.
+; Trap: a program's hook lies in the memory that exec saves, so hook+1 is 0 while exec or exit
+; copies the program.
+hook:         .res 3
+hook_kept:    .res 3            ; the hook of the last program that ended with keep
 
 .segment "CODE"
 
@@ -68,14 +74,18 @@ api_exec:
         bne @fits
         lda file_size
         cmp #3
-        bcc @bad_format
+        bcs @fits
+        jmp @bad_format
 @fits:
         lda RAM_BANK
         pha                     ; the child's bank, then the parent's again
+        stz hook+1
         clc
         jsr parent_copy
         bcs @full
         inc exec_depth
+        stz PSP_HOOK+1          ; the child has no hook
+        jsr hook_load
         jsr path_copy           ; first: r0 may point at the old tail
         jsr tail_copy           ; r0 and r1 are the caller's up to here
         jsr handles_inherit
@@ -135,6 +145,7 @@ api_exec:
 @full:                          ; no run of banks for the save
         pla
         sta RAM_BANK
+        jsr hook_load
         lda #ERR_NO_MEMORY
 @refused:                       ; the program file is open
         pha
@@ -200,6 +211,16 @@ api_keep:
         beq exit_none
         pha
         jsr bank_exit           ; exec_unwind's bank_exit then finds none
+        lda PSP_HOOK+1
+        cmp #>BANKED_RAM        ; a hook in the program's memory ends with it
+        bcc @no_hook
+        ldx #2
+@hook:
+        lda PSP_HOOK,x
+        sta hook_kept,x
+        dex
+        bpl @hook
+@no_hook:
         pla
         ldx #3                  ; ended by keep
         bra exec_quit
@@ -234,6 +255,7 @@ exit_normal:
 ; exec_quit: the program ended with code A, in the way X. Unwinds the stack to PSP_STACK and
 ; shows the cursor again.
 exec_quit:
+        stz hook+1
         stx exit_how
         ldx PSP_STACK
         txs
@@ -266,10 +288,65 @@ exec_unwind:
         dec exec_depth
         sec
         jsr parent_copy
+        phx                     ; exec returns the X of parent_copy
+        jsr hook_load
+        plx
         plp
         pla
         sta RAM_BANK
         lda exec_result
+        rts
+
+; api_getvect: getvect, call 31. Returns the program's hook in r0, 0 in r0+1 for none, and its RAM
+; bank in X. Vector 0 only.
+api_getvect:
+        cmp #1
+        bcs vector_bad
+        lda PSP_HOOK
+        sta r0
+        lda PSP_HOOK+1
+        sta r0+1
+        ldx PSP_HOOK+2
+        rts
+
+vector_bad:
+        lda #ERR_BAD_FUNCTION
+        rts                     ; carry set
+
+; api_setvect: setvect, call 32. Sets the program's hook to r0, with the RAM bank selected now.
+; Vector 0 only.
+api_setvect:
+        cmp #1
+        bcs vector_bad
+        lda r0
+        sta PSP_HOOK
+        lda r0+1
+        sta PSP_HOOK+1
+        lda RAM_BANK
+        sta PSP_HOOK+2
+        ; fall through
+
+; hook_load: sets hook from PSP_HOOK, or from hook_kept when the program has none. Keeps carry.
+; Changes A and X.
+hook_load:
+        php
+        sei
+        ldx #2
+        lda PSP_HOOK+1
+        beq @kept
+@own:
+        lda PSP_HOOK,x
+        sta hook,x
+        dex
+        bpl @own
+        plp
+        rts
+@kept:
+        lda hook_kept,x
+        sta hook,x
+        dex
+        bpl @kept
+        plp
         rts
 
 api_exitcode:

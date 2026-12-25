@@ -50,8 +50,8 @@ Conventions:
 | `keep` | 28 | `$0394` | 31h | `A` exit code | none | 1 | yes |
 | `bank_alloc` | 29 | `$0397` | 48h | `A` size in banks, 0 to count | `A` the first bank of the run, or the number of free banks | 8 | yes |
 | `bank_free` | 30 | `$039A` | 49h | `A` the first bank of the run | none | 9 | yes |
-| `getvect` | 31 | `$039D` | 35h | `A` vector: 0 the IRQ hook, 1 the break handler, 2 the disk error handler | `r0` address | 1 | no |
-| `setvect` | 32 | `$03A0` | 25h | `A` vector: 0 the IRQ hook, 1 the break handler, 2 the disk error handler<br>`r0` address | none | 1 | no |
+| `getvect` | 31 | `$039D` | 35h | `A` vector: 0 the IRQ hook | `r0` address<br>`X` RAM bank | 1 | yes |
+| `setvect` | 32 | `$03A0` | 25h | `A` vector: 0 the IRQ hook<br>`r0` address | none | 1 | yes |
 | `getdate` | 33 | `$03A3` | 2Ah | none | `r0` year, 2000 to 2099<br>`X` month, 1 to 12<br>`Y` day, 1 to 31<br>`A` day of the week, 0 Sunday | 21 | yes |
 | `setdate` | 34 | `$03A6` | 2Bh | `r0` year, 2000 to 2099<br>`X` month, 1 to 12<br>`Y` day, 1 to 31 | none | 13, 21 | yes |
 | `gettime` | 35 | `$03A9` | 2Ch | none | `X` hours, 0 to 23<br>`Y` minutes<br>`A` seconds | 21 | yes |
@@ -117,8 +117,8 @@ Conventions:
 - `keep`: Ends the program as `exit` does, but keeps its RAM banks and its IRQ hook. Nothing frees the banks. Does not return, except with error 1 when no program is running.
 - `bank_alloc`: Hands out a run of 8 KB RAM banks that follow each other: the lowest run that is free. A size of 0 gives the number of free banks and hands out nothing. The banks belong to the running program, and `exit` frees them. Error 8 when no run of the size is free.
 - `bank_free`: Frees a run of banks from `bank_alloc`. Error 9 when A is not the first bank of a run of the running program.
-- `getvect`: Gives a handler address.
-- `setvect`: Sets a handler address.
+- `getvect`: Gives the program's IRQ hook. A high byte of 0 is no hook. Vectors 1, the break handler, and 2, the disk error handler, give error 1.
+- `setvect`: Sets the program's IRQ hook, a routine the kernel calls once a frame, after it counts the tick. A high byte of 0 takes the hook away. The hook runs with interrupts masked and the RAM bank that was selected at `setvect`, and ends with RTS. It may change A, X, Y and the flags. It keeps `r0` to `r15` and VERA's registers as they were, and calls no API but `ticks`. It stops while a program started with `exec` runs, and ends with its program. After `keep`, a hook in banked RAM runs while the running program has none of its own. Vectors 1 and 2 give error 1.
 - `getdate`: Gives the date from the RTC. The day of the week is worked out from the date. Error 21 when no RTC answers.
 - `setdate`: Sets the date of the RTC. A date that does not exist gives error 13. It also sets the RTC's weekday and its battery backup bit, VBATEN. Error 21 when no RTC answers.
 - `gettime`: Gives the time from the RTC. Error 21 when no RTC answers.

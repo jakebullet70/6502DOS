@@ -23,7 +23,7 @@
 
 .export monitor, monitor_cold, monitor_brk, put_decimal
 .exportzp mon_number
-.import to_upper, exec_quit
+.import to_upper, exec_quit, hook
 .importzp exec_depth
 
 MONITOR_TEXT  = MONITOR_LINE + 2
@@ -147,6 +147,8 @@ monitor_brk:
         ldx #$FF
 @below:
         stx mon_stack
+        stz hook+1              ; a BRK in the hook would come back each frame
+        stz PSP_HOOK+1
         cld
         cli
         ldy #0

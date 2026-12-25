@@ -339,7 +339,7 @@ Calls, with the MS-DOS 2.0 function each matches:
 | `bank_call` | none | calls a routine with a RAM bank selected (section 3) |
 | `xms_alloc`, `xms_free`, `xms_move` | none; XMS 09h, 0Ah, 0Bh | extended memory blocks (section 3) |
 | `str_alloc`, `str_free`, `str_gc`, `str_heap` | none | string heaps with garbage collection (section 3) |
-| `getvect`, `setvect` | 35h, 25h | the IRQ hook, the break handler, the disk error handler |
+| `getvect`, `setvect` | 35h, 25h | the IRQ hook (section 7) |
 | `getdate`, `setdate`, `gettime`, `settime` | 2Ah–2Dh | the RTC |
 | `version` | 30h | the system version |
 | `ticks` | none | the VSYNC counter |
@@ -551,6 +551,7 @@ Drivers follow MS-DOS 2.0's device drivers.
   | `$01` | 1 | `PSP_HEAP`: the RAM bank of the program's string heap (section 3) |
   | `$02` | 1 | `PSP_TOP`: the last page of the program's RAM that `exec` saves |
   | `$03` | 1 | `PSP_BREAK`: the mode of the STOP key |
+  | `$04` | 3 | `PSP_HOOK`: the address of the program's IRQ hook, 0 in the high byte for none, then its RAM bank |
   | `$18` | 20 | the handles: each a system file table entry number, or `$FF` when closed |
   | `$2C` | 84 | the program's path as `exec` got it: a length byte, then up to 83 characters |
   | `$80` | 128 | the command tail: a length byte, the text after the program's name, then CR |
@@ -585,7 +586,14 @@ Drivers follow MS-DOS 2.0's device drivers.
 - The ROM monitor is the top level: `RUN path [tail]` runs a program from it.
 - `keep`, call 28, ends a program as `exit` does, and `exitcode` then gives X = 3. Its banks
   go to `BANK_KEPT` (section 3) and stay allocated: a TSR. Its handles close and its VARBANK
-  strings drop. `keep` from the monitor gives error 1. The IRQ hook waits for `setvect`.
+  strings drop. `keep` from the monitor gives error 1.
+- `setvect` with vector 0 sets the program's IRQ hook, which the VSYNC interrupt calls after it
+  counts the tick, with interrupts masked and the RAM bank selected that was selected at `setvect`.
+  - The hook keeps `r0` to `r15` and VERA's registers, and calls no API but `ticks`.
+  - It stops while a program started with `exec` runs, and ends with its own program.
+  - After `keep`, a hook at `$A000` or above runs while the running program has none of its own. The
+    last program that ended with `keep` has the only such hook.
+  - A BRK takes the program's hook away.
 - Every RAM bank records the exec depth of the program that owns it (section 3). `exit` frees
   the banks of the program that ends.
 - The environment is a bank of `NAME=value` strings. A child gets a copy of its parent's.
@@ -605,7 +613,8 @@ Drivers follow MS-DOS 2.0's device drivers.
     while a program asks for a key: `con_status`, `con_in`, `con_line`, UXCBASIC's `GETKEY`.
   - `BREAK_END` ends the program from inside any call: the stack goes back to the pointer at
     PSP offset `$00`.
-  - Vector 1 of `getvect` and `setvect`, the break handler, is not used.
+  - Vectors 1 and 2 of `getvect` and `setvect`, the break handler and the disk error handler, give
+    error 1.
 - A disk error calls the disk error handler. The default one asks "Abort, Retry, Ignore?".
 
 KERNAL entries:
@@ -1623,7 +1632,7 @@ change.
 - Which ROM bank holds which part past bank 4.
 - Whether `A:` and `B:` stay free, or go to IEC drives.
 - FAT12 and FAT16: the kernel reads FAT32 only.
-- The calls not written: `attrib`, `filetime`, `getvect` and `setvect` (`docs/API.md`). Their
+- The calls not written: `attrib` and `filetime` (`docs/API.md`). Their
   numbers hold. Their registers may change.
 - The shell (section 8):
   - Whether a child program sees `PATH$` and the other system variables, through the

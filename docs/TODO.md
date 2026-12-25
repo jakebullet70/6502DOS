@@ -261,8 +261,9 @@ Kernel.
   closes with date and time 0, though `clock.s` reads the RTC. About 40 bytes of bank 1.
 - F2. `attrib` (call 8) and `filetime` (call 9) are not written. `fat32_set_attribute` is in
   ROM, uncalled. An `ATTRIB` command, XCOPY's date keep and XT's dates wait on them.
-- F3. `getvect` and `setvect` (calls 31, 32): the IRQ hook, the break handler, the disk error
-  handler with "Abort, Retry, Ignore?". `keep` has no use without them.
+- F3. `getvect` and `setvect` (calls 31, 32). The IRQ hook, vector 0, is done, 169 bytes of bank 0
+  and 6 of KRAM. Open: vector 1, the break handler, and vector 2, the disk error handler with
+  "Abort, Retry, Ignore?", which give error 1.
 - F4. No truncate. A write of 0 bytes extends a file and never shortens it.
 - F5. No call reads or sets the volume label. Both library routines are in ROM, uncalled.
 - F6. A card changed after the mount is not seen. The retry and re-init path is not tested on

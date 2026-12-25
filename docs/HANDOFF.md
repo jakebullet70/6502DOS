@@ -19,7 +19,24 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-25), `docs/TODO.md` item B21, built, tested, committed. The B items are done but
+Resume here (2026-12-25), `docs/TODO.md` item F3, the IRQ hook, built, tested, committed. It is
+the first of the features that Veranda needs; the list is `docs/VERANDA.md` in the X16BareMetal repo:
+
+- `api_setvect` in `src/asm/exec.s` keeps the program's hook in `PSP_HOOK`, `$0704-$0706`, with the
+  RAM bank selected at the call. `hook_load` copies it to `hook`, which `irq` in `src/asm/boot.s`
+  calls after it counts the tick. `irq` saves Y, `RAM_BANK` and the 4 gate bytes around the call.
+- `exec` and `exec_quit` clear `hook+1` while the program's memory is copied. `keep` copies a hook at
+  `$A000` or above to `hook_kept`. `monitor_brk` takes the program's hook away.
+- Build 2.85 s. Free: bank 0 5597, KRAM 56.
+- Scratch tests, 3.4 to 6.2 s: 64 ticks give 64 calls while the program calls `version` and `ticks` in
+  a loop, with no register changed; the hook stops during `exec` and goes on after it, also after an
+  `exec` that fails; a child's hook ends with the child; a kept hook runs through COPY, XCOPY, REN
+  and DEL; a BRK in the hook comes once, and `Q` goes back to the shell.
+- 29 repo tests give the same output with the old and the new ROM, but BANKTRAP: its call 38 is
+  `getvect`, whose carry is now 0. Its golden has 1 at `$144B`. ENDCODE, CHKDSK, DISK, SHBOOT, HEAP,
+  ROM3, RGRUN and SHRUN fail against their goldens with the old ROM too.
+
+Before that (2026-12-25), `docs/TODO.md` item B21, built, tested, committed. The B items are done but
 B17, which is XBASE and comes last. The user approved all asm through 2026-12-28:
 
 - `FINDATA` in `MSBASIC/src/input.s` skips the spaces before a statement, 7 bytes. `LABEL_THEN` in

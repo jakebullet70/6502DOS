@@ -48,6 +48,8 @@ PSP_HEAP      = $0701           ; the RAM bank of the program's string heap
 PSP_TOP       = $0702           ; the program's last page, the last one exec saves; >PROGRAM_END
                                 ; until the program sets it
 PSP_BREAK     = $0703           ; what Ctrl+C does: a BREAK_ mode of api.inc
+PSP_HOOK      = $0704           ; the program's IRQ hook: its address, 0 in the high byte for none,
+                                ; then its RAM bank
 PSP_HANDLES   = $0718           ; 20 handles, each an SFT entry number, $FF when closed
 HANDLES       = 20
 PSP_PATH      = $072C           ; a length byte, then the path exec ran the program with

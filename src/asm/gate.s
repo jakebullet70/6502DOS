@@ -18,6 +18,7 @@
 
 .segment "KERNELZP" : zeropage
 
+; Trap: irq saves the 4 bytes from gate_a as one run.
 gate_a:       .res 1
 gate_x:       .res 1
 gate_vector:  .res 2

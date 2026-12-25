@@ -241,14 +241,22 @@ CALLS = [
          in_=[("A", "the first bank of the run")],
          errors=[9],
          written=True),
-    call(31, "getvect", 0x35, "Gives a handler address.",
-         in_=[("A", "vector: 0 the IRQ hook, 1 the break handler, 2 the disk error handler")],
-         out=[("r0", "address")],
-         errors=[1]),
-    call(32, "setvect", 0x25, "Sets a handler address.",
-         in_=[("A", "vector: 0 the IRQ hook, 1 the break handler, 2 the disk error handler"),
-              ("r0", "address")],
-         errors=[1]),
+    call(31, "getvect", 0x35, "Gives the program's IRQ hook. A high byte of 0 is no hook. "
+         "Vectors 1, the break handler, and 2, the disk error handler, give error 1.",
+         in_=[("A", "vector: 0 the IRQ hook")],
+         out=[("r0", "address"), ("X", "RAM bank")],
+         errors=[1],
+         written=True),
+    call(32, "setvect", 0x25, "Sets the program's IRQ hook, a routine the kernel calls once a "
+         "frame, after it counts the tick. A high byte of 0 takes the hook away. The hook runs "
+         "with interrupts masked and the RAM bank that was selected at `setvect`, and ends with "
+         "RTS. It may change A, X, Y and the flags. It keeps `r0` to `r15` and VERA's registers "
+         "as they were, and calls no API but `ticks`. It stops while a program started with "
+         "`exec` runs, and ends with its program. After `keep`, a hook in banked RAM runs while "
+         "the running program has none of its own. Vectors 1 and 2 give error 1.",
+         in_=[("A", "vector: 0 the IRQ hook"), ("r0", "address")],
+         errors=[1],
+         written=True),
     call(33, "getdate", 0x2A, "Gives the date from the RTC. The day of the week is worked out "
          "from the date. Error 21 when no RTC answers.",
          out=[("r0", "year, 2000 to 2099"), ("X", "month, 1 to 12"), ("Y", "day, 1 to 31"),
