@@ -19,7 +19,19 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-26), the gaps in the UXCBASIC manual, built, tested on the PC, committed:
+Resume here (2026-12-26), help topics `VOL`, `SHUTDOWN` and `RESTART`, built, tested on the PC, sent to
+the Pi 4, committed:
+
+- `src/dos/HELP.HLP` has the three topics, and `EDIT` tells that EDIT is in `C:\source\xcbasic\EDIT`, off
+  the path. HELP has 84 topics, 28,547 bytes.
+- Each of the 84 topics prints as it is in the file, in x16emu on a 64 MB card. `HELPSW` and `HELPSW3`
+  pass. `HELPSW2` fails: its `.OUT` is older than the change of the `TED` topic.
+- `SHUTDOWN -?` and `RESTART -?` print Invalid switch. The two programs do not call `ARGS.HELP_SWITCH`.
+- The Pi 4 has the card of `X16BareMetal/build/card-dos-2026-12-26d`, with this help and the new UXCBASIC
+  manual. `X16BareMetal/payload/6502DOS.IMG` has the help from before.
+- `build.py --only HELP` 0.54 s, outer 1.05 s. No program changed.
+
+Before that (2026-12-26), the gaps in the UXCBASIC manual, built, tested on the PC, committed:
 
 - `UXC-HELP.md` has new topics Operators and PRINT, and Options and Errors have their text. Options gives
   each # line of the source, with `#KEEP` and `#STRINGFILE`. Errors gives each message of pyuxc and of the
@@ -802,7 +814,7 @@ Earlier entries, `XBASE.COM`. Their space figures are out of date:
   - The user saw pauses of a second or two while holding an arrow key, in XT, TED and Notepad, so
     XT is not the cause. The cause is not known.
 
-Resume here (2026-10-30), the card and themes:
+Before that (2026-10-30), the card and themes:
 
 - `card/` is the whole card and the only copy of `C:`. Git tracks it, less its empty folders and
   `card/sys/temp`. `RUNHOST.BAT` runs on it with `-fsroot card`. `build.py --card` writes
@@ -821,7 +833,7 @@ Resume here (2026-10-30), the card and themes:
   - `card/Utils` still holds `CUSTOM-DARK.GTH`, `CUSTOM-GRAY.GTH` and `CUSTOM-LIGHT.GTH`.
   - `card/6502DOS.INI` still has `THEME=GRAY`.
 
-Resume here (2026-10-28): DB, item 11, A2c3 done: the compares, `$`, `.AND.`, `.OR.`,
+Before that (2026-10-28): DB, item 11, A2c3 done: the compares, `$`, `.AND.`, `.OR.`,
 `.NOT.` and the logical type in `DB.COM`, test `DBLOGIC` (item 11, A2c3, below). ENUM step done:
 `DB.FIELD_TYPE` returns `ENUM DB.FIELD_KIND`; `DB.COM`'s codes are ENUMs (below). A2c4a
 done: `RECNO()`, `EOF()`, `BOF()`, `DELETED()`, test `DBFUNC` (below). A2c4b done: calls
