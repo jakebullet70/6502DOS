@@ -490,5 +490,7 @@ path    #aby lda, S0
         #endtpl
         .endblock
 
+        .include "R-KEY.ASM"
+
 tpl_count = len(tpl_all)
 index   .word tpl_all

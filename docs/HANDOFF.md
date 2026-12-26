@@ -19,7 +19,29 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-26), the x16 target of pyuxc, step 1 of 6, built, tested on the PC, committed:
+Resume here (2026-12-26), the keys of the x16 target, part of step 3, built, tested on the PC,
+committed:
+
+- `WAITKEY`, `GETEXTKEY` and `KEYMODS` give on the stock ROM the codes they give on 6502DOS.
+  `UXCBASIC/tpl/R-KEY.ASM`, new, holds the key handler, and `R_KEY` in `T-ARRAY.ASM` takes the keys.
+- The KERNAL queues one byte a key, and Down and Ctrl+Q are both `$11`. So the handler, at the vector
+  `$032E`, takes the special keys and queues `$80` and a scan code. Letters go on to the KERNAL and its
+  keyboard layout. Ctrl+letter with Shift or Caps Lock is taken too, as the KERNAL drops it.
+- `lk_link` hooks the handler in at the startup of a program that uses `R_KEY`. The keys take about 500
+  bytes. `S_EXIT`'s last RTS unhooks the handler, also after a run-time error.
+- Not as on 6502DOS: the keypad gives its digits, Pause gives 3, and the right Alt types the layout's
+  characters. The KERNAL's joystick 0 does not see the keys the handler takes.
+- `GETKEY` is not changed: an extended key gives the KERNAL's code, or `$80` and then the scan code in a
+  program that also uses `WAITKEY` or `GETEXTKEY`. On 6502DOS it gives 0 and then the scan code.
+- The cursor of `WAITKEY` blinks from ROM R49 on. An older ROM waits with no cursor; not tested.
+- Tests on R49: each keycode with 11 sets of modifiers against the rules of `kbd_key`, keys from an IRQ,
+  the vector after END, END in a SUB and an error, and `KEYEXT1` and `KEYEXT2`. The user's keyboard
+  works.
+- The 240 program files and the ROM are the same. Build 56.31 s, outer 56.98 s, every program compiled,
+  with 18 emulators of another project running.
+- Next: `POS(2)`, `POS(3)`, `CURSOR ON` and `OFF`, and `GETKEY`.
+
+Before that (2026-12-26), the x16 target of pyuxc, step 1 of 6, built, tested on the PC, committed:
 
 - The user wants UXCBASIC programs for the stock X16 ROM. This reverses the decision of 2026-10-15 and
   answers `docs/TODO.md` Q5: the stock table stays, so P22 falls. TED is the program to bring over first.
@@ -36,8 +58,7 @@ Resume here (2026-12-26), the x16 target of pyuxc, step 1 of 6, built, tested on
   `.OUT`. `ARRAYW` and `FILEBERR` differ only in the code address of an error message.
 - The 240 program files compared and the ROM are the same as before, md5
   `b045febc01c3364a3d81100dded705f1`. Build 32.14 s with every program compiled, outer 32.55 s.
-- Wrong on x16 until step 3: `WAITKEY` does not wait, `GETEXTKEY` and `KEYMODS` give 0, `POS(2)` and
-  `POS(3)` read junk, and `CURSOR ON` and `OFF` move the cursor.
+- Wrong on x16 until step 3: `POS(2)` and `POS(3)` read junk, and `CURSOR ON` and `OFF` move the cursor.
 - The other steps: 2 a test runner on the stock ROM, 3 the runtime gaps (asm), 4 the libraries in
   `lib/x16/`, 5 regions, 6 the help and the docs. `UXC-HELP.md`, `pyuxc/README.md`, `UXCBASIC/CLAUDE.md`
   and `UXCBASIC/docs/` still say that the stock ROM is not supported.

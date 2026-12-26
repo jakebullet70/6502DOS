@@ -146,8 +146,9 @@ done    plx
 
 ; GETEXTKEY() and WAITKEY(): C clear waits for a key, the cursor blinking; C set returns at
 ; once. A/Y = the key: a plain key its character, an extended key its scan code * 256, no key
-; 0. R_KEYMODS = the modifiers, for KEYMODS(). Keeps X. The stock table has no con_getkey; its
-; record returns no key.
+; 0. R_KEYMODS = the modifiers, for KEYMODS(). Keeps X.
+; On the stock ROM R_KEYHOOK (R-KEY.ASM) queues KEY_EXT and then the scan code for an extended
+; key, and the modifiers are those held when the program takes the key.
 R_KEY   .block
         #tpl
         .if UXDOS != 0
@@ -160,8 +161,49 @@ R_KEY   .block
         pla
         plx
         .else
-        lda #0
+        phx
+        php
+        #rec jsr, S_GETIN
+        plp
+        bcs take
+        cmp #0
+        bne take
+        ldx #0                  ; no key yet: the cursor blinks until one comes
+        #rec jsr, S_BLINK
+wait    #rec jsr, S_GETIN
+        cmp #0
+        beq wait
+        pha
+        ldx #1
+        #rec jsr, S_BLINK
+        pla
+take    ldy #0
+        cmp #KEY_EXT
+        bne plain
+        #rec jsr, S_GETIN
         tay
+        lda #0
+plain   pha
+        phy
+        jsr KBD_MODS
+        pha
+        and #6                  ; Alt to $40, Ctrl to $80
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        #rec sta, R_KEYMODS
+        pla
+        and #$11                ; Shift stays $01
+        cmp #$10
+        bcc +
+        sbc #$10 - $04          ; Caps Lock to $04
++       #rec ora, R_KEYMODS
+        #rec sta, R_KEYMODS
+        ply
+        pla
+        plx
         .endif
         rts
         #endtpl

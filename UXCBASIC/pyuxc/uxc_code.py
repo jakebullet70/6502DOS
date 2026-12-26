@@ -259,6 +259,12 @@ def rt_use():
     g.rt_n = g.rt_n + 1
 
 
+def rt_used():
+    """RT.USED. In g.rt_id, out g.rt_got: 1 when record g.rt_id is needed, else 0."""
+    g.ram = g.rt_bank
+    g.rt_got = g.ram[K_RT_USED - 0xA000 + g.rt_id]
+
+
 def rt_clear():
     g.ram = g.rt_bank
     for g.cb_i in range(T.TPL_COUNT + 1):

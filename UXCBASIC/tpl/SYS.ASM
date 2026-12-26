@@ -93,7 +93,8 @@ S_INIT  .block
         .endblock
 
 ; The exit, CBM only: put back the kept charset and return to BASIC. T_END and R_ERROR jump
-; here. When the kept mode is PETSCII, every screen code is first converted to the PETSCII
+; here. R_KEYINIT (R-KEY.ASM) needs its last RTS, with the stack at ZP_SP, to unhook the key
+; handler. When the kept mode is PETSCII, every screen code is first converted to the PETSCII
 ; screen code of the same character.
 ; WARNING: assumes the KERNAL text screen, VRAM $1B000 with 256 bytes a row.
 S_EXIT  .block
