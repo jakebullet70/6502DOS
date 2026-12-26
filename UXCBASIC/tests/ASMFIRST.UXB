@@ -1,0 +1,11 @@
+' ASMFIRST -- an ASM label before the first name of the program
+ASM
+    lda #3
+    jmp down
+    lda #9
+down: dec a
+    bne down
+    beq done
+done:
+END ASM
+PRINT "OK"
