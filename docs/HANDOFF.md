@@ -19,7 +19,27 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-26), the tags in strings on the x16 target, the last part of step 3, built, tested on
+Resume here (2026-12-26), `BANK` for the x16 target, part of step 4, built, tested on the PC,
+committed:
+
+- `lib/x16/BANK.UXI`, new, has every name of `lib/BANK.UXI`, and `LAST_BANK`. The stock ROM has no bank
+  manager, so the array `TAKEN`, 256 bytes of low RAM, keeps the banks that are taken. `ALLOC` hands out the
+  banks from 1 to the last that MEMTOP gives. Every bank is free again at the next RUN.
+- `lib/x16/DOS.UXI`, new, has only what `BANK` needs: `REG_A`, `REG_X`, `REG_Y`, `REG_P`, `ERROR`,
+  `ERR_NO_MEMORY` and `ERR_BAD_BLOCK`. The names of `DOS` for TED go into this file.
+- The includes add no bytes. `ALLOC` adds 176 bytes, with `FREE` 228. The compiler did not change.
+- `lib/BANK.UXI` has a checklist line more.
+- Tests on R48 and R49: runs taken, freed and taken again, with 8, 16, 128, 512, 1024 and 2048 KB; both
+  ends of every bank; `FAR_CALL`; the program's end and a runtime error with bank 7 selected; a second RUN.
+  With a bank selected, `PRINT`, the calls of `CONS`, `HELD_KEYS`, `GETEXTKEY`, `WAITKEY`, `INPUT`, and `READ`
+  and `WRITE` of 8192 bytes at `$A000` keep the bank and its bytes. The file test ran on the host folder and on
+  an SD card image.
+- For step 5: the loader of the regions has to mark its banks in `TAKEN`, or `ALLOC` hands them out again.
+- The 241 program files and the ROM are the same. Build 19.04 s, outer 19.37 s, with the 10 programs that use
+  `BANK.UXI` compiled. The baseline of a full compile stays 28.72 s.
+- Next: the names of `DOS` that TED uses, in `lib/x16/DOS.UXI`. TED also includes `HEAP` and `ARGS`.
+
+Before that (2026-12-26), the tags in strings on the x16 target, the last part of step 3, built, tested on
 the PC, committed:
 
 - `"{RED}Error{NORMAL}{CLEAR EOL}"` works on x16. `LX_TAGS` in `UXCBASIC/pyuxc/uxc_lex.py` has the bytes of
@@ -35,7 +55,6 @@ the PC, committed:
 - For 6502DOS the 108 tests and samples that compile, the program files the build writes and the ROM are the
   same. Build of all programs, with nothing beside it, 28.60 s, outer 28.83 s.
 - UXC-HELP.md, section Tags, has the sequences of 6502DOS only. The x16 bytes belong to step 6.
-- Next: `BANK` in `lib/x16/`.
 
 Before that (2026-12-26), the KERNAL's cursor on the x16 target, built, tested on the PC, committed:
 

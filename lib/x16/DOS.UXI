@@ -1,0 +1,19 @@
+' DOS.UXI: names of lib/DOS.UXI, the 6502DOS library, for the stock X16 ROM. It has the names that
+' BANK.UXI needs: the registers of SYS and the error number.
+'
+' ERROR is 0 when a call succeeds, else a DOS 2.0 error number.
+'
+' Its constants and variables add no bytes to a program.
+'
+' Checklist: a name and its value here are those of lib/DOS.UXI.
+
+#TARGET X16
+NAMESPACE DOS
+  ' SYS loads the registers from these bytes before the call and stores them back after it.
+  DIM REG_A AS UBYTE AT $030C, REG_X AS UBYTE AT $030D, _
+      REG_Y AS UBYTE AT $030E, REG_P AS UBYTE AT $030F
+
+  CONST ERR_NO_MEMORY AS UBYTE = 8, ERR_BAD_BLOCK AS UBYTE = 9
+
+  DIM ERROR AS UBYTE
+END NAMESPACE
