@@ -19,7 +19,22 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-26), EDIT and FONTEDIT off the path, and the card's new name, built, tested on the
+Resume here (2026-12-26), TED in place of EDIT, built, tested on the PC, committed:
+
+- The key E of `XT` and `MODIFY COMMAND` of XBASE run `C:\sys\TED.COM`. To go back to `EDIT`, change
+  `XT.UXB`, `DO_MODIFY` in `src/bank6/DB_DO.UXI`, and the texts in `XT.HLP`, `HELP.HLP` and `HELPXBASE.HLP`.
+- `TED` with no file name asks `File name: `. `ASK_NAME` in `src/dos/TED.UXB` reads the line; spaces need no
+  quotes. An empty line ends it with exit code 2. It gave `Required parameter missing` before. `TED.COM`
+  12179 to 12637 bytes.
+- The ROM and `card/sys/xbase/XBASE.STR` go together. The ROM's md5 is `b045febc01c3364a3d81100dded705f1`,
+  only banks 6 to 8 differ from Beta 4.
+- Build 7.34 s with XBASE and XT compiled; `--only TED HELP` 0.71 s.
+- The 49 tests of XBASE, the help and TED, on the committed system and on this one: the same but for TED's
+  prompt, `DBMOD`, and the lists of the card's files in `DBIXEDIT` and `DBIXMAKE`.
+- `tests/DBMOD.PY` puts `TED.COM` and `XBASE.STR` on its card. `DBMOD` still fails: XBASE runs from the root
+  there, so its `HELP` finds no `HELPXBASE.COM`. On the real card it does.
+
+Before that (2026-12-26), EDIT and FONTEDIT off the path, and the card's new name, built, tested on the
 PC, committed:
 
 - `TRIAL_PROGRAMS` in `tools/build.py` names the programs still in test, `EDIT` and `FONTEDIT`. The build
@@ -28,8 +43,7 @@ PC, committed:
   `b8f0502` has it.
 - `tools/tests.py` puts both in the test card's `sys`, at `TRIAL_PLACES`, so the tests find them. `EDIT`
   and `FONTED` pass, 4.1 s and 1.2 s. No other test is run.
-- Without `C:\sys\EDIT.COM`, the key E of `XT` and `MODIFY COMMAND` of XBASE do not work: XBASE says
-  `File not found`. `HELP EDIT` is still there.
+- `HELP EDIT` is still there.
 - The card image is `6502DOS.IMG`, not `SD.IMG`: `build/6502DOS.IMG`, the release's, `RUN.BAT` and
   `RUNCARD.BAT`. An old `build/SD.IMG` stays as it is. The release zip is not made again and has the old
   name and places.

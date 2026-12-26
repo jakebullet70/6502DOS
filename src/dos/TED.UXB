@@ -1,5 +1,5 @@
 '=============================================================================================
-' -- TED file, the Tiny Editor
+' -- TED [file], the Tiny Editor
 ' -- edits a text file on the full screen: 29 rows of text and a status row with the file name,
 ' -- the line and the column of the cursor, and F1 Help. For the command line, not for scripts.
 ' -- The registry key THEME names the theme: THEME = DARK reads C:\sys\themes\DARK.GTH. A missing
@@ -40,11 +40,14 @@
 ' -- -H or -? as the first parameter runs HELP TED.
 ' -- A larger file prints File too large, and one with no RAM bank left Insufficient memory;
 ' -- both give exit code 2. A file that does not exist gives an empty text, and the
-' -- status row says New file. No file name prints Required parameter missing, and a second
-' -- name prints Too many parameters; each gives exit code 4. A file that does not open for
-' -- another reason prints its error message and gives exit code 2. Exit code 0 otherwise.
+' -- status row says New file. A second name prints Too many parameters and gives exit code 4.
+' -- A file that does not open for another reason prints its error message and gives exit code 2.
+' -- Exit code 0 otherwise.
+' -- With no file name, TED asks File name: and reads a line. The name takes no quotes for a space, and
+' -- quotes around it are left out. An empty line ends TED with exit code 2.
 ' --
 ' -- From a prompt:
+' --     TED
 ' --     TED DOCS\README.TXT
 ' --     TED "MY NOTES.TXT"
 '=============================================================================================
@@ -63,6 +66,7 @@ CONST COLUMNS AS UBYTE = 80
 CONST TEXT_TOP AS UBYTE = 0, LEFT_EDGE AS UBYTE = 0, BOXED AS UBYTE = 0, TAB_SIZE AS UBYTE = 8
 CONST SHIFT_STEP AS UBYTE = 8, NO_MARK AS UBYTE = 255
 CONST CTRL_C AS UBYTE = 3, LF AS UBYTE = 10, CTRL_Q AS UBYTE = 17, CTRL_S AS UBYTE = 19
+CONST QUOTE_CODE AS UBYTE = 34
 CONST CTRL_G AS UBYTE = 7, CTRL_V AS UBYTE = 22, CTRL_X AS UBYTE = 24
 ' LOAD's code for a file larger than MAX_ROOM.
 CONST TOO_LARGE AS UBYTE = 254
@@ -597,11 +601,23 @@ END FUNCT
 
 
 
+' Asks for the file and puts it in FILE_NAME, without the quotes around it. An empty name ends TED.
+SUB ASK_NAME()
+  PRINT "File name: ";
+  LINPUT FILE_NAME
+  FILE_NAME = TRIM$(FILE_NAME)
+  IF ASC(FILE_NAME) = QUOTE_CODE THEN
+    FILE_NAME = MID$(FILE_NAME, 2)
+    IF RIGHT$(FILE_NAME, 1) = CHR$(QUOTE_CODE) THEN FILE_NAME = LEFT$(FILE_NAME, LEN(FILE_NAME) - 1)
+  END IF
+  IF FILE_NAME = "" THEN END ARGS.EXIT_CODE.CANCELLED
+END SUB
+
 '--- program starts here -------------------------------------------
 ARGS.HELP_SWITCH("TED")
 FILE_NAME = HEAP.SYS_STRINGS_GET(ARGS.SLOT_P1)
-IF FILE_NAME = "" THEN ARGS.FAIL(BAD_PARAMETER, ARGS.MISSING$)
 IF HEAP.SYS_STRINGS_GET(SLOT_P2) <> "" THEN ARGS.FAIL(BAD_PARAMETER, ARGS.TOO_MANY$)
+IF FILE_NAME = "" THEN ASK_NAME()
 QUIT = LOAD()
 IF QUIT <> 0 THEN END QUIT
 READ_THEME()

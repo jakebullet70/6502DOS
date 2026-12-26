@@ -475,7 +475,7 @@ SUB DO_WAIT()
   ENDIF
 END SUB
 
-' MODIFY COMMAND name: runs C:\sys\EDIT.COM on name, with .PRG added when it has no extension.
+' MODIFY COMMAND name: runs C:\sys\TED.COM on name, with .PRG added when it has no extension.
 ' The tables, indexes and command files stay open, and each takes one of the files the
 ' editor could open.
 SUB DO_MODIFY()
@@ -490,6 +490,6 @@ SUB DO_MODIFY()
     RETURN
   ENDIF
   TOKEN = WITH_EXTENSION(TOKEN, ".PRG")
-  DOS.EXEC("C:\sys\EDIT.COM", " " + TOKEN)
+  DOS.EXEC("C:\sys\TED.COM", " " + TOKEN)
   IF DOS.ERROR THEN FILE_ERROR()
 END SUB

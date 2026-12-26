@@ -454,8 +454,9 @@ EDIT [name]                     (Command line only)
   Example:
     EDIT DOCS\README.TXT
 :TED
-TED name                        (Command line only)
+TED [name]                      (Command line only)
   Edits the text file name on the full screen, a smaller editor than EDIT.
+  Without a name it asks for one. An empty answer ends it.
   F1 shows the keys. Shift and a cursor key select. Ctrl+X cuts,
   Ctrl+C copies, Ctrl+V pastes. Ctrl+S saves. Ctrl+Q ends it.
   Shift+F1 shows a topic of this help.
@@ -470,7 +471,7 @@ XT                              (Command line only)
   Folders: Enter logs and expands, - collapses. M makes a folder. R renames
     and D deletes the folder. S or G shows the files of every logged folder,
     and B those of the branch.
-  Files: T tags and U untags. V runs VIEW and E runs EDIT. C copies, M moves,
+  Files: T tags and U untags. V runs VIEW and E runs TED. C copies, M moves,
     R renames and D deletes the file. Alt-X runs a .COM file.
   Ctrl: T tags, U untags and N flips the files that match the filespec. W tags
     by a wildcard. C copies, O moves and D deletes the tagged files. V views

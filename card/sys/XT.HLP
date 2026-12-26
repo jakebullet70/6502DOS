@@ -39,7 +39,7 @@
    T           Flip the file's tag, and move down
    U           Clear the file's tag, and move down
    V           Run VIEW on the file
-   E           Run EDIT on the file
+   E           Run TED on the file
    C           Copy the file to a folder
    M           Move the file to a folder
    R           Rename the file. * and ? in the new name take from the old one.

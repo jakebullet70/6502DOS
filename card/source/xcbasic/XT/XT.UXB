@@ -27,7 +27,7 @@
 ' --     C                     copies the file to a folder
 ' --     M                     moves the file to a folder
 ' --     V                     runs VIEW on the file
-' --     E                     runs EDIT on the file
+' --     E                     runs TED on the file
 ' --     Alt-X                 asks for parameters and runs the .COM file from its folder
 ' --   Anywhere:
 ' --     F1      runs VIEW on XT.HLP, beside XT.COM
@@ -453,7 +453,7 @@ DO
     CASE ASC("V"), ASC("v")
       IF FOCUS = PANE.FILES THEN RUN_ON_FILE("VIEW.COM", "VIEW:")
     CASE ASC("E"), ASC("e")
-      IF FOCUS = PANE.FILES THEN RUN_ON_FILE("EDIT.COM", "EDIT:")
+      IF FOCUS = PANE.FILES THEN RUN_ON_FILE("TED.COM", "TED:")
     CASE KEYS.KEY_ALT_X
       IF FOCUS = PANE.FILES THEN RUN_PROGRAM_KEY()
     CASE ASC("Q"), ASC("q")

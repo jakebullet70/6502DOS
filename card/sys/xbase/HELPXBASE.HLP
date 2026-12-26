@@ -465,7 +465,7 @@ MENU TO name | MENU(row, column, items)
   ? MENU(2, 30, "Red;Green;Blue")
 :MODIFY
 MODIFY COMMAND file
-  Runs C:\sys\EDIT.COM on file, with .PRG added when it has no extension.
+  Runs C:\sys\TED.COM on file, with .PRG added when it has no extension.
   The tables, indexes and command files stay open. Each takes one of the
   files the editor can open.
   MODIFY COMMAND REPORT
