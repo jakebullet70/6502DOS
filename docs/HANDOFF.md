@@ -19,7 +19,25 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-26), `KEYS` for the x16 target, part of step 4, built, tested on the PC,
+Resume here (2026-12-26), the variables at a second RUN on the x16 target, built, tested on the PC,
+committed:
+
+- On x16 the variables start at 0 at each RUN. Before, a second RUN without a LOAD started with the values
+  of the run before, as the variables are in the file. In `lk_link` the clear at startup now covers the
+  variables and the array space for x16, as it does with `#DATA`.
+- Of the 107 tests and samples that compile for x16, 51 grow by 50 or 51 bytes: those with variables and
+  no array space. The others keep their size.
+- Tests on R49: 84 tests of the suite, each RUN twice after one LOAD, print the same both times. With the
+  compiler from before, `DEADSUB`, `NS1` and `NS2` did not. The first RUN gives the `.OUT` in all but
+  `ARRAYW` and `FILEBERR`, as before. The 20 tests with keys, files or typed input print the same as with
+  the compiler from before.
+- For 6502DOS the 108 tests and samples that compile are byte-identical, and so are the 99 program files
+  the build writes and the ROM. The target `stock` is not changed.
+- Build 43.83 s, outer 44.28 s, every program compiled, while another session worked in this repo. The
+  baseline stays 28.72 s.
+- Next: `CONS`, then `BANK`, in `lib/x16/`. Left of step 3: the color tags in strings.
+
+Before that (2026-12-26), `KEYS` for the x16 target, part of step 4, built, tested on the PC,
 committed:
 
 - `lib/x16/KEYS.UXI`, new, has every name and value of `lib/KEYS.UXI`. A compile for x16 takes
@@ -31,15 +49,11 @@ committed:
   before the first call shows when it repeats.
 - `lib/KEYS.UXI` and `R-KEY.ASM` have a line more in their checklists.
 - `HELD_KEYS` adds 218 bytes to a program that has `GETKEY`.
-- Found, not fixed: on x16 a second RUN without a LOAD starts with the values the number variables had at
-  the end of the last run, as they are in the file. The arrays and the strings are cleared. So the state
-  of `HELD_KEYS` is an array.
 - Tests on R49: each keycode alone and with Shift, Ctrl, Alt and the right Alt, two and three keys held,
   a full queue, `LINPUT` and `WAITKEY` next to `HELD_KEYS`, and the vector after END, an error and a second
   RUN. No real keyboard for this part.
 - The 99 program files the build writes and the ROM are the same. Build 28.72 s, outer 28.97 s, every
   program compiled.
-- Next: `CONS`, then `BANK`, in `lib/x16/`. Left of step 3: the color tags in strings.
 
 Before that (2026-12-26), `POS`, `CURSOR` and `GETKEY` of the x16 target, part of step 3, built, tested
 on the PC, committed:

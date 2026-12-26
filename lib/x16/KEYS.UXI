@@ -51,8 +51,6 @@ NAMESPACE KEYS
 
   ' What WATCH_KEY keeps: the HELD_KEY bits, then the key handler it passes each keycode to. The
   ' second byte of that address is not 0 once WATCH_KEY is hooked in.
-  ' Trap: it is an array because RUN clears the arrays, and a number variable keeps its value
-  ' from the last RUN.
   DIM WATCH(3) AS UBYTE
 
   ' What the runtime's key handler queues before a scan code: KEY_EXT in UXCBASIC/tpl/R-KEY.ASM.

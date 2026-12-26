@@ -51,7 +51,8 @@ def lk_link():
     cleared. With #DATA the strings, the variables and the array space lie outside the file in
     that order: the startup copies the strings there and one clear covers the rest. The data records follow the pools; the startup sets the first byte
     of those that ask for it to 0. For 6502DOS it also stores the page of the program's end in
-    PSP_TOP. For x16 it starts with the key handler of a program that uses R_KEY or R_GETKEY.
+    PSP_TOP. For x16 it starts with the key handler of a program that uses R_KEY or R_GETKEY, and
+    the clear covers the variables too: a second RUN from BASIC does not load the file again.
     The SUBs nothing calls are left out first, then the global variables nothing names, then
     the string literals nothing names. Then the long jumps in reach go short, and the JMP
     around each SUB straight after a SUB goes."""
@@ -85,7 +86,7 @@ def lk_link():
         uxc_rombank.rb_copy()
     if g.rg_on != 0:
         uxc_ramreg.rg_load()
-    if g.lk_apart != 0 and g.vr_n + g.bs_n > 0:
+    if (g.lk_apart != 0 or g.target == "x16") and g.vr_n + g.bs_n > 0:
         g.sl_s[0] = K_SEC_VAR
         g.sl_v[0] = 0
         g.sl_s[1] = K_SEC_CONST
