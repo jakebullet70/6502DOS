@@ -1,2 +1,10 @@
-This is the 6502DOS SD card image, made by tools/mksd.py from the sd folder.
-WIDE.TXT is 300 lines of 0 to 300 characters, with a column ruler, to try VIEW on.
+This is the SD card of 6502DOS, a DOS for the Commander X16.
+
+HELP lists the help topics. HELP SHELL tells about the shell, and HELP TED
+about the text editor. HELPBAS is the help of BASIC, HELPXBASE of XBASE and
+HELPUXC of UXCBASIC.
+
+C:\startup.cmd   runs at each start
+C:\sys           the programs and their help
+C:\source        samples, and the sources of the programs
+C:\Utils         color themes and a font

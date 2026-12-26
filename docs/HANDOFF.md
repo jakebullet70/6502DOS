@@ -19,7 +19,17 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-26), help topics `VOL`, `SHUTDOWN` and `RESTART`, built, tested on the PC, sent to
+Resume here (2026-12-26), the leftovers of the release card, tested on the PC, committed:
+
+- Deleted from `card`: the 6 files of `help`, `sys/h3.cmd`, `sys/xbase/h.cmd`, `t2.prg` and `cmds.bin`,
+  `source/xBASE/bugs/BUGS.BAK`, `source/basic/temp.bas`, `Utils/test_zip.ZIP` and `themes.ZIP`.
+- `RELEASE_SKIP` leaves `BIG.TXT`, `test.PAL`, `test.SPR`, `gobugs.cmd` and `cmds.bin` out too. They stay
+  in `card`.
+- `card/README.TXT` is new text for the user of the card. `card/6502DOS.INI` has no recent files.
+- A trial release card has 140 entries, 18 fewer than before, and no faults. It starts in x16emu. XBASE
+  makes `cmds.bin` again at `QUIT`, and EDIT opens a file. No release is made. The Pi 4 has the card from before.
+
+Before that (2026-12-26), help topics `VOL`, `SHUTDOWN` and `RESTART`, built, tested on the PC, sent to
 the Pi 4, committed:
 
 - `src/dos/HELP.HLP` has the three topics, and `EDIT` tells that EDIT is in `C:\source\xcbasic\EDIT`, off

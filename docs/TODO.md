@@ -103,12 +103,10 @@ The first 10 were read again in the source after the review found them.
 
 ## R: the release and the card
 
-- R1. `tools/build.py:401` copies all of `card` into the release, less `WIDE.TXT` and `TEST`.
+- R1. `tools/build.py` copies all of `card` into the release, less the names in `RELEASE_SKIP`.
   `RUNHOST.BAT:6` runs the emulator with `-fsroot card`, so a session writes into that folder.
-  The beta 3 image holds `ss111/`, `help/` with 6 stray copies, the XT history files, `h3.cmd`,
-  `t2.prg`, `BUGS.BAK`, `temp.bas`, `test.PAL`, `test.SPR` and `test_zip.ZIP`. `RELEASE_SKIP` leaves
-  `ss111/` and the history files out since beta 4. Build the stage from a manifest, or from
-  `git ls-files card` plus the build's outputs.
+  The strays of the beta 4 image are deleted or in `RELEASE_SKIP`. A new stray still goes into the
+  release. Build the stage from a manifest, or from `git ls-files card` plus the build's outputs.
 - R2. `RUNHOST.BAT` runs on the working card. A scratch copy keeps sessions out of `card`.
 - R3. `tools/tests.py:299-300` copies all of `card/sys` to the test card, with the INI and the
   history files. A golden then depends on the last session.
@@ -127,16 +125,13 @@ The first 10 were read again in the source after the review found them.
 Card and repository. Sizes are bytes on disk.
 
 - P1. `release/*.zip`: 3 tracked files, 6,766,762 bytes. `build.py` rewrites them.
-- P2. `card/help/*`: 6 tracked copies of root files, 42,303 bytes. `CARD_FOLDERS` says the
-  folder starts empty.
+- P2. Done. `card/help` is empty, as `CARD_FOLDERS` says. It held 6 copies of root files.
 - P3. Card root: `BIG.TXT` 40,800, `WIDE.TXT` 41,039, `test.PAL`, `test.SPR`, `gobugs.cmd`. No
   test or tool reads them.
-- P4. `card/sys`: `h3.cmd`, `TDCODEMO.TXT`, `xbase/h.cmd`, `xbase/t2.prg`, `xbase/cmds.bin`,
-  `xt/*.HIS`. `cmds.bin` and `COPYMOVE.HIS` are tracked and ignored at once.
+- P4. `card/sys`: `TDCODEMO.TXT` and `xt/*.HIS`. `COPYMOVE.HIS` is tracked and ignored at once.
 - P5. `card/TEST`: 70 tracked files the build rewrites; `CLUB.DB`, `EMPTY.DB` and `hellO.PRG`
   are orphans. `card/source/xcbasic`: 24 files, a copy of `src/utils` the build rewrites.
-  `card/source` strays: `basic/temp.bas`, `xBASE/bugs/BUGS.BAK`, `T.PRG`, `T2.PRG`.
-  `card/Utils/test_zip.ZIP`.
+  `card/source` strays: `xBASE/bugs/T.PRG`, `T2.PRG`.
 - P6. Tracked build outputs: 51 files under `card/sys`, `UXCBASIC/tpl/*.BIN`.
 - P7. `attic/`: 1356 tracked files, 2,668,655 bytes. No tool reads it.
 - P8. `docs/HANDOFF.md`: 815,878 bytes, 8288 lines. About 34 lines are current state. Lines 35
