@@ -1,18 +1,21 @@
-"""DBMOD's card: DBDOT's, with sys/TED.COM from the card for MODIFY COMMAND, and
-sys/HELPXBASE.COM, sys/HELP.COM and sys/xbase/HELPXBASE.HLP for HELP. The card has no HELPXBASE.IDX."""
+"""DBMOD's card: DBDOT's, with sys/TED.COM from the card for MODIFY COMMAND, and HELPXBASE.COM,
+HELP.COM and xbase/HELPXBASE.HLP with its index for HELP. XBASE looks for these in its own folder,
+here the root."""
 import os
 import runpy
 
 TESTS = os.path.dirname(os.path.abspath(__file__))
 DOS = os.path.join(os.path.dirname(TESTS), "card", "sys")
-FILES = ("TED.COM", "xbase/XBASE.STR", "HELPXBASE.COM", "HELP.COM", "xbase/HELPXBASE.HLP")
+# The place on the test card, and the file in card/sys.
+FILES = {"sys/TED.COM": "TED.COM", "HELPXBASE.COM": "HELPXBASE.COM", "HELP.COM": "HELP.COM",
+         "xbase/HELPXBASE.HLP": "xbase/HELPXBASE.HLP", "xbase/HELPXBASE.IDX": "xbase/HELPXBASE.IDX"}
 
 _dbdot = runpy.run_path(os.path.join(TESTS, "DBDOT.PY"))["card"]
 
 
 def card(image):
     files = {}
-    for name in FILES:
+    for place, name in FILES.items():
         with open(os.path.join(DOS, name), "rb") as source:
-            files["sys/" + name] = source.read()
+            files[place] = source.read()
     _dbdot(image, files)

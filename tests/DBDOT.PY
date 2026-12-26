@@ -1,4 +1,5 @@
-"""DBDOT's card: CLUB.DB, 4 records with record 3 deleted, EMPTY.DB, no records, and XBASE.COM."""
+"""DBDOT's card: CLUB.DB, 4 records with record 3 deleted, EMPTY.DB, no records, XBASE.COM, and
+sys/xbase/XBASE.STR, the texts of XBASE, without which it prints nothing."""
 
 import datetime
 import os
@@ -12,6 +13,7 @@ import mksd  # noqa: E402
 
 FOLDER = os.path.join(ROOT, "build", "tests", "DBDOT")
 PROGRAM = os.path.join(ROOT, "build", "bas", "XBASE.COM")
+TEXTS = os.path.join(ROOT, "card", "sys", "xbase", "XBASE.STR")
 
 
 def card(image, files=None):
@@ -26,7 +28,9 @@ def card(image, files=None):
     club.append(["KAI", 19, 1000, True, datetime.date(2026, 1, 15)])
     club.write(os.path.join(FOLDER, "CLUB.DB"))
     db.Table([("NAME", "C", 10)]).write(os.path.join(FOLDER, "EMPTY.DB"))
-    for name, data in (files or {}).items():
+    with open(TEXTS, "rb") as source:
+        texts = {"sys/xbase/XBASE.STR": source.read()}
+    for name, data in {**texts, **(files or {})}.items():
         path = os.path.join(FOLDER, name)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "wb") as out:

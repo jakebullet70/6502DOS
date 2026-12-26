@@ -173,8 +173,6 @@ cost no bytes.
 - P19. `XTFILE.UXI:26,121`: `RECORD_ATTR` is written per file and never read.
 - P20. Wrong comments: `DB_FUNC.UXI:209` ("EXISTS gives 255"; it gives 1, and the `AND 1` goes
   with it), `XBASE.UXB:762`, `EXIST.UXB:12`, `src/bank3/stub.s:2` (`DB.COM`).
-  `HELPXBASE.HLP:756` and `DB.PLAN.md:876` give the variable pool as 7168 bytes; `DB_MEM.UXI`
-  gives 5888.
 
 Compiler and MSBASIC. None of these changes a compiled program's bytes but P21.
 
@@ -385,11 +383,8 @@ MSBASIC, from `MSBASIC/TODO.md`.
 - T2. `tests.py` prints "0 tests, 0 failed" and exits 0 when it finds no golden. The goldens
   and the 132 `.IN` files are on one disk and in no archive.
 - T3. `STOPPED_TESTS` holds 52 names. None has run in a full suite since 2026-10-27.
-- T4. `tests/DBMOD.PY` names `build/sys`, which does not exist. `ZIPS.PY`, `ZIPDEF.PY`,
-  `UNZIPX.PY`, `UNZIPL.PY` and `UNZIPD.PY` are done: they name `card/sys`, and their tests pass.
-- T4a. The cards of the tests that use `tests/DBDOT.PY` have no `C:\sys\xbase\XBASE.STR`.
-  `RUN XBASE.COM` prints nothing on them. DBEDIT and DBAPPEND fail this way; the rest were not
-  run. Their goldens carry the Beta 2 banner.
+- T4. Done. The card files of the tests name `card/sys`, not `build/sys`, which does not exist.
+- T4a. Done. `tests/DBDOT.PY` puts `C:\sys\xbase\XBASE.STR` on the card of the XBASE tests.
 - T5. No test names DELTREE, VOL, SPRITEEDIT, SPRDEMO, GUIDEMO, CONCOLOR, MODSTRU or APPFROM.
 - T6. `tests.py:181` kills the emulator once the output is as long as the golden. Output past
   that length is never seen. An unknown `--flag` is ignored, so a typo runs the full suite.

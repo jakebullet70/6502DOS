@@ -34,7 +34,7 @@ SYSTEM  = $A00C                 ; the first system descriptor of VARBANK
 .endmacro
 
         stz index
-        point r0, first         ; 1: 5 bytes: A = 11, r1 = $A04E
+        point r0, first         ; 1: 5 bytes: A = VARBANK, r1 = $A04E
         lda #5
         jsr API_STR_ALLOC
         jsr save
@@ -79,7 +79,7 @@ SYSTEM  = $A00C                 ; the first system descriptor of VARBANK
         point r0, stale
         jsr API_STR_FREE
         jsr save
-        point r0, SYSTEM        ; 7: a system string, SYS1: r1 = $A059
+        point r0, SYSTEM        ; 7: a system string, SYS1, in P1$: r1 = $A059
         lda #4
         jsr API_STR_ALLOC
         jsr save_r1
@@ -97,7 +97,7 @@ SYSTEM  = $A00C                 ; the first system descriptor of VARBANK
         point r3, SNAP1         ; VARBANK: SYS2 at $A05E, the bump pointer $A065
         lda SHARED_HEAP
         jsr snap
-        jsr API_STR_GC          ; 9: XY, SYS1, SYS2 move down: r0 = $1FA1
+        jsr API_STR_GC          ; 9: exec emptied P1$; XY, SYS2 move down: r0 = $1FA8
         jsr save_r0
         lda first               ; $A04E
         ldx first+1
