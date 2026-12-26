@@ -19,7 +19,28 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-26), the variables at a second RUN on the x16 target, built, tested on the PC,
+Resume here (2026-12-26), `CONS` for the x16 target, part of step 4, built, tested on the PC,
+committed:
+
+- `lib/x16/CONS.UXI`, new, has the names of `lib/CONS.UXI` but for `CSI$`, `CLEAR_EOL$` and `NORMAL$`. A
+  program that uses one of those stops with `UNDECLARED NAME`. The include alone adds no bytes.
+- The strings hold KERNAL codes. The colors are the palette entries of 6502DOS. `REVERSE$` is code 1, swap
+  colors, as code 18 does nothing in ISO mode. `PRINTAT` sets the KERNAL's color byte at `$0376`.
+- Open, for the user: the KERNAL has no code for `CLEAR_EOL$` and `NORMAL$`. Either two free codes that
+  `R_PRSTR` obeys on x16, or a SUB for each. TED and `TEXTBUF.UXI` use both names, and the tags
+  `{CLEAR EOL}` and `{NORMAL}` need the same.
+- Found, not fixed: after an odd number of `"` in a line, the KERNAL prints the codes as characters up to
+  the end of the line. `LOCATE` does not end that. `POKE $0381, 0` does. A `stz $0381` in `R_PRSTR` would.
+- Found, not fixed: the cursor of `WAITKEY` shows as the CP437 character `$9F`, a florin sign. The KERNAL
+  takes it from `$A80D` in RAM bank 0.
+- `lib/CONS.UXI` has a line more in its checklist.
+- Tests: each color, the SUBs, wrapped lines and quotes print the same on ROM R48 and R49. R47 is not
+  tested, as this PC has no ROM file of it.
+- The 241 program files and the ROM are the same. Build 22.08 s, outer 22.35 s, with the 13 programs that
+  use `CONS.UXI` compiled. The baseline of a full compile stays 28.72 s.
+- Next: `CLEAR_EOL$` and `NORMAL$`, then `BANK`, in `lib/x16/`. Left of step 3: the color tags in strings.
+
+Before that (2026-12-26), the variables at a second RUN on the x16 target, built, tested on the PC,
 committed:
 
 - On x16 the variables start at 0 at each RUN. Before, a second RUN without a LOAD started with the values
@@ -35,7 +56,6 @@ committed:
   the build writes and the ROM. The target `stock` is not changed.
 - Build 43.83 s, outer 44.28 s, every program compiled, while another session worked in this repo. The
   baseline stays 28.72 s.
-- Next: `CONS`, then `BANK`, in `lib/x16/`. Left of step 3: the color tags in strings.
 
 Before that (2026-12-26), `KEYS` for the x16 target, part of step 4, built, tested on the PC,
 committed:

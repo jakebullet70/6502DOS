@@ -11,7 +11,8 @@
 ' called. Include it in any file, with or without DOS.UXI and KEYS.UXI.
 '
 ' Checklist: the sequences come from ansi in src/asm/console.s, and LX_TAGS in
-' UXCBASIC/pyuxc/uxc_lex.py has the same. Change all three together.
+' UXCBASIC/pyuxc/uxc_lex.py has the same. Change all three together. lib/x16/CONS.UXI has the same
+' names for the stock X16 ROM, but for CSI$, CLEAR_EOL$ and NORMAL$. Add a name to both.
 
 #TARGET 6502DOS
 NAMESPACE CONS
