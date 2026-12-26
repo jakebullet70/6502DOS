@@ -20,6 +20,7 @@
 ' Checklist: the codes come from kbd_get, kbd_key and their tables in src/asm/console.s. Change
 ' both together.
 
+#TARGET 6502DOS
 NAMESPACE KEYS
   ' The key functions under KEYS.
   BIND GETKEY GETKEY

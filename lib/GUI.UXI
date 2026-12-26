@@ -6,6 +6,7 @@
 ' called. A CBO's list, a menu and a dialog save the screen under them on VERA.UXI's stack, and
 ' put it back when they close.
 
+#TARGET 6502DOS
 #REGION_SLOT 1
 NAMESPACE GUI
   ' INPUT2's mode: 0 inserts a typed character, 1 types over the character at the cursor.

@@ -3,6 +3,7 @@
     start(tpl_folder)   claim the banks, load the templates, run the first pass, open the
                         source for the second, and emit the program's start
     finish()            the link step, the PRG and the result line
+    target_const()      declare the CONST TARGET_X16
     cb_init()           claim the banks of the strings, the records and the ON CASE targets;
                         the code buffer and the fixups take theirs as they grow
     er_report()         the error message on the screen and in g.ui_line
@@ -17,7 +18,7 @@ import uxc_asm
 import uxc_code
 from uxc_code import emit
 import uxc_dead
-from uxc_defs import K_ORG
+from uxc_defs import K_ORG, K_SK_CONST, K_TY_BYTE
 import uxc_flow
 import uxc_lex
 import uxc_link
@@ -38,6 +39,7 @@ def start(tpl_folder):
     g.lx_l = ""
     uxc_code.tp_load(tpl_folder)
     uxc_sym.sy_init()
+    target_const()
     cb_init()
     g.lx_name = g.ui_src
     uxc_lex.lx_open()
@@ -126,6 +128,21 @@ def finish():
     if g.ds_bytes > 0:
         g.ui_line = g.ui_line + ",REMOVED " + str(g.ds_strings) + " STRINGS " + \
             str(g.ds_bytes) + " BYTES"
+
+
+def target_const():
+    """TARGET.CONST. TARGET_X16, a CONST AS UBYTE of the main program: 1 for the stock X16 ROM, 0
+    for 6502DOS. An IF on it cuts the branch of the other target, but that branch must compile."""
+    g.sy_name = "TARGET_X16"
+    g.sy_ow = 0
+    g.sy_kind = K_SK_CONST
+    g.sy_type = K_TY_BYTE
+    g.sy_val = 1
+    if g.target == "6502dos":
+        g.sy_val = 0
+    g.sy_flags = 0
+    g.sy_cnt = 0
+    uxc_sym.sy_add()
 
 
 def cb_init():

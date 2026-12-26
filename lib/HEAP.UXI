@@ -6,6 +6,7 @@
 ' Trap: STR_ALLOC and STR_GC move strings and rewrite their descriptors. Read a descriptor
 ' again after either call.
 
+#TARGET 6502DOS
 NAMESPACE HEAP
   ' The string heaps. PSP_HEAP holds the RAM bank of the program's heap, SHARED_HEAP the RAM bank
   ' of VARBANK, the shared heap. VARBANK's 32 system descriptors start at SYS_STRINGS_BASE, in

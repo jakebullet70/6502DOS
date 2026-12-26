@@ -15,6 +15,7 @@
 ' Trap: a field's text keeps its padding: a C field its spaces after, an N field its spaces
 ' before.
 
+#TARGET 6502DOS
 NAMESPACE DB
   CONST DB_CREATE AS UBYTE = 0, DB_OPEN AS UBYTE = 1, DB_CLOSE AS UBYTE = 2, DB_INFO AS UBYTE = 3
   CONST DB_GOTO AS UBYTE = 4, DB_GET AS UBYTE = 5, DB_PUT AS UBYTE = 6, DB_APPEND AS UBYTE = 7

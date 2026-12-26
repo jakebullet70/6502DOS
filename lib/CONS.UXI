@@ -13,6 +13,7 @@
 ' Checklist: the sequences come from ansi in src/asm/console.s, and LX_TAGS in
 ' UXCBASIC/pyuxc/uxc_lex.py has the same. Change all three together.
 
+#TARGET 6502DOS
 NAMESPACE CONS
   ' The console words of the language under CONS. CONS.NEWLINE is PRINT alone.
   BIND PRINT PRINT

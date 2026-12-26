@@ -10,9 +10,10 @@ never run, and the global variables that nothing names.
     dd_branch_add() in g.dd_cut_from and g.dd_cut_to, a code range: log a branch that never
                  runs, from uxc_flow
     dd_keep_line() a line that starts with #, with the token at the #: #KEEP or #ENDKEEP,
-                   or #REGION_SLOT (uxc_ramreg). #ORG, #DATA and #ROMBANKS lines are
-                   skipped; dd_place_scan read them
-    dd_place_scan() in sb_scan's pass, a line that starts with #: #ORG, #DATA or #ROMBANKS
+                   or #REGION_SLOT (uxc_ramreg). #ORG, #DATA, #ROMBANKS, #STRINGFILE and
+                   #TARGET lines are skipped; dd_place_scan read them
+    dd_place_scan() in sb_scan's pass, a line that starts with #: #ORG, #DATA, #ROMBANKS,
+                   #STRINGFILE or #TARGET
     dd_open()      at the end of the source, a #KEEP without its #ENDKEEP is an error
     dv_log()       in g.dv_s, 0 for the variables or 1 for the array space, and g.sb_place:
                    log where a new global variable starts
@@ -41,8 +42,13 @@ reference into it.
     #STRINGFILE "path"  with #DATA: the string literals go to a file, and the startup reads them
                     from the path on the card: g.lk_strfile (uxc_link). The file is the path's
                     last part in g.out_folder. The startup does not check the read.
-Each is allowed once. The first pass reads them, so they hold for the whole source wherever
-they stand.
+#ROMBANKS and #STRINGFILE need 6502DOS. Each is allowed once. The first pass reads them, so they
+hold for the whole source wherever they stand.
+
+    #TARGET 6502DOS     the compile stops with NEEDS TARGET 6502DOS for the other target
+    #TARGET X16         the same, for the stock X16 ROM
+A library that calls one target's system has a #TARGET line, so that a program for the other
+target does not compile with it.
 
 A call is a K_SEC_LABEL fixup to the SUB's record, owned by the caller. A SUB's code runs from
 the JMP around it, 3 bytes before its value, to the end at K_SY_END of its record. Every
@@ -392,7 +398,8 @@ def dd_keep_line():
     if g.tk_s == "REGION_SLOT":
         uxc_ramreg.rg_line()
         return
-    if g.tk_s == "ORG" or g.tk_s == "DATA" or g.tk_s == "ROMBANKS" or g.tk_s == "STRINGFILE":
+    if g.tk_s == "ORG" or g.tk_s == "DATA" or g.tk_s == "ROMBANKS" or \
+            g.tk_s == "STRINGFILE" or g.tk_s == "TARGET":
         while g.tk_t != K_TT_EOL:
             uxc_lex.lx_next()
         return
@@ -417,14 +424,17 @@ def dd_keep_line():
 
 
 def dd_place_scan():
-    """DD.PLACE.SCAN. #ORG address or #DATA address, with the token at the #. Any other #
-    line is left to dd_keep_line."""
+    """DD.PLACE.SCAN. #ORG address, #DATA address, #ROMBANKS, #STRINGFILE or #TARGET, with the
+    token at the #. Any other # line is left to dd_keep_line."""
     uxc_lex.lx_next()
     if g.tk_t == K_TT_NAME and g.tk_s == "ROMBANKS":
         dd_rombanks_scan()
         return
     if g.tk_t == K_TT_NAME and g.tk_s == "STRINGFILE":
         dd_stringfile_scan()
+        return
+    if g.tk_t == K_TT_NAME and g.tk_s == "TARGET":
+        dd_target_scan()
         return
     if g.tk_t != K_TT_NAME or (g.tk_s != "ORG" and g.tk_s != "DATA"):
         return
@@ -447,9 +457,30 @@ def dd_place_scan():
         er_syntax()
 
 
+def dd_target_scan():
+    """DD.TARGET.SCAN. #TARGET 6502DOS or #TARGET X16, with the token at TARGET: the compile stops
+    when g.target is the other one. 6502DOS is two tokens, the number 6502 and the name DOS."""
+    g.dd_target = "X16"
+    uxc_lex.lx_next()
+    if g.tk_t == K_TT_NUM and g.tk_v == 6502:
+        g.dd_target = "6502DOS"
+        uxc_lex.lx_next()
+        if g.tk_t != K_TT_NAME or g.tk_s != "DOS":
+            er_syntax()
+    elif g.tk_t != K_TT_NAME or g.tk_s != "X16":
+        er_syntax()
+    uxc_lex.lx_next()
+    if g.tk_t != K_TT_EOL:
+        er_syntax()
+    if (g.dd_target == "6502DOS") != (g.target == "6502dos"):
+        er_stop("NEEDS TARGET " + g.dd_target)
+
+
 def dd_stringfile_scan():
     """DD.STRINGFILE.SCAN. #STRINGFILE "path", with the token at STRINGFILE: g.lk_strfile, 1 to 127
     characters."""
+    if g.target != "6502dos":
+        er_stop("#STRINGFILE NEEDS 6502DOS")
     if g.lk_strfile != "":
         er_stop("#STRINGFILE TWICE")
     uxc_lex.lx_next()
@@ -465,6 +496,8 @@ def dd_rombanks_scan():
     """DD.ROMBANKS.SCAN. #ROMBANKS first, second [, third] [, name], with the token at ROMBANKS:
     g.rb_on is 1, g.rb_count 2 or 3, and g.rb_bank holds the ROM banks (uxc_rombank); with two,
     g.rb_bank[2] is the first. name, a SUB's name, is g.rb_name."""
+    if g.target != "6502dos":
+        er_stop("#ROMBANKS NEEDS 6502DOS")
     if g.rb_on != 0:
         er_stop("#ROMBANKS TWICE")
     for g.dd_i in range(2):

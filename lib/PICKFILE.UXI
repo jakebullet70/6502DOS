@@ -4,6 +4,7 @@
 ' A program includes KEYS.UXI, DOS.UXI, BANK.UXI, VERA.UXI, GUI.UXI, then PICKFILE.UXI. The
 ' dialog runs from region 3, and the helpers that reach its names' RAM bank from low RAM.
 
+#TARGET 6502DOS
 NAMESPACE GUI
   ERRORS OFF
   ' The helpers run from low RAM, as they select the names' RAM bank.

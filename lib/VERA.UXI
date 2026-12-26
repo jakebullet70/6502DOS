@@ -18,6 +18,7 @@
 '   VERA.RESTORE_RECT()
 ' ENDIF
 
+#TARGET 6502DOS
 #REGION_SLOT 3
 NAMESPACE VERA
   ' VERA's address of the data port that CONTROL selects, its data ports 0 and 1, and layer

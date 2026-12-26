@@ -1,11 +1,15 @@
 """pyuxc -- the UXCBASIC compiler in Python, a port of the GPC UXC in attic/gpc/src/.
 
-    python pyuxc/pyuxc.py FILE.UXB [-I FOLDER]... [-o FOLDER] [--result FILE] [--keep-subs]
-                          [--keep-vars]
+    python pyuxc/pyuxc.py FILE.UXB [--target NAME] [-I FOLDER]... [-o FOLDER] [--result FILE]
+                          [--keep-subs] [--keep-vars]
 
 FILE.UXB compiles to NAME.PRG, NAME the source's name in capitals, in the -o folder (default:
 the source's folder). #INCLUDE looks in the source's folder, then in each -I folder in order.
-The program calls the 6502DOS API, with the template table tpl/UXDOS/UXC.TPL.BIN.
+--target is 6502dos, the default, or x16. A 6502dos program calls the 6502DOS API, with the
+template table tpl/UXDOS/UXC.TPL.BIN. An x16 program calls the KERNAL of the stock X16 ROM, R47
+or later, with tpl/UXC.TPL.BIN, and starts from BASIC with LOAD and RUN. In a source, #TARGET
+6502DOS or #TARGET X16 stops the compile for the other target, and the CONST TARGET_X16 is 1 for
+x16 and 0 for 6502dos.
 The compiler's screen output is printed, then the result line:
 
     OK,<prg>,<bytes>[,REMOVED <n> SUBS <m> BYTES][,REMOVED <n> BRANCHES <m> BYTES]
@@ -47,9 +51,12 @@ def object_name(source):
     return name + ".PRG"
 
 
-# The template table folder of each target. The stock ROM is not supported: only
-# attic/gpc/pyuxc/compare.py compiles for stock, to match the GPC UXC's output byte for byte.
-TARGETS = {"6502dos": os.path.join(uxc_tpl.DIR, "UXDOS"), "stock": uxc_tpl.DIR}
+# The template table folder of each target. "stock" is "x16" for attic/gpc/pyuxc/compare.py only,
+# which matches the GPC UXC's output byte for byte: sm_unreached keeps a jump for it.
+TARGETS = {"6502dos": os.path.join(uxc_tpl.DIR, "UXDOS"), "x16": uxc_tpl.DIR,
+           "stock": uxc_tpl.DIR}
+# The names --target takes.
+TARGET_NAMES = ("6502dos", "x16")
 
 
 def compile_file(source, include_folders=(), out_folder=None, target="6502dos",
@@ -82,14 +89,19 @@ def compile_file(source, include_folders=(), out_folder=None, target="6502dos",
 def main():
     args = sys.argv[1:]
     includes, out_folder, result_file, sources = [], None, None, []
+    target = "6502dos"
     keep_subs = False
     keep_vars = False
     while args:
         arg = args.pop(0)
-        if arg in ("-I", "-o", "--result") and args:
+        if arg in ("-I", "-o", "--result", "--target") and args:
             value = args.pop(0)
             if arg == "-I":
                 includes.append(value)
+            elif arg == "--target":
+                target = value.lower()
+                if target not in TARGET_NAMES:
+                    sys.exit("pyuxc: --target is " + " or ".join(TARGET_NAMES))
             elif arg == "-o":
                 out_folder = value
             else:
@@ -105,8 +117,8 @@ def main():
     if len(sources) != 1:
         sys.exit(__doc__)
     try:
-        result, screen = compile_file(sources[0], includes, out_folder, keep_subs=keep_subs,
-                                      keep_vars=keep_vars)
+        result, screen = compile_file(sources[0], includes, out_folder, target,
+                                      keep_subs=keep_subs, keep_vars=keep_vars)
     except NotPorted as missing:
         print("\n".join(g.screen))
         print("pyuxc: %s is not ported yet" % missing)

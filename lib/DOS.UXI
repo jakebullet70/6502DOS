@@ -6,6 +6,7 @@
 ' Trap: the LONG routines of the runtime use $02-$0D, which are r0-r5. Each call sets its
 ' registers right before its SYS, with no LONG value in between.
 
+#TARGET 6502DOS
 NAMESPACE DOS
   DIM REG_A AS UBYTE AT $030C, REG_X AS UBYTE AT $030D, _
       REG_Y AS UBYTE AT $030E, REG_P AS UBYTE AT $030F

@@ -2,6 +2,7 @@
 ' turn, the switch letters, a count, the exit codes and the messages of a bad command line.
 ' Include DOS.UXI and HEAP.UXI first.
 
+#TARGET 6502DOS
 NAMESPACE ARGS
   ' DONE: the program did its work. FAILED: an error stopped it. CANCELLED: the user said no
   ' at a question. BAD_PARAMETER: a parameter is missing, unknown, not a number or one too

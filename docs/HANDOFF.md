@@ -19,7 +19,31 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-26), the gaps in the UXCBASIC manual, built, tested on the PC, committed:
+Resume here (2026-12-26), the x16 target of pyuxc, step 1 of 6, built, tested on the PC, committed:
+
+- The user wants UXCBASIC programs for the stock X16 ROM. This reverses the decision of 2026-10-15 and
+  answers `docs/TODO.md` Q5: the stock table stays, so P22 falls. TED is the program to bring over first.
+- `pyuxc.py FILE.UXB --target x16` compiles with the stock table, `tpl/UXC.TPL.BIN`. The default is still
+  6502dos. The target `stock` is for `attic/gpc/pyuxc/compare.py` only.
+- `#TARGET 6502DOS` or `#TARGET X16` stops the compile for the other target with `NEEDS TARGET`. Every
+  library in `lib/` but `STR.UXI` has `#TARGET 6502DOS`.
+- `TARGET_X16` is a built-in CONST, 1 for x16 and 0 for 6502dos. An `IF` on it leaves the other branch out,
+  but that branch must compile.
+- `#ROMBANKS` and `#STRINGFILE` stop the compile for x16, as `#REGION_SLOT` does.
+- Of the 219 tests and samples, 106 compile for x16. 112 give an error for both targets, and `GFXDEMO`
+  needs `VERA.UXI`.
+- On the stock ROM R49 in x16emu, 81 of the 83 tests that use no keys, files or 6502DOS calls give their
+  `.OUT`. `ARRAYW` and `FILEBERR` differ only in the code address of an error message.
+- The 240 program files compared and the ROM are the same as before, md5
+  `b045febc01c3364a3d81100dded705f1`. Build 32.14 s with every program compiled, outer 32.55 s.
+- Wrong on x16 until step 3: `WAITKEY` does not wait, `GETEXTKEY` and `KEYMODS` give 0, `POS(2)` and
+  `POS(3)` read junk, and `CURSOR ON` and `OFF` move the cursor.
+- The other steps: 2 a test runner on the stock ROM, 3 the runtime gaps (asm), 4 the libraries in
+  `lib/x16/`, 5 regions, 6 the help and the docs. `UXC-HELP.md`, `pyuxc/README.md`, `UXCBASIC/CLAUDE.md`
+  and `UXCBASIC/docs/` still say that the stock ROM is not supported.
+- TED needs the keys of step 3, then `KEYS`, `CONS`, `BANK` and about 20 names of `DOS` from step 4.
+
+Before that (2026-12-26), the gaps in the UXCBASIC manual, built, tested on the PC, committed:
 
 - `UXC-HELP.md` has new topics Operators and PRINT, and Options and Errors have their text. Options gives
   each # line of the source, with `#KEEP` and `#STRINGFILE`. Errors gives each message of pyuxc and of the
