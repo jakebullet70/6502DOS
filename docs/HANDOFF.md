@@ -19,7 +19,29 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-26), `POS`, `CURSOR` and `GETKEY` of the x16 target, part of step 3, built, tested
+Resume here (2026-12-26), `KEYS` for the x16 target, part of step 4, built, tested on the PC,
+committed:
+
+- `lib/x16/KEYS.UXI`, new, has every name and value of `lib/KEYS.UXI`. A compile for x16 takes
+  `--target x16 -I lib/x16`. Constants alone add no bytes.
+- `HELD_KEYS` hooks `WATCH_KEY` in at `$032E` at its first call, in front of `R_KEYHOOK`. It uses `GETKEY`,
+  so `R_KEYINIT` is linked, and the unhook at the program's end takes both out. No template and no part
+  of pyuxc changed.
+- As on 6502DOS, the first key that waits stays for `GETKEY` and the others are lost. A key held since
+  before the first call shows when it repeats.
+- `lib/KEYS.UXI` and `R-KEY.ASM` have a line more in their checklists.
+- `HELD_KEYS` adds 218 bytes to a program that has `GETKEY`.
+- Found, not fixed: on x16 a second RUN without a LOAD starts with the values the number variables had at
+  the end of the last run, as they are in the file. The arrays and the strings are cleared. So the state
+  of `HELD_KEYS` is an array.
+- Tests on R49: each keycode alone and with Shift, Ctrl, Alt and the right Alt, two and three keys held,
+  a full queue, `LINPUT` and `WAITKEY` next to `HELD_KEYS`, and the vector after END, an error and a second
+  RUN. No real keyboard for this part.
+- The 99 program files the build writes and the ROM are the same. Build 28.72 s, outer 28.97 s, every
+  program compiled.
+- Next: `CONS`, then `BANK`, in `lib/x16/`. Left of step 3: the color tags in strings.
+
+Before that (2026-12-26), `POS`, `CURSOR` and `GETKEY` of the x16 target, part of step 3, built, tested
 on the PC, committed:
 
 - `POS(2)` and `POS(3)` give the rows and columns of the KERNAL's screen mode: 60 and 80 in mode 0.
@@ -42,8 +64,6 @@ on the PC, committed:
   and `FILEBERR` differ as before. No real keyboard for this part.
 - The 99 program files the build writes and the ROM are the same, and so are the 107 tests and samples
   that compile for 6502DOS. Build 32.80 s, outer 33.03 s, every program compiled.
-- Next: the libraries `KEYS`, `CONS` and `BANK` in `lib/x16/`, step 4. Left of step 3: the color tags in
-  strings.
 
 Before that (2026-12-26), the keys of the x16 target, part of step 3, built, tested on the PC,
 committed:

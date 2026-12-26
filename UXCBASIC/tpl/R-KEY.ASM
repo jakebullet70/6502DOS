@@ -16,6 +16,8 @@
 ; Not as on 6502DOS: the keypad gives its digits and signs, Pause gives 3, and the right Alt gives
 ; no scan code with a letter or a digit.
 ; Trap: the KERNAL's joystick 0, the keyboard, does not see the keys the handler takes.
+; Checklist: lib/x16/KEYS.UXI has KEY_EXT as QUEUE_PREFIX. Its HELD_KEYS hooks a handler in front of
+; R_KEYHOOK, and unhook takes both out.
 
 KEY_EXT  = $8f
 KEY_VEC  = $032e        ; the KERNAL calls it with a keycode in A, bit 7 set on release

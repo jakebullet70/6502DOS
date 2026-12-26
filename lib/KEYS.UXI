@@ -18,7 +18,7 @@
 ' called. Include it in any file, with or without DOS.UXI.
 '
 ' Checklist: the codes come from kbd_get, kbd_key and their tables in src/asm/console.s. Change
-' both together.
+' both together. lib/x16/KEYS.UXI has the same names for the stock X16 ROM. Add a name to both.
 
 #TARGET 6502DOS
 NAMESPACE KEYS

@@ -1,0 +1,227 @@
+' KEYS.UXI: the codes of the keys on the stock X16 ROM, and the modifier bits. The names and the
+' values are those of lib/KEYS.UXI, the 6502DOS library.
+'
+' GETEXTKEY() and WAITKEY() give a key as one UWORD: a plain key gives its character, 1 to 255,
+' and an extended key gives its IBM PC BIOS scan code * 256. GETEXTKEY() gives 0 when no key
+' waits. A key over 255 is extended. The KEY_ names are those UWORDs. KEYMODS() gives the
+' modifier bits of the last GETEXTKEY() or WAITKEY().
+'
+' GETKEY() gives one character a call: 0 for an extended key, then its scan code at the next
+' GETKEY(). The SCAN_ names are those scan codes.
+'
+' HELD_KEYS() gives the game keys held down, as HELD_KEY bits:
+'
+' DIM HELD AS UBYTE
+' HELD = KEYS.HELD_KEYS()
+' IF HELD AND KEYS.HELD_KEY.RIGHT THEN X = X + 1
+'
+' Not as on 6502DOS: the keypad gives its digits and signs, Pause and Ctrl+C give 3, Ctrl+C does
+' not end the program, and the right Alt types the keyboard layout's characters.
+'
+' Its constants and BINDs add no bytes to a program, and HELD_KEYS() adds bytes only when
+' called.
+'
+' Checklist: the codes come from R_KEYHOOK and its tables in UXCBASIC/tpl/R-KEY.ASM. Change both
+' together. Add a name to lib/KEYS.UXI too.
+
+#TARGET X16
+NAMESPACE KEYS
+  ' The key functions under KEYS.
+  BIND GETKEY GETKEY
+  BIND GETEXTKEY GETEXTKEY
+  BIND WAITKEY WAITKEY
+  BIND KEYMODS KEYMODS
+
+  ' One-character keys. Ctrl+A to Ctrl+Z give 1 to 26, Ctrl+[ 27, Ctrl+\ 28, Ctrl+] 29,
+  ' Ctrl+6 30, Ctrl+- 31.
+  CONST EXTENDED AS UBYTE = 0
+  CONST BACKSPACE AS UBYTE = 8, TAB AS UBYTE = 9, ENTER AS UBYTE = 13, ESC AS UBYTE = 27
+  CONST SPACE AS UBYTE = 32
+  CONST CTRL_A AS UBYTE = 1, CTRL_6 AS UBYTE = 30, CTRL_MINUS AS UBYTE = 31
+
+  ' The modifier bits that KEYMODS() gives.
+  CONST MOD_SHIFT AS UBYTE = $01, MOD_CAPS AS UBYTE = $04, MOD_ALT AS UBYTE = $40
+  CONST MOD_CTRL AS UBYTE = $80
+
+  ' The bits of HELD_KEYS(), one a key.
+  ENUM HELD_KEY
+    RIGHT = $01, LEFT = $02, DOWN = $04, UP = $08
+    SPACE = $10, ENTER = $20, ESC = $40, CTRL = $80
+  END ENUM
+
+  ' What WATCH_KEY keeps: the HELD_KEY bits, then the key handler it passes each keycode to. The
+  ' second byte of that address is not 0 once WATCH_KEY is hooked in.
+  ' Trap: it is an array because RUN clears the arrays, and a number variable keeps its value
+  ' from the last RUN.
+  DIM WATCH(3) AS UBYTE
+
+  ' What the runtime's key handler queues before a scan code: KEY_EXT in UXCBASIC/tpl/R-KEY.ASM.
+  CONST QUEUE_PREFIX AS UBYTE = $8F
+
+  DECLARE SUB KEY_WATCHER()
+
+  ' Sets or clears the HELD_KEY bit of the keycode in A, bit 7 set on release, and goes on to the
+  ' handler from before. The KERNAL calls it in its IRQ through the vector $032E, with RAM bank 0.
+  SUB WATCH_KEY()
+    ASM
+        tay
+        and #$7F
+        tax
+        lda #1
+        cpx #$59                ' Right
+        beq found
+        asl a
+        cpx #$4F                ' Left
+        beq found
+        asl a
+        cpx #$54                ' Down
+        beq found
+        asl a
+        cpx #$53                ' Up
+        beq found
+        asl a
+        cpx #$3D                ' Space
+        beq found
+        asl a
+        cpx #$2B                ' Enter
+        beq found
+        asl a
+        cpx #$6E                ' Esc
+        beq found
+        asl a
+        cpx #$3A                ' the left Ctrl
+        beq found
+        cpx #$40                ' the right Ctrl
+        bne pass
+found:  cpy #$80
+        bcs release
+        tsb @WATCH
+        bra pass
+release: trb @WATCH
+pass:   tya
+        jmp (@WATCH + 1)
+    END ASM
+  END SUB
+
+  ' Returns the HELD_KEY bits of the keys held down. A game calls it once a frame. Of the keys
+  ' that wait, the first stays for GETKEY() and the others are lost. A key pressed and released
+  ' between two calls does not show as held.
+  ' The first call hooks WATCH_KEY in, so a key held since before that call shows when it repeats.
+  ' The runtime puts the KERNAL's handler back when the program ends, as GETKEY() below links its
+  ' own handler in.
+  FUNCTION HELD_KEYS() AS UBYTE
+    DIM FIRST AS UBYTE, WATCHER AS KEY_WATCHER
+    IF WATCH(2) = 0 THEN
+      WATCHER = @WATCH_KEY
+      ASM
+        php
+        sei
+        lda $032E
+        sta @WATCH + 1
+        lda $032F
+        sta @WATCH + 2
+        lda @WATCHER
+        sta $032E
+        lda @WATCHER + 1
+        sta $032F
+        plp
+      END ASM
+    END IF
+    ASM
+        php                     ' no key comes in until the plp
+        sei
+    END ASM
+    FIRST = GETKEY()
+    ASM
+        phx
+        lda @FIRST
+        pha                     ' 0 for an extended key or for no key
+        bne drop
+        jsr $FFE4               ' GETIN: the scan code, or 0 for no key
+        beq none
+        sta @FIRST
+drop:   jsr $FFE4
+        bne drop
+        pla
+        bne give
+        lda #QUEUE_PREFIX
+        jsr $FEC3               ' kbdbuf_put
+give:   lda @FIRST
+        jsr $FEC3
+        bra done
+none:   pla
+done:   plx
+        plp
+    END ASM
+    RETURN WATCH(0)
+  END FUNCTION
+
+  ' Scan codes: the cursor keys and the editing keys.
+  CONST SCAN_HOME AS UBYTE = $47, SCAN_UP AS UBYTE = $48, SCAN_PGUP AS UBYTE = $49
+  CONST SCAN_LEFT AS UBYTE = $4B, SCAN_RIGHT AS UBYTE = $4D
+  CONST SCAN_END AS UBYTE = $4F, SCAN_DOWN AS UBYTE = $50, SCAN_PGDN AS UBYTE = $51
+  CONST SCAN_INSERT AS UBYTE = $52, SCAN_DELETE AS UBYTE = $53
+
+  ' Scan codes: the cursor keys with Ctrl. Ctrl+Up, Ctrl+Down, Ctrl+Insert and Ctrl+Delete
+  ' give the scan code without Ctrl.
+  CONST SCAN_CTRL_LEFT AS UBYTE = $73, SCAN_CTRL_RIGHT AS UBYTE = $74
+  CONST SCAN_CTRL_END AS UBYTE = $75, SCAN_CTRL_PGDN AS UBYTE = $76
+  CONST SCAN_CTRL_HOME AS UBYTE = $77, SCAN_CTRL_PGUP AS UBYTE = $84
+
+  ' Scan codes: F1 to F10 are SCAN_F1 to SCAN_F1 + 9, and the same with each modifier. Alt
+  ' wins over Ctrl, and Ctrl over Shift.
+  CONST SCAN_F1 AS UBYTE = $3B, SCAN_F10 AS UBYTE = $44
+  CONST SCAN_SHIFT_F1 AS UBYTE = $54, SCAN_SHIFT_F10 AS UBYTE = $5D
+  CONST SCAN_CTRL_F1 AS UBYTE = $5E, SCAN_CTRL_F10 AS UBYTE = $67
+  CONST SCAN_ALT_F1 AS UBYTE = $68, SCAN_ALT_F10 AS UBYTE = $71
+
+  ' Scan codes: Alt+1 to Alt+0 are SCAN_ALT_1 to SCAN_ALT_1 + 9, then Alt+- and Alt+=.
+  CONST SCAN_ALT_1 AS UBYTE = $78, SCAN_ALT_0 AS UBYTE = $81
+  CONST SCAN_ALT_MINUS AS UBYTE = $82, SCAN_ALT_EQUALS AS UBYTE = $83
+
+  ' Scan codes: Ctrl+2 gives 0, then SCAN_CTRL_2.
+  CONST SCAN_CTRL_2 AS UBYTE = 3
+
+  ' Scan codes: Alt+letter.
+  CONST SCAN_ALT_Q AS UBYTE = $10, SCAN_ALT_W AS UBYTE = $11, SCAN_ALT_E AS UBYTE = $12
+  CONST SCAN_ALT_R AS UBYTE = $13, SCAN_ALT_T AS UBYTE = $14, SCAN_ALT_Y AS UBYTE = $15
+  CONST SCAN_ALT_U AS UBYTE = $16, SCAN_ALT_I AS UBYTE = $17, SCAN_ALT_O AS UBYTE = $18
+  CONST SCAN_ALT_P AS UBYTE = $19
+  CONST SCAN_ALT_A AS UBYTE = $1E, SCAN_ALT_S AS UBYTE = $1F, SCAN_ALT_D AS UBYTE = $20
+  CONST SCAN_ALT_F AS UBYTE = $21, SCAN_ALT_G AS UBYTE = $22, SCAN_ALT_H AS UBYTE = $23
+  CONST SCAN_ALT_J AS UBYTE = $24, SCAN_ALT_K AS UBYTE = $25, SCAN_ALT_L AS UBYTE = $26
+  CONST SCAN_ALT_Z AS UBYTE = $2C, SCAN_ALT_X AS UBYTE = $2D, SCAN_ALT_C AS UBYTE = $2E
+  CONST SCAN_ALT_V AS UBYTE = $2F, SCAN_ALT_B AS UBYTE = $30, SCAN_ALT_N AS UBYTE = $31
+  CONST SCAN_ALT_M AS UBYTE = $32
+
+  ' The keys as GETEXTKEY() and WAITKEY() give them: KEY_name is SCAN_name * 256.
+  CONST KEY_HOME AS UWORD = SCAN_HOME * 256, KEY_UP AS UWORD = SCAN_UP * 256
+  CONST KEY_PGUP AS UWORD = SCAN_PGUP * 256, KEY_LEFT AS UWORD = SCAN_LEFT * 256
+  CONST KEY_RIGHT AS UWORD = SCAN_RIGHT * 256, KEY_END AS UWORD = SCAN_END * 256
+  CONST KEY_DOWN AS UWORD = SCAN_DOWN * 256, KEY_PGDN AS UWORD = SCAN_PGDN * 256
+  CONST KEY_INSERT AS UWORD = SCAN_INSERT * 256, KEY_DELETE AS UWORD = SCAN_DELETE * 256
+  CONST KEY_CTRL_LEFT AS UWORD = SCAN_CTRL_LEFT * 256
+  CONST KEY_CTRL_RIGHT AS UWORD = SCAN_CTRL_RIGHT * 256
+  CONST KEY_CTRL_END AS UWORD = SCAN_CTRL_END * 256, KEY_CTRL_PGDN AS UWORD = SCAN_CTRL_PGDN * 256
+  CONST KEY_CTRL_HOME AS UWORD = SCAN_CTRL_HOME * 256
+  CONST KEY_CTRL_PGUP AS UWORD = SCAN_CTRL_PGUP * 256, KEY_F1 AS UWORD = SCAN_F1 * 256
+  CONST KEY_F10 AS UWORD = SCAN_F10 * 256, KEY_SHIFT_F1 AS UWORD = SCAN_SHIFT_F1 * 256
+  CONST KEY_SHIFT_F10 AS UWORD = SCAN_SHIFT_F10 * 256, KEY_CTRL_F1 AS UWORD = SCAN_CTRL_F1 * 256
+  CONST KEY_CTRL_F10 AS UWORD = SCAN_CTRL_F10 * 256, KEY_ALT_F1 AS UWORD = SCAN_ALT_F1 * 256
+  CONST KEY_ALT_F10 AS UWORD = SCAN_ALT_F10 * 256, KEY_ALT_1 AS UWORD = SCAN_ALT_1 * 256
+  CONST KEY_ALT_0 AS UWORD = SCAN_ALT_0 * 256, KEY_ALT_MINUS AS UWORD = SCAN_ALT_MINUS * 256
+  CONST KEY_ALT_EQUALS AS UWORD = SCAN_ALT_EQUALS * 256, KEY_CTRL_2 AS UWORD = SCAN_CTRL_2 * 256
+  CONST KEY_ALT_Q AS UWORD = SCAN_ALT_Q * 256, KEY_ALT_W AS UWORD = SCAN_ALT_W * 256
+  CONST KEY_ALT_E AS UWORD = SCAN_ALT_E * 256, KEY_ALT_R AS UWORD = SCAN_ALT_R * 256
+  CONST KEY_ALT_T AS UWORD = SCAN_ALT_T * 256, KEY_ALT_Y AS UWORD = SCAN_ALT_Y * 256
+  CONST KEY_ALT_U AS UWORD = SCAN_ALT_U * 256, KEY_ALT_I AS UWORD = SCAN_ALT_I * 256
+  CONST KEY_ALT_O AS UWORD = SCAN_ALT_O * 256, KEY_ALT_P AS UWORD = SCAN_ALT_P * 256
+  CONST KEY_ALT_A AS UWORD = SCAN_ALT_A * 256, KEY_ALT_S AS UWORD = SCAN_ALT_S * 256
+  CONST KEY_ALT_D AS UWORD = SCAN_ALT_D * 256, KEY_ALT_F AS UWORD = SCAN_ALT_F * 256
+  CONST KEY_ALT_G AS UWORD = SCAN_ALT_G * 256, KEY_ALT_H AS UWORD = SCAN_ALT_H * 256
+  CONST KEY_ALT_J AS UWORD = SCAN_ALT_J * 256, KEY_ALT_K AS UWORD = SCAN_ALT_K * 256
+  CONST KEY_ALT_L AS UWORD = SCAN_ALT_L * 256, KEY_ALT_Z AS UWORD = SCAN_ALT_Z * 256
+  CONST KEY_ALT_X AS UWORD = SCAN_ALT_X * 256, KEY_ALT_C AS UWORD = SCAN_ALT_C * 256
+  CONST KEY_ALT_V AS UWORD = SCAN_ALT_V * 256, KEY_ALT_B AS UWORD = SCAN_ALT_B * 256
+  CONST KEY_ALT_N AS UWORD = SCAN_ALT_N * 256, KEY_ALT_M AS UWORD = SCAN_ALT_M * 256
+END NAMESPACE
