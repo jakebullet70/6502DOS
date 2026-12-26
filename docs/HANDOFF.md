@@ -19,7 +19,23 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-26), `HELPUXC` and the manual in the release zip, built, tested on the PC
+Resume here (2026-12-26), the gaps in the UXCBASIC manual, built, tested on the PC, committed:
+
+- `UXC-HELP.md` has new topics Operators and PRINT, and Options and Errors have their text. Options gives
+  each # line of the source, with `#KEEP` and `#STRINGFILE`. Errors gives each message of pyuxc and of the
+  running program.
+- `HELPUXC` has 174 topics, 138,498 bytes. New: `OPERATORS`, `WIDTH`, `AND-OR`, `#KEEP`, `#STRINGFILE`,
+  `RUNTIME`, `BLOCKS`, `MESSAGES-A`, `-C`, `-G`, `-N` and `-S`. `PRINT` is the screen, and `PRINT#` the file.
+- The text follows the compiler of commit `d9312fa`. A small program gave each message, except those that
+  name a fault in pyuxc, the four with ACROSS, and a few limits. The examples ran on the ROM.
+- Each of the 174 topics prints as it is in the file, in x16emu on a 64 MB card. The test `HELPUXC` passes.
+- `build.py --only HELPUXC` 0.21 s, outer 0.63 s. The ROM and the programs are the same. The card image in
+  X16BareMetal and the one on the Pi 4 have the help from before.
+- Bug, not fixed: pyuxc stops with an `AttributeError` for `sm_n` when a source has an ASM label, or a call
+  of an unknown name such as `PRINT TAB(5)`, before its first name. `sm_n` has no start value in
+  `uxc_state.dim()`.
+
+Before that (2026-12-26), `HELPUXC` and the manual in the release zip, built, tested on the PC
 and by the user on the Pi 4, committed:
 
 - `HELPUXC [topic]`, `src/dos/HELPUXC.UXB`, prints the UXCBASIC help from
@@ -27,7 +43,6 @@ and by the user on the Pi 4, committed:
   `UXCBASIC/help/UXC-HELP.md` in each full build and in `--only HELPUXC`: 160 topics, 117,151 bytes.
 - `NAMES` in `uxchelp.py` gives each heading of more than one word its topic name, and `KEYWORDS` the
   words such as `MID$` and `ELSEIF`. The build stops when a new heading has no name.
-- `OPTIONS` and `MESSAGES` say "To be written", as the manual does.
 - `make_release` puts `UXC-HELP.md` in the zip, beside `6502DOS.IMG`. A trial zip in a scratch folder has
   it. No release is made.
 - The ROM is the same, md5 `b045febc01c3364a3d81100dded705f1`. Build 2.29 s, outer 2584 ms.

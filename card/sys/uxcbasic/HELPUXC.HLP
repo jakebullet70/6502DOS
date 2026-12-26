@@ -35,6 +35,27 @@ Including files
     #INCLUDE "PICKFILE.UXI"
 
   See STRINGS, SUB.
+:#KEEP
+Options: #KEEP
+  The compiler leaves out each SUB and FUNCTION that the main program never
+  reaches. #KEEP keeps them.
+
+    #KEEP SHOW
+    SUB SHOW()
+      PRINT "SHOW"
+    END SUB
+    #KEEP
+    SUB HELPER()
+      PRINT "HELPER"
+    END SUB
+    #ENDKEEP
+
+  - #KEEP NAME, NAME keeps each SUB or FUNCTION named, and the SUBs it calls.
+    The line may stand before or after the SUB.
+  - #KEEP alone keeps each SUB from there to #ENDKEEP.
+  - #KEEP ALL keeps every SUB, as the switch --keep-subs does.
+  - Errors: NOT A SUB: name, UNDECLARED NAME name, #KEEP INSIDE #KEEP, #KEEP
+    WITHOUT #ENDKEEP at the line of the #KEEP, and #ENDKEEP WITHOUT #KEEP.
 :#ORG
 Placing the code and the variables
   #ORG address puts the code at the address. #DATA address puts the string
@@ -120,6 +141,26 @@ Two or three ROM banks
   does not fit. ROM BANK FULL.
 
   See #ORG, #REGION_SLOT.
+:#STRINGFILE
+Options: #STRINGFILE
+  #STRINGFILE "path" writes the string literals to a file, not into the
+  program. The program reads that file from path when it starts. It needs
+  #DATA.
+
+    #ORG $C000
+    #DATA $0801
+    #STRINGFILE "C:\sys\GAME.STR"
+
+  - The compile writes GAME.STR, the last part of path, to the folder of the
+    PRG. Copy it to path on the card.
+  - Trap: the program does not check the read. When the file is missing or
+    from another compile, the strings are wrong and no error shows.
+  - The path is 1 to 127 characters.
+  - The literals together must be longer than the path. If not, the compile
+    stops with #STRINGFILE PATH LONGER THAN THE STRINGS.
+  - Other errors: #STRINGFILE NEEDS #DATA, #STRINGFILE TWICE.
+
+  See COMPILING, ERRORS.
 :$
 Types: The $ mark
   - A $ after a name makes it a STRING: DIM L$ * 80. AS STRING is the same.
@@ -133,7 +174,21 @@ ADDROF
   HELPUXC POINTERS gives the rest.
 :AND
 AND
-  HELPUXC CONTROL gives AND.
+  HELPUXC OPERATORS gives AND.
+:AND-OR
+Operators: AND and OR as tests
+  AND and OR work on bits in a condition too.
+
+    DIM A AS UBYTE, B AS UBYTE
+    A = 3
+    B = 4
+    IF A AND B THEN PRINT "NOT PRINTED"
+    IF A = 3 AND B THEN PRINT "NOT PRINTED"
+    IF A <> 0 AND B <> 0 THEN PRINT "BOTH"
+
+  - 3 AND 4 is 0, so the first test is false. In the second, A = 3 gives 1,
+    and 1 AND 4 is 0.
+  - To test two values for not 0, compare each with 0, as in the last line.
 :ARRAYS
 Arrays
   DIM name(count) AS type makes an array of count elements, numbered 0 to
@@ -233,8 +288,8 @@ ASM: Errors
     with NO SUCH ADDRESS MODE.
   - An immediate or zero-page operand over 255 stops the compile with NOT A
     BYTE. So does #@name.
-  - A branch to a name that is not a label stops the compile with BRANCH TAKES
-    A LABEL.
+  - A branch to a number or to @name stops the compile with BRANCH TAKES A
+    LABEL.
   - A branch further than 127 bytes stops the compile with BRANCH OUT OF
     RANGE.
   - A label defined twice in a block stops the compile with DUPLICATE LABEL.
@@ -286,6 +341,32 @@ BIND
   - A label cannot be bound.
 
   See NAMESPACE.
+:BLOCKS
+Errors: Blocks
+  These name a block that is not closed. The line is the one that opens it:
+
+  - ASM WITHOUT END ASM, DO WITHOUT LOOP, ENUM WITHOUT END ENUM, FOR WITHOUT
+    NEXT, FUNCTION WITHOUT ENDFUNCTION, IF WITHOUT ENDIF, NAMESPACE WITHOUT
+    END NAMESPACE, ON CASE WITHOUT END CASE, REPEAT WITHOUT END REPEAT, SELECT
+    WITHOUT END SELECT, SUB WITHOUT ENDSUB, TYPE WITHOUT END TYPE, #KEEP
+    WITHOUT #ENDKEEP.
+
+  These name an end with no block open. The same message comes when another
+  block inside is still open: DO, IF, then LOOP gives LOOP WITHOUT DO, as the
+  IF has no ENDIF.
+
+  - CASE WITHOUT ON CASE, ELSE WITHOUT IF, ELSEIF WITHOUT IF, END ASM WITHOUT
+    ASM, END CASE WITHOUT ON CASE, END ENUM WITHOUT ENUM, END NAMESPACE
+    WITHOUT NAMESPACE, END REPEAT WITHOUT REPEAT, END SELECT WITHOUT SELECT,
+    END TYPE WITHOUT TYPE, ENDFUNCTION WITHOUT FUNCTION, ENDIF WITHOUT IF,
+    ENDSUB WITHOUT SUB, LOOP WITHOUT DO, NEXT WITHOUT FOR, #ENDKEEP WITHOUT
+    #KEEP.
+
+  These name a statement outside the block it needs:
+
+  - CONTINUE WITHOUT A LOOP: CONTINUE is not in a DO, FOR or REPEAT.
+  - EXIT name WITHOUT name: EXIT DO is not in a DO, EXIT FOR not in a FOR, or
+    EXIT REPEAT not in a REPEAT.
 :BYTE
 BYTE
   HELPUXC TYPES gives BYTE.
@@ -301,7 +382,7 @@ CHR$
   HELPUXC STRINGS gives the rest.
 :CLOSE
 CLOSE
-  HELPUXC PRINT gives CLOSE.
+  HELPUXC PRINT# gives CLOSE.
 :COMMANDS
 Commands
   CONTROL         Control
@@ -313,6 +394,7 @@ Commands
   EXIT            EXIT and CONTINUE
   GOTO            GOTO
   END             END
+  PRINT           PRINT
   GETKEY          GETKEY
   GETEXTKEY       GETEXTKEY, WAITKEY and KEYMODS
   STOP            The STOP key
@@ -329,7 +411,7 @@ Commands
   BIND            BIND
   FILES           Files
   OPEN            Files: OPEN
-  PRINT           Files: PRINT # and CLOSE
+  PRINT#          Files: PRINT # and CLOSE
   INPUT#          Files: INPUT #, LINPUT # and EOF
   READ            Files: READ and WRITE
   ASM             ASM
@@ -374,8 +456,17 @@ The compiler
   REGION_BYTES    Code in RAM banks: REGION_BYTES
   REGION-ERRORS   Code in RAM banks: Errors in regions
   OPTIONS         Options
+  #KEEP           Options: #KEEP
+  #STRINGFILE     Options: #STRINGFILE
   ERRORS          ERRORS ON and OFF
   MESSAGES        Errors
+  RUNTIME         Errors: Run-time errors
+  BLOCKS          Errors: Blocks
+  MESSAGES-A      Errors: Messages, signs to B
+  MESSAGES-C      Errors: Messages, C to F
+  MESSAGES-G      Errors: Messages, G to M
+  MESSAGES-N      Errors: Messages, N to R
+  MESSAGES-S      Errors: Messages, S to Z
 :COMPILING
 Compiling
   pyuxc, the compiler, runs on the PC. Run it from the UXCBASIC folder with
@@ -515,7 +606,7 @@ Control
   AND and OR are bitwise, so IF A AND 4 tests bit 2. To test two values for
   not 0, write IF A <> 0 AND B <> 0.
 
-  See IF, SELECT, DO, FOR, REPEAT, EXIT, GOTO, END.
+  See IF, SELECT, DO, FOR, REPEAT, EXIT, GOTO, END, OPERATORS.
 :CURSOR
 CURSOR ON and OFF
   CURSOR OFF hides the cursor while the program waits for a key. CURSOR ON
@@ -958,7 +1049,7 @@ Files
 
   When the program ends, 6502DOS closes every handle it left open.
 
-  More: OPEN, PRINT, INPUT#, READ.
+  More: OPEN, PRINT#, INPUT#, READ.
 :FLOAT
 The float library
   FLOAT.UXI, in lib/, works on numbers in MSBASIC's 5-byte float through the
@@ -1698,6 +1789,9 @@ The language
   LONG-LIMITS     Types: LONG constants and limits
   $               Types: The $ mark
   NAMES           Types: Names
+  OPERATORS       Operators
+  WIDTH           Operators: Width of a result
+  AND-OR          Operators: AND and OR as tests
   DIM             Declarations
   CONST           CONST
   CONST$          CONST: String CONSTs
@@ -1864,7 +1958,238 @@ LVAL
   HELPUXC STRINGS gives the rest.
 :MESSAGES
 Errors
-  To be written.
+  The first error stops the compile. pyuxc prints the message, the line number
+  and the line of the source:
+
+    ?MISSING AS: B IN 1
+    DIM B
+
+  The lists below have every message, in the order of the alphabet, signs
+  first. A message with WITHOUT in it is under Blocks. An error of the running
+  program is under Run-time errors.
+
+  - name stands for a name of the source, and n for a number.
+  - The line is the one the compiler was reading. For a block that is never
+    closed it is the line that opens the block.
+  - LABEL NOT FOUND of a GOTO and JUMP INTO A BRANCH LEFT OUT come after the
+    last line, and give line 0.
+  - (NAME.UXI n) after a message is line n of an included file. See #INCLUDE.
+
+  These messages name a fault in the compiler, not in the source: BRANCH TOO
+  FAR, DATA RECORD LINKED LATE, REGION CUT LOST BYTES, REGION DATA NAMED
+  OUTSIDE, REGION SIZE CHANGED, ROMBANKS CUT LOST BYTES, RUNTIME IN RAM LOST
+  BYTES, STRINGS ADDED LATE, SUBS OVERLAP, T_FAR DOES NOT END AT $FFA0.
+
+  FILE NOT FOUND: UXC.TPL.BIN, UXC.TPL.BIN DOES NOT MATCH UXC and UXC.TPL.BIN
+  IS NOT A TEMPLATE TABLE name the table of the run-time code in tpl/UXDOS.
+  Make it again with tpl/MKTPL.PY.
+
+  More: RUNTIME, BLOCKS, MESSAGES-A, MESSAGES-C, MESSAGES-G, MESSAGES-N,
+        MESSAGES-S.
+:MESSAGES-A
+Errors: Messages, signs to B
+  - #DATA OVERLAPS THE CODE: the variables or the arrays, from the #DATA
+    address on, meet the code.
+  - #DATA TWICE, #ORG TWICE, #ROMBANKS TWICE, #STRINGFILE TWICE: the line
+    stands once in a program.
+  - #INCLUDE IN AN INCLUDED FILE: include both files in the program.
+  - #KEEP INSIDE #KEEP: an #ENDKEEP is missing before it.
+  - #ORG PAST THE ROM BANK: with #ROMBANKS, #ORG is below $FF75.
+  - #REGION_SLOT IS 0 TO 63: the slot is higher.
+  - #REGION_SLOT NEEDS 6502DOS: the compile is not for 6502DOS.
+  - #REGION_SLOT WITH #ORG, #DATA OR #ROMBANKS: a program for ROM has no
+    regions.
+  - #ROMBANKS NEEDS #ORG AND #DATA: add both.
+  - #ROMBANKS SUB NOT FOUND: the name after the banks is no SUB, or a SUB that
+    nothing calls.
+  - #STRINGFILE NEEDS #DATA: add #DATA.
+  - #STRINGFILE PATH LONGER THAN THE STRINGS: the program has too little text
+    for a file of its own.
+  - % IS NOT A MARK: USE AS UWORD: a % right after a name.
+  - A CALL IN A POINTER: put the result of the call in a variable first.
+  - A CONST IS A NUMBER OR A STRING: a CONST cannot be a record.
+  - A FIELD HAS NO MARK: name: in a TYPE write NAME AS STRING * n, not NAME$.
+  - A FIELD IS NO FOR COUNTER: name: count with a variable.
+  - A FOR COUNTER IS A BYTE OR A WORD: a LONG does not count a FOR.
+  - A MARK AND AS: DIM A$ * 5 or DIM A AS STRING * 5, not both.
+  - A RECORD IS NOT A VALUE: name a field, as in R(1).X.
+  - A SUB CANNOT CALL ITSELF: use a loop.
+  - A TYPE IS NOT A VALUE: name: LEN(name) is the only use of a TYPE in an
+    expression.
+  - ADDRESS NOT A CONSTANT: DIM ... AT takes a constant.
+  - ARRAY SIZE 0: the size is 1 or more.
+  - ARRAY SIZE NOT A CONSTANT: the size is a number or a CONST.
+  - ARRAYS TOO BIG: the arrays and strings together do not fit in low RAM.
+  - ASM CALLS A SUB WITHOUT PARAMETERS: JSR or JMP names a FUNCTION, or a SUB
+    with parameters.
+  - ASM TAKES A CONSTANT OR @NAME: a variable with no @ in an ASM item. See
+    ASM.
+  - BAD #INCLUDE: the name is not in quotes, or is empty.
+  - BAD DEFAULT: name: the default of the parameter is not a constant, or not
+    one string literal for a STRING.
+  - BAD ESCAPE: no such escape after a \. See ESCAPES.
+  - BAD NAME: no letter after a dot.
+  - BAD STRING SIZE: the size is a number, 1 to 255.
+  - BAD SUBSCRIPT: a constant index is not below the size of the array. DIM
+    B(5) has B(0) to B(4).
+  - BAD TAG: no such tag in { }, or no }. {{ is the character {. See TAGS.
+  - BIND NEEDS THE SAME MARK: one name has a $ and the other has none.
+  - BIND OF A FIELD, BIND OF A LABEL: BIND takes neither.
+  - BLOCK STATEMENT AFTER THEN: a block does not start after THEN. Put it on
+    lines of its own, up to ENDIF.
+  - BRANCH OUT OF RANGE: the label is over 127 bytes away. Use JMP.
+  - BRANCH TAKES A LABEL: a number or @name after a branch in ASM.
+:MESSAGES-C
+Errors: Messages, C to F
+  - CALLS NESTED TOO DEEP: more than 8 calls inside each other's arguments.
+  - CASE AFTER CASE ELSE: CASE ELSE is the last.
+  - CASE NEEDS A CONSTANT: ON CASE takes constants. SELECT CASE takes any
+    value.
+  - CASE VALUE OVER 255: ON CASE tests a UBYTE.
+  - CASE VALUE TWICE: one ON CASE has the value in two CASEs.
+  - CONST PARAMETER: name: a parameter AS CONST is not assigned.
+  - DECLARE IN A SUB: move the DECLARE out of the SUB.
+  - DIVISION BY ZERO: / or MOD by a constant 0.
+  - DUPLICATE LABEL name: the ASM block has the label twice, or it names a
+    SUB.
+  - DUPLICATE NAME name: the name is declared already in this SUB, this
+    namespace or the program.
+  - ELSE AFTER ELSE, ELSEIF AFTER ELSE: ELSE is the last part of an IF.
+  - END NAMESPACE IN A SUB: an END SUB is missing before it.
+  - ENDFUNCTION IN A SUB, ENDSUB IN A FUNCTION: the end does not fit the
+    start.
+  - ESCAPE OUT OF RANGE: an escape is over 255.
+  - EXIT CODE OUT OF RANGE: the code after END is 0 to 255.
+  - EXPRESSION TOO COMPLEX: put a part of the expression in a variable. See
+    OPERATORS.
+  - FILE NOT FOUND: name: the file of an #INCLUDE, or the source, is missing
+    or empty.
+:MESSAGES-G
+Errors: Messages, G to M
+  - GOTO ACROSS ROM BANKS, GOTO ACROSS THE REGION, JUMP ACROSS ROM BANKS, JUMP
+    ACROSS THE REGION: only a SUB call goes from one bank to another.
+  - JUMP INTO A BRANCH LEFT OUT: a GOTO names a label in a part of an IF that
+    a constant condition never runs. See IF.
+  - LABEL NOT FOUND: a GOTO names a label that its SUB, or the main program,
+    does not have. In ASM the name follows, and the label is in the same ASM
+    block.
+  - LINE TOO LONG: a line, with the lines joined to it by _, is over 254
+    characters.
+  - LOCAL TO A SUB: name: SHOW.N names the local N from outside SHOW.
+  - LOCALS TOO BIG: the variables of one SUB are over 16384 bytes.
+  - MISSING (: CALL name needs brackets, also with no arguments.
+  - MISSING ( AFTER name: a function or an array needs its bracket.
+  - MISSING ): a bracket is not closed.
+  - MISSING AS: name: a number needs a type, as in DIM B AS UBYTE.
+  - MISSING QUOTE: a string has no closing quote on its line.
+  - MISSING WITH: a call through a pointer is CALL P WITH (1).
+  - MODE MUST BE O.READ, O.WRITE OR O.APPEND: the mode of OPEN is one of these
+    names, not a variable or a number.
+:MESSAGES-N
+Errors: Messages, N to R
+  - NAME TOO LONG: a name has at most 16 characters. Each part of a name with
+    dots is counted alone.
+  - NAMESPACE IN A BLOCK, NAMESPACE IN A SUB: a NAMESPACE stands outside both.
+  - NESTED TOO DEEP: more than 16 blocks inside each other.
+  - NEXT name IS NOT THE FOR VARIABLE: the innermost FOR counts with another
+    variable.
+  - NO DEFAULT: name: after a parameter with a default each one needs a
+    default.
+  - NO ELSE IN A ONE-LINE IF: use IF, ELSE and ENDIF on lines of their own.
+  - NO LINE AFTER _: the last line of the file ends with _.
+  - NO POINTER TYPE FOR @name: @ of a SUB is only for a pointer. See DECLARE.
+  - NO RETURN VALUE IN name: the FUNCTION has no RETURN with a value.
+  - NO SIZE FOR name: a string needs a size, as in DIM A$ * 20.
+  - NO SUCH ADDRESS MODE: the instruction does not take this operand.
+  - NOT A BYTE: an operand after #, or in zero page, is over 255 or an
+    address.
+  - NOT A FIELD TYPE: name: the type of a field is a number type or STRING *
+    n.
+  - NOT A FIELD: name: the TYPE has no such field.
+  - NOT A LABEL: name: a GOTO names something else.
+  - NOT A MEMBER OF name: the value is not in the ENUM of the parameter.
+  - NOT A NAMESPACE: name: the name before a dot is no namespace, SUB, ENUM or
+    record.
+  - NOT A POINTER: name: CALL name, and name is a variable that is no pointer.
+  - NOT A SIMPLE NAME: name: a declaration takes no dot in the name.
+  - NOT A SUB: name: CALL or #KEEP names something else.
+  - NOT A VARIABLE: name: an assignment, a FOR or INPUT to a CONST, a SUB or
+    an array with no index.
+  - NOT ALLOWED IN A NAMESPACE: only declarations and SUBs stand in a
+    NAMESPACE.
+  - NOT AN ENUM: name: AS ENUM.name needs an ENUM above it.
+  - NOT YET: A START VALUE: assign the value on a line of its own.
+  - NOT YET: AN ARRAY OR A STRING AT AN ADDRESS: DIM ... AT takes one number.
+  - NOT YET: STRING ARRAYS: use an array of records with a STRING field.
+  - NUMBER TOO BIG: a LONG constant where 16 bits are the most.
+  - ON CASE NEEDS A BYTE: use SELECT CASE for wider values.
+  - OUT OF RAM BANKS: the source needs more memory than the compiler has. See
+    COMPILING.
+  - OVERFLOW: a number is over 4294967295.
+  - POS NEEDS 0 OR 1, POS NEEDS 0 TO 3: the number after POS( is a number, not
+    a variable. Only POS(0) and POS(1) can be assigned. See POS.
+  - PROGRAM TOO BIG: the program and its variables pass $9EFF, or the code
+    passes $FFFF. See #REGION_SLOT.
+  - PROGRAM TOO BIG FOR TWO ROM BANKS, PROGRAM TOO BIG FOR THREE ROM BANKS,
+    ROM BANK FULL: the code does not fit the banks of #ROMBANKS.
+  - RAM BANK WRITE IN A REGION: a SUB in a region writes address 0, which
+    selects the RAM bank it runs in.
+  - REGION n FULL: the region is over 8192 bytes. Move a SUB to another slot.
+  - REGION_BYTES NEEDS 0 TO 63: the slot is a number, not a CONST.
+  - RESERVED NAME name: the name is a word of the language.
+  - RETURN NEEDS A VALUE: a RETURN in a FUNCTION gives a value.
+  - RETURN OUTSIDE SUB: use END to end the program.
+:MESSAGES-S
+Errors: Messages, S to Z
+  - SELECT CASE NEEDS A STRING VARIABLE: put a joined string in a variable
+    first.
+  - STATEMENT BEFORE CASE: ON CASE and SELECT CASE have a CASE next.
+  - STEP 0, STEP MUST BE A CONSTANT, STEP TOO BIG: the step is a constant, not
+    0, that fits the counter.
+  - STRINGAT CANNOT BE ASSIGNED: StringAt only reads.
+  - SUB INSIDE A BLOCK, SUB INSIDE SUB: an end is missing before the SUB.
+  - SUB name HAS NO VALUE: a SUB is used in an expression, or has a RETURN
+    with a value. Use a FUNCTION.
+  - SUB WITH A TYPE: USE FUNCTION: a SUB has AS after its brackets.
+  - SUBS CALL EACH OTHER: a SUB comes back to itself through other SUBs.
+  - SYNTAX ERROR: the line does not follow the rules. A statement with a wrong
+    name, two statements on one line with a :, and a SUB called without
+    brackets give it too.
+  - TO VALUE OUT OF RANGE, TO VALUE TOO BIG: the limit of a FOR does not fit
+    the counter.
+  - TOO BIG FOR A BYTE: name, TOO BIG FOR A WORD: name, TOO BIG FOR A LONG:
+    name: the value of a CONST or an ENUM member does not fit its type.
+  - TOO BIG FOR A PARAMETER: name: a parameter has the type of an ENUM with a
+    member over 255.
+  - TOO BIG FOR A STRING: name: a string CONST is over 255 characters.
+  - TOO MANY ASM LABELS: one ASM block has at most 32 labels, and 32 jumps to
+    labels further down.
+  - TOO MANY BINDS TO WORDS: a program has at most 64 BINDs to words of the
+    language.
+  - TOO MANY BRANCHES TO LEAVE OUT, TOO MANY SUBS TO LEAVE OUT: more than
+    8192.
+  - TOO MANY CONST STRINGS: the string CONSTs are over 2048 bytes together.
+  - TOO MANY DEFAULTS: a program has at most 255 default values.
+  - TOO MANY NAMES: a program has at most 4080 names. See COMPILING.
+  - TOO MANY STRINGS: the string literals, with 2 bytes more for each, are
+    over 8192 bytes, or there are more than 4096.
+  - TOO MANY TYPES: a program has at most 240 TYPEs.
+  - TOO SMALL: name: the value of a CONST is under the range of its type.
+  - TYPE IN A SUB: move the TYPE out of the SUB.
+  - TYPE MISMATCH: a string where a number belongs, or a number where a string
+    does.
+  - TYPE OVER 255 BYTES: the fields of one record are over 255 bytes.
+  - TYPE WITH NO FIELDS: a TYPE has at least one.
+  - UNDECLARED NAME name: the name has no DIM, CONST, SUB or FUNCTION, or is
+    spelled another way there.
+  - USE AS ENUM.name: write AS ENUM.name, not AS name.
+  - VALUE NOT A CONSTANT: the value of a CONST or an ENUM member is worked out
+    by the compiler.
+  - name DOES NOT MATCH name: the SUB differs from the DECLARE of the pointer.
+  - WRONG NUMBER OF ARGUMENTS: the call has more or fewer arguments than the
+    SUB has parameters.
+
+  See COMPILING.
 :MID$
 MID$
   MID$(s, start, count) is count characters of s from position start. The
@@ -1873,7 +2198,7 @@ MID$
   HELPUXC STRINGS gives the rest.
 :MOD
 MOD
-  HELPUXC SIGNED gives MOD.
+  HELPUXC OPERATORS gives MOD.
 :NAMES
 Types: Names
   A name is a letter, then letters, digits and _, 16 at most, then a $ for a
@@ -1918,6 +2243,9 @@ NEXT
 :NOFILE
 NOFILE
   HELPUXC OPEN gives NOFILE.
+:NOT
+NOT
+  HELPUXC OPERATORS gives NOT.
 :OPEN
 Files: OPEN
   F = OPEN(name$, mode) returns a handle, a UWORD. The name is a literal or
@@ -1944,12 +2272,77 @@ Files: OPEN
   - PRINT # and WRITE to a handle opened with O.READ write nothing.
   - O.APPEND on a file that is there gives a handle that only writes. READ
     from it returns 0, and INPUT # and LINPUT # read nothing.
+:OPERATORS
+Operators
+  Operators join values into an expression. Brackets go first, then the
+  operators in this order. Operators on one line of the list have the same
+  rank and run from left to right.
+
+    -x                      minus
+    *   /   MOD
+    +   -
+    <<  >>                  shift left, shift right
+    =   <>  <  <=  >  >=
+    NOT
+    AND
+    OR  XOR
+
+    PRINT 2 + 3 * 4; (2 + 3) * 4
+    PRINT 1 << 2 + 1
+    PRINT NOT 3 = 4
+    PRINT 3 > 2; 2 > 3
+
+  This prints 14  20, then 8, then 1, then 1  0. The second line shifts by 3,
+  and the third is NOT (3 = 4).
+
+  - A compare gives 1 when it is true and 0 when it is not.
+  - NOT x is 1 when x is 0, and 0 for any other x. It does not flip the bits.
+    x XOR $FF does that for a UBYTE, and x XOR $FFFF for a UWORD.
+  - AND, OR and XOR work on each bit: 6 AND 3 is 2, 6 OR 3 is 7 and 6 XOR 3 is
+    5.
+  - / drops the remainder, and MOD gives it: 7 / 2 is 3, and 7 MOD 2 is 1.
+  - x << n and x >> n move the bits of x by n places.
+  - + joins two strings, and the six compares work on two strings. See
+    STRINGS.
+  - There is no operator for powers, and no += or -=.
+
+  Errors with operators:
+
+  - TYPE MISMATCH: a string and a number in one operator, or a string in an
+    operator other than + and the compares.
+  - DIVISION BY ZERO: / or MOD by a constant 0 stops the compile. By a
+    variable that is 0, it stops the program. See MESSAGES.
+  - EXPRESSION TOO COMPLEX: more than 32 operators and brackets wait for their
+    right side, or more than 16 values wait on the expression stack. Put a
+    part of the expression in a variable first.
+
+  See TYPES, STRINGS, CONTROL.
+
+  More: WIDTH, AND-OR.
 :OPTIONS
 Options
-  To be written: the #DEFINE UXC.* lines.
+  Options are switches of pyuxc, the statements ERRORS ON and ERRORS OFF, and
+  lines of the source that start with #. For the switches see COMPILING, and
+  for the statements ERRORS.
+
+  The # lines:
+
+  - #INCLUDE "NAME" compiles another file in its place. See #INCLUDE.
+  - #KEEP keeps SUBs that the program does not call.
+  - #ORG address and #DATA address place the code and the variables. See #ORG.
+  - #STRINGFILE "path" puts the string literals in a file of their own.
+  - #ROMBANKS first, second [, third] [, name] splits a program for ROM. See
+    #ROMBANKS.
+  - #REGION_SLOT n puts the SUBs after it in a RAM bank. See #REGION_SLOT.
+
+  #ORG, #DATA, #STRINGFILE and #ROMBANKS stand once each, and hold for the
+  whole source wherever they are. Any other word after # stops the compile
+  with SYNTAX ERROR.
+
+  More: #KEEP, #STRINGFILE.
 :OR
 OR
-  HELPUXC CONTROL gives OR.
+  HELPUXC OPERATORS gives OR.
 :OUTPUT
 Compiling: Output
   pyuxc prints the compiler's screen lines, then one result line. The screen
@@ -2053,6 +2446,43 @@ POS
 
   This prints 3 after ABC, then 10 starting at column 10.
 :PRINT
+PRINT
+  PRINT items writes numbers and strings to standard output, the screen unless
+  the shell sends it to a file. PRINT alone ends the line.
+
+    DIM N AS UWORD, S$ * 10
+    N = 42
+    S$ = "ABC"
+    PRINT "TOTAL"; N
+    PRINT S$; S$, S$
+    PRINT 1; -2; 3
+    PRINT "NO LINE END";
+
+  This prints:
+
+    TOTAL 42
+    ABCABC        ABC
+     1 -2  3
+    NO LINE END
+
+  - An item is any expression: PRINT N * 2; LEFT$(S$, 2).
+  - ; prints the next item right after the last. Two items with nothing
+    between them do the same: PRINT "TOTAL" N.
+  - , moves to the next print zone. The zones start at columns 0, 14, 28, 42
+    and 56. From column 56 on, a comma starts a new line.
+  - A ; or , at the end leaves the cursor on the line. Without it PRINT ends
+    the line.
+  - A number has a space after it, and a space or a minus sign in front.
+    LTRIM$(STR$(N)) has neither: PRINT LTRIM$(STR$(N)); "%" prints 42%.
+  - A compare prints 1 or 0.
+  - CHR$(34) prints a quote.
+  - There is no TAB, SPC or USING. POS moves the cursor, and STR.PADL of
+    STR.UXI lines up numbers: PRINT STR.PADL(STR$(N), 6).
+  - Colors and other screen codes go in the string. See TAGS and ESCAPES.
+  - PRINT #F writes to a file. See FILES.
+
+  See STRINGS, POS, FILES.
+:PRINT#
 Files: PRINT # and CLOSE
   PRINT #F, items works as PRINT does, and writes to the handle.
 
@@ -2067,9 +2497,6 @@ Files: PRINT # and CLOSE
 
   CLOSE F closes the handle. CLOSE of handle 0, 1 or 2 does nothing. CLOSE of
   a handle that is not open, NOFILE included, does nothing.
-:PRINT#
-PRINT#
-  HELPUXC PRINT gives PRINT#.
 :READ
 Files: READ and WRITE
   N = READ(F, address, max) reads up to max bytes from the file into memory at
@@ -2189,6 +2616,24 @@ RTRIM$
   TRIM$("  AB C ") is "AB C", LTRIM$(" 5") is "5", and RTRIM$("ADA   ") is
   "ADA". Only the space, code 32, is trimmed. All three are reserved words.
   HELPUXC STRINGS gives the rest.
+:RUNTIME
+Errors: Run-time errors
+  An error in the running program prints the message and an address, and ends
+  the program with exit code 255:
+
+    ?BAD SUBSCRIPT ERROR AT $0821
+
+  The address is the place in the program that found the error. In a region
+  the RAM bank stands before it, as in $07:A06E.
+
+  - BAD SUBSCRIPT: an array index is not below the size of the array. ERRORS
+    OFF leaves this test out. See ARRAYS and ERRORS.
+  - DIVISION BY ZERO: the right side of / or MOD is 0.
+  - FILE NOT OPEN: PRINT #, INPUT #, LINPUT #, READ or WRITE has a handle that
+    is not open. Test the result of OPEN for NOFILE. See FILES.
+  - LOAD ERROR: the program could not read its regions from its file. See
+    #REGION_SLOT.
+  - OUT OF MEMORY: no RAM bank is free for a region.
 :SELECT
 SELECT CASE
   SELECT CASE v ... END SELECT runs the first CASE whose test matches v. v is
@@ -2792,9 +3237,38 @@ WAITKEY
 :WHILE
 WHILE
   HELPUXC DO gives WHILE.
+:WIDTH
+Operators: Width of a result
+  A result is as wide as the wider of the two sides, and a shift as wide as
+  its left side. What does not fit is lost, with no error. A bigger variable
+  on the left of the = does not change that.
+
+    DIM A AS UBYTE, B AS UBYTE, W AS UWORD
+    A = 200
+    B = 100
+    W = A + B
+    PRINT W
+    W = A
+    W = W + B
+    PRINT W
+
+  This prints 44, then 300. A + B is a UBYTE and wraps at 256. W + B is a
+  UWORD.
+
+  - A UBYTE wraps at 256, a WORD or UWORD at 65536, and a LONG or ULONG at 32
+    bits.
+  - A constant over 255 is as wide as a WORD: with the A above, A + 300 is 500
+    and A + 100 is 44.
+  - Two constants are worked out by the compiler at 16 bits or more: 200 + 100
+    is 300.
+  - With the A above, A * 2 is 144 and A << 4 is 128.
+  - For signed numbers and LONG see TYPES.
 :WORD
 WORD
   HELPUXC TYPES gives WORD.
 :WRITE
 WRITE
   HELPUXC READ gives WRITE.
+:XOR
+XOR
+  HELPUXC OPERATORS gives XOR.
