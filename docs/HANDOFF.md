@@ -19,7 +19,18 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-26), the full suite, and the outdated tests brought up to date, committed:
+Resume here (2026-12-26), a trial release zip of `7fe405f`, booted headless, not tried by the user:
+
+- `build/trial-2026-12-26/6502DOS-trial-2026-12-26-win.zip`, local. It is not in `release/` or on GitHub.
+- It holds the card without the leftovers, `6502DOS.IMG` and `UXC-HELP.md`. `VER` gives 0.1.4 Beta 4, as in
+  the release before, so a release needs a new version first.
+- To build from a commit, unpack it with `git -c core.autocrlf=false -c core.eol=lf archive`. Without that the
+  sources get CR LF, and the build copies some of them to the card. Build with `--force`: all files have one
+  date, so the build skips programs.
+- Build 41.12 s, outer 41.55 s, every program compiled, while another session worked on this PC. An earlier
+  one took 30.51 s, outer 30.73 s. The baseline stays 28.72 s.
+
+Before that (2026-12-26), the full suite, and the outdated tests brought up to date, committed:
 
 - The full suite ran on a copy of `37366f6`: 113 tests of `tests`, 31 of MSBASIC and 217 of the compiler.
   309 passed. None of the 52 that failed shows a fault in a program. The 52 `STOPPED_TESTS` did not run.
@@ -29,8 +40,10 @@ Resume here (2026-12-26), the full suite, and the outdated tests brought up to d
   BANKTRAP, DBLOGIC, DBMEM, DBMOD, FP, HEAP, HELPBIDX, HELPDBIDX, HELPIDX, HELPSW2, SHELL, SHRUN, ARRAYW,
   `linein.rom.out` and `screen.rom.out`. DBLOGIC and HELPBIDX have new keys too. The files from before are
   in `build/goldens-2026-12-26`.
-- All 52 pass with a limit of 20 s on a PC under full load. Open: PUSHD takes 5.1 s with little load, past
-  its limit of 5 s; it took 4.2 s in November. Time it again on a quiet PC.
+- All 52 pass with a limit of 20 s on a PC under full load.
+- PUSHD took 4.6 to 5.0 s on a quiet PC, at its limit of 5 s, so it is two tests now, local: PUSHD, the
+  moves and the list, 2.2 s, and PUSHD2, wrong parameters, the full stack and `POPD -c`, 3.4 s. Together they
+  hold each command and each line of the old test.
 - The `STORE` topic of HELPXBASE gives 5888 bytes for the variables. `HELPXBASE.IDX` does not change.
 - Build in the copy 40.23 s, outer 40.57 s, every program compiled, on the loaded PC. Not a baseline.
 
