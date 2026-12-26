@@ -95,8 +95,8 @@ RELEASE_ZIPS = os.path.join(ROOT, "release")
 # The files beside 6502DOS.IMG in the release.
 RELEASE_TEXTS = (os.path.join(ROOT, "LICENSE"), os.path.join(ROOT, "NOTICE"), uxchelp.SOURCE)
 # The names in the folder card left off the release card, * as in a file pattern: *.HIS is what XT's
-# prompts remember.
-RELEASE_SKIP = ("WIDE.TXT", "TEST", "ss111", "*.HIS")
+# prompts remember, and cmds.bin the lines typed in XBASE.
+RELEASE_SKIP = ("WIDE.TXT", "BIG.TXT", "TEST", "ss111", "test.PAL", "test.SPR", "gobugs.cmd", "*.HIS", "cmds.bin")
 # x16emu and the DLLs it loads, copied to build/release/x16emu from the folder of x16emu.exe,
 # whose path is the environment variable EMU. Their licences are in tools/release/x16emu.
 EMU = os.path.dirname(os.environ.get("EMU", r"C:\8bitProgramming\x16emu\x16emu.exe"))

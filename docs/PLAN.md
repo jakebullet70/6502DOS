@@ -1484,7 +1484,8 @@ Folders:
   ROM and the card, and the licences of x16emu, SDL2, zlib and winpthreads. That `6502DOS.IMG` is
   4 MB and holds the folder `card` less the names in `RELEASE_SKIP`, `CMDSHELL.COM`,
   `ROMSHELL.COM`, `MSBASIC.COM`, `DOS` and `UTILS`. `RELEASE_SKIP` holds `TEST`, `WIDE.TXT`,
-  `ss111` and `*.HIS`, the history files of `XT`.
+  `BIG.TXT`, `ss111`, `test.PAL`, `test.SPR`, `gobugs.cmd`, `*.HIS`, the history files of `XT`, and
+  `cmds.bin`, the history of XBASE.
   Then it zips `build/release` to `release/6502DOS-VERSION-win.zip`, under the folder
   `6502DOS`. VERSION comes from `VERSION` and `VERSION_LABEL` in `tools/api.py`, as in
   `0.1.0-beta1`. The folder `release` is tracked.
