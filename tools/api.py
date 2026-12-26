@@ -18,10 +18,10 @@ Conventions for every call:
   change.
 """
 
-VERSION = (0, 1, 3)
+VERSION = (0, 1, 4)
 # The release label, printed after the version by the boot banner. The shell's VERSION in
 # src/bas/CMDSHELL.UXI prints the same label.
-VERSION_LABEL = "Beta 3"
+VERSION_LABEL = "Beta 4"
 
 # The entry of call 0, in RAM. The gate code runs below it; the page holds 64 entries.
 GATE_ENTRIES = 0x0340

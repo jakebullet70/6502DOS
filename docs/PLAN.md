@@ -1476,7 +1476,8 @@ Folders:
   loads in the folder `x16emu`. `tools/release` holds `RUN.BAT`, which starts x16emu with the
   ROM and the card, and the licences of x16emu, SDL2, zlib and winpthreads. That `SD.IMG` is
   4 MB and holds the folder `card` less the names in `RELEASE_SKIP`, `CMDSHELL.COM`,
-  `ROMSHELL.COM`, `MSBASIC.COM`, `DOS` and `UTILS`. `RELEASE_SKIP` holds `TEST` and `WIDE.TXT`.
+  `ROMSHELL.COM`, `MSBASIC.COM`, `DOS` and `UTILS`. `RELEASE_SKIP` holds `TEST`, `WIDE.TXT`,
+  `ss111` and `*.HIS`, the history files of `XT`.
   Then it zips `build/release` to `release/6502DOS-VERSION-win.zip`, under the folder
   `6502DOS`. VERSION comes from `VERSION` and `VERSION_LABEL` in `tools/api.py`, as in
   `0.1.0-beta1`. The folder `release` is tracked.

@@ -1718,7 +1718,7 @@ SUB RUN_LINE()
         DO_BIND()
       CASE "VERSION", "VER"
         EXPECT_END()
-        IF FAILED = 0 THEN PRINT "6502DOS V"; DOS.VERSION(); " Beta 3"   ' VERSION_LABEL in tools/api.py
+        IF FAILED = 0 THEN PRINT "6502DOS V"; DOS.VERSION(); " Beta 4"   ' VERSION_LABEL in tools/api.py
       CASE "EXIT"
         EXPECT_END()
         IF FAILED THEN RETURN

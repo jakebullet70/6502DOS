@@ -89,8 +89,9 @@ RELEASE = os.path.join(BUILD, "release")
 RELEASE_STAGE = os.path.join(BUILD, "release-card")
 RELEASE_FILES = os.path.join(ROOT, "tools", "release")
 RELEASE_ZIPS = os.path.join(ROOT, "release")
-# The files of the folder card left off the release card.
-RELEASE_SKIP = ("WIDE.TXT", "TEST")
+# The names in the folder card left off the release card, * as in a file pattern: *.HIS is what XT's
+# prompts remember.
+RELEASE_SKIP = ("WIDE.TXT", "TEST", "ss111", "*.HIS")
 # x16emu and the DLLs it loads, copied to build/release/x16emu from the folder of x16emu.exe,
 # whose path is the environment variable EMU. Their licences are in tools/release/x16emu.
 EMU = os.path.dirname(os.environ.get("EMU", r"C:\8bitProgramming\x16emu\x16emu.exe"))
@@ -358,9 +359,10 @@ def make_test_rom():
         out.write(image)
 
 
-def copy_into(folder, sources):
-    """Copy the files and folders in sources into the folder, without names that start with a dot."""
-    ignore = shutil.ignore_patterns(".*")
+def copy_into(folder, sources, skip=()):
+    """Copy the files and folders in sources into the folder, without names that start with a dot
+    and, inside a folder, the names in skip."""
+    ignore = shutil.ignore_patterns(".*", *skip)
     os.makedirs(folder, exist_ok=True)
     for source in sources:
         target = os.path.join(folder, os.path.basename(source))
@@ -371,11 +373,12 @@ def copy_into(folder, sources):
 
 
 def stage_card(stage, sources):
-    """Empty the folder stage and fill it with CARD_FOLDERS and the files and folders in sources."""
+    """Empty the folder stage and fill it with CARD_FOLDERS and the files and folders in sources,
+    without the names in RELEASE_SKIP."""
     shutil.rmtree(stage, ignore_errors=True)
     for folder in CARD_FOLDERS:
         os.makedirs(os.path.join(stage, *folder.split("/")), exist_ok=True)
-    copy_into(stage, sources)
+    copy_into(stage, sources, RELEASE_SKIP)
 
 
 def make_card(tests, image):

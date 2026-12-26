@@ -19,7 +19,25 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-25), `docs/TODO.md` item B26, the short name of a long name, and `COPY TO` of
+Resume here (2026-12-25), the release 0.1.4 Beta 4, built, tested on the PC, committed, not
+run on the Pi 4 or on a real X16:
+
+- `release/6502DOS-0.1.4-beta4-win.zip`, 13 files, from `build.py --release --force`. The ROM's md5 is
+  `6a12562c61bc2a6d6b09032754d1a410`. A build that compiles every program takes 28 s; with `--release`
+  alone 6.9 s, other programs running beside it. The forced build changed no program but `CMDSHELL.COM`,
+  which holds the version.
+- The version is in `tools/api.py`, `src/bas/CMDSHELL.UXI`, `card/startup.cmd` and `README.md`.
+- `RELEASE_SKIP` leaves `ss111` and the history files of `XT` off the release card, `*.HIS`.
+- All 164 tests on this ROM: 128 give their golden, and the other 36 differ from the ROM of `855d8d3` in
+  the version only.
+- One session of the shell, `XBASE`, `BASIC`, `XCOPY`, `DELTREE` and `CHKDSK` on the zip's files gives the
+  same in x16emu R49 and in `C:\dev\X16BareMetal\build\x16bm.exe`, the PC build of the Pi's core. The
+  Pi's kernel boots it in QEMU and writes files. The card has no fault after any of them.
+- `C:\dev\X16BareMetal\payload` holds the four files of the release, committed there.
+  `C:\dev\X16BareMetal\build\card-dos-0.1.4` holds the ROM and the card as a 64 MB image, for the Pi's
+  card.
+
+Before that (2026-12-25), `docs/TODO.md` item B26, the short name of a long name, and `COPY TO` of
 B17, built, tested, committed. No bug of the list's section B is open:
 
 - `match_entry` in `src/asm/fat32.s` compares the entry's 8.3 name when the long name does not match,

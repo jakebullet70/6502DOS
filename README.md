@@ -10,12 +10,33 @@ No code comes from MS-DOS. MS-DOS 2.0 is x86 code, so only its design carries ov
 
 ## Status
 
-This is beta 3, version 0.1.3. The banner reads `6502DOS V0.1.3 Beta 3`. The API in
+This is beta 4, version 0.1.4. The banner reads `6502DOS V0.1.4 Beta 4`. The API in
 `docs/API.md` is frozen, save the parts that `docs/PLAN.md` section 13 marks unstable. `SYSINIT`
 and `CONFIG.SYS` are not built yet. EDIT and XBASE are betas.
 
 6502DOS runs on x16emu R49. It reads files from the SD card, or from a folder of the PC through
 the emulator's host file system.
+
+## New in beta 4
+
+- `SHUTDOWN` turns the computer off after a 30-second count, or at once with `-NOW`. `RESTART`
+  restarts it. `VOL` sets the volume of the bell.
+- Every command takes the 8.3 name of a long name: `LONGTA~1.DB` is `Longtablename.DB`.
+- `XBASE` keeps its memory variables after a division. In beta 3 a division, or a number read with
+  decimals, could lose them.
+- `CREATE` and `COPY TO` in `XBASE` refuse a table that is open. In beta 3 they could empty it. `USE`
+  refuses the table of the other work area.
+- `COPY` does not copy a file onto itself.
+- `EDIT`, `HELPED`, `FONTEDIT`, `SPRITEEDIT` and `THEMED` report a save that fails, as on a full card.
+  `ZIP` keeps the old archive until the new one is complete, and `UNZIP` deletes a file that it
+  could not write in full.
+- The console gets its screen back when a program ends, whatever the program did to VERA.
+- Keys typed while a program is busy wait in a longer queue, of 63 keycodes.
+- For programs: the PS/2 mouse, a routine at each VSYNC and at a BRK, free RAM banks that follow
+  each other from bank 1, and the memory `$A9` to `$FF` and `$0400` to `$07FF`.
+
+The ROM and the folder `C:\sys` go together: take both from the release. Compile again each program of
+yours that reads `P1$` to `P9$` or `PATH$`.
 
 ## New in beta 3
 
@@ -46,7 +67,7 @@ the emulator's host file system.
 
 ## Running it
 
-The release is a zip for Windows, `6502DOS-0.1.3-beta3-win.zip`. It unzips to the folder
+The release is a zip for Windows, `6502DOS-0.1.4-beta4-win.zip`. It unzips to the folder
 `6502DOS`, which holds `6502DOS.ROM`, `SD.IMG` (a 4 MB FAT32 card),
 `LICENSE`, `NOTICE`, `RUN.BAT`, and x16emu R49 with its DLLs and licences in the folder
 `x16emu`. `RUN.BAT` starts 6502DOS:
@@ -97,7 +118,7 @@ C:\>HELPXBASE
 | Path | Holds |
 |---|---|
 | `C:\startup.cmd` | The start-up script |
-| `C:\sys` | `ROMSHELL.COM`, which starts the shell in ROM; `CMDSHELL.COM`, the same shell built to run from RAM; `BASIC.COM`, which starts Microsoft BASIC in ROM bank 2; `XBASE.COM`, which starts XBASE in ROM banks 6 to 8; `HDIR`, `HELPED`, `GUIDEMO`; `EDIT`, `TED`, `VIEW`, `XT`, `MORE`, `HEAD`, `TAIL`, `GREP`, `TREE`, `XCOPY`, `DELTREE`, `SUBST`, `ZIP`, `UNZIP`, `CHKDSK`, `SI`, `FONT`, `PUSHD`, `POPD`, `HELP`, `HELPBAS`, `HELPXBASE`, and the commandlets `DATE`, `TIME`, `UPTIME`, `MEM`, `DISKFREE`, `DISKINFO`, `WHERE`, `EXIST`, `REG`, `CONCOLOR` |
+| `C:\sys` | `ROMSHELL.COM`, which starts the shell in ROM; `CMDSHELL.COM`, the same shell built to run from RAM; `BASIC.COM`, which starts Microsoft BASIC in ROM bank 2; `XBASE.COM`, which starts XBASE in ROM banks 6 to 8; `HDIR`, `HELPED`, `GUIDEMO`; `EDIT`, `TED`, `VIEW`, `XT`, `MORE`, `HEAD`, `TAIL`, `GREP`, `TREE`, `XCOPY`, `DELTREE`, `SUBST`, `ZIP`, `UNZIP`, `CHKDSK`, `SI`, `FONT`, `PUSHD`, `POPD`, `HELP`, `HELPBAS`, `HELPXBASE`, `SHUTDOWN`, `RESTART`, and the commandlets `DATE`, `TIME`, `UPTIME`, `MEM`, `DISKFREE`, `DISKINFO`, `WHERE`, `EXIST`, `REG`, `CONCOLOR`, `VOL` |
 | `C:\sys\themes` | The fonts and color themes; `THEMED`, `FONTEDIT` |
 | `C:\sys\basic` | `HELPBAS.HLP` and `HELPBAS.IDX`, the BASIC help that `HELPBAS` reads |
 | `C:\sys\xbase` | `XBASE.STR`, the text of XBASE; `HELPXBASE.HLP` and `HELPXBASE.IDX`, the help that `HELPXBASE` reads; `MODSTRU.COM` |

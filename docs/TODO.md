@@ -106,8 +106,9 @@ The first 10 were read again in the source after the review found them.
 - R1. `tools/build.py:401` copies all of `card` into the release, less `WIDE.TXT` and `TEST`.
   `RUNHOST.BAT:6` runs the emulator with `-fsroot card`, so a session writes into that folder.
   The beta 3 image holds `ss111/`, `help/` with 6 stray copies, the XT history files, `h3.cmd`,
-  `t2.prg`, `BUGS.BAK`, `temp.bas`, `test.PAL`, `test.SPR` and `test_zip.ZIP`. Build the stage
-  from a manifest, or from `git ls-files card` plus the build's outputs.
+  `t2.prg`, `BUGS.BAK`, `temp.bas`, `test.PAL`, `test.SPR` and `test_zip.ZIP`. `RELEASE_SKIP` leaves
+  `ss111/` and the history files out since beta 4. Build the stage from a manifest, or from
+  `git ls-files card` plus the build's outputs.
 - R2. `RUNHOST.BAT` runs on the working card. A scratch copy keeps sessions out of `card`.
 - R3. `tools/tests.py:299-300` copies all of `card/sys` to the test card, with the INI and the
   history files. A golden then depends on the last session.
