@@ -19,8 +19,8 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-26), `HELPUXC` and the manual in the release zip, built, tested on the PC,
-committed:
+Resume here (2026-12-26), `HELPUXC` and the manual in the release zip, built, tested on the PC
+and by the user on the Pi 4, committed:
 
 - `HELPUXC [topic]`, `src/dos/HELPUXC.UXB`, prints the UXCBASIC help from
   `C:\sys\uxcbasic\HELPUXC.HLP`, as `HELPBAS` does for BASIC. `tools/uxchelp.py` makes that file from
@@ -36,7 +36,8 @@ committed:
 - Tests: `HELPUXC`, new, 3.3 s, `HELPSW` and `HELPSW3` pass. `HELPIDX`, `HELPBIDX` and `HELPDBIDX` fail on
   goldens from before this change: old topic counts, and the old place of `HELPBAS.IDX`.
 
-Before that (2026-12-26), TED in place of EDIT, built, tested on the PC, committed:
+Before that (2026-12-26), TED in place of EDIT, built, tested on the PC and by the user on the
+Pi 4, committed:
 
 - The key E of `XT` and `MODIFY COMMAND` of XBASE run `C:\sys\TED.COM`. To go back to `EDIT`, change
   `XT.UXB`, `DO_MODIFY` in `src/bank6/DB_DO.UXI`, and the texts in `XT.HLP`, `HELP.HLP` and `HELPXBASE.HLP`.
