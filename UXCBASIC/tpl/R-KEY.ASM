@@ -3,11 +3,13 @@
 ;
 ; The KERNAL queues one byte a key, and two keys can share it: Down and Ctrl+Q are both $11. So
 ; the handler R_KEYHOOK, at the KERNAL's vector $032E, takes the keys below. It queues KEY_EXT and
-; then a scan code for an extended key. No key gives KEY_EXT as a character in ISO mode.
+; then a scan code for an extended key. KEY_EXT is no scan code, and no keyboard layout of ROM R49
+; types it in ISO mode.
 ;   the cursor and editing keys, F1 to F12, Backspace, Tab, Enter, Space, Pause and Menu
 ;   the left Alt with a letter, a digit, - or =, and Ctrl with a digit, - or =
 ;   Ctrl with a letter, [ \ or ] while Shift is held or Caps Lock is on, which the KERNAL drops
-; Every other key goes on to the KERNAL, so the keyboard layout holds. The keys above are taken by
+; Every other key goes on to the KERNAL, so the keyboard layout holds. While INPUT or LINPUT reads
+; the keyboard, every key does: the KERNAL's line editor needs its own codes. The keys above are taken by
 ; their place on the US layout. The right Alt is Alt+Ctrl to the KERNAL and types the layout's
 ; characters.
 ;
@@ -15,13 +17,13 @@
 ; no scan code with a letter or a digit.
 ; Trap: the KERNAL's joystick 0, the keyboard, does not see the keys the handler takes.
 
-KEY_EXT  = $80
+KEY_EXT  = $8f
 KEY_VEC  = $032e        ; the KERNAL calls it with a keycode in A, bit 7 set on release
 KBD_PEEK = $febd        ; X = the codes queued
 KBD_MODS = $fec0        ; A = 1 Shift, 2 Alt, 4 Ctrl, 16 Caps Lock on. Changes X
 KBD_PUT  = $fec3        ; queues A, when fewer than 10 are queued
 
-; The startup of a program that uses R_KEY.
+; The startup of a program that uses R_KEY or R_GETKEY.
 T_KEYINIT .block
         #tpl
         .if UXDOS == 0
@@ -75,7 +77,8 @@ give    lda ZP_PTR,x
         cli
         ldx #0
         rts
-unhook  sei
+unhook  #rec jsr, R_LINEIN      ; BASIC reads the keys left with the same editor
+        sei
         #rec lda, R_KEYDATA, R_KEYDATA.old
         sta KEY_VEC
         #rec lda, R_KEYDATA, R_KEYDATA.old+1
@@ -100,7 +103,9 @@ pass    tya                     ; a release, or a key for the KERNAL
         #recind R_KEYDATA, R_KEYDATA.old
 drop    lda #0                  ; a key that gives nothing
         rts
-down    jsr KBD_MODS
+down    #rec lda, R_LINEON
+        bne pass
+        jsr KBD_MODS
         #rec sta, R_KEYDATA, R_KEYDATA.mods
         tya
         cmp #$3e
@@ -212,7 +217,7 @@ full    pla
         .endblock
 
 ; The tables of R_KEYHOOK. codes are the keycodes it takes in any case and gives what they give:
-; KEY_EXT + a scan code, a character, or 0 for nothing. Change codes, gives and count together.
+; $80 + a scan code, a character, or 0 for nothing. Change codes, gives and count together.
 R_KEYTAB .block
 count   = 20
 f1      = 0
@@ -247,10 +252,13 @@ letters = gives + count
         .endblock
 
 ; X = 0: the KERNAL's cursor blinks. X = 1: it stops, and the character under it is as before.
-; Does nothing on a ROM before R49, whose extapi has no blink_enable. Changes A, X and Y.
+; Does nothing after CURSOR OFF, and nothing on a ROM before R49, whose extapi has no
+; blink_enable. Changes A, X and Y.
 S_BLINK .block
         #tpl
         .if UXDOS == 0
+        #rec bit, R_CURHIDE     ; V = hidden
+        bvs old
         lda $01
         stz $01
         ldy $ff80               ; the ROM's version, in ROM bank 0
@@ -261,5 +269,65 @@ S_BLINK .block
         jmp $feab               ; extapi
         .endif
 old     rts
+        #endtpl
+        .endblock
+
+; What POS(1) = v keeps for v = $80 or above, 0 at the start: bit 6 set hides the cursor.
+R_CURHIDE .block
+        #data 1, 1
+        .endblock
+
+; GETKEY(): A = the next byte of the KERNAL's queue, 0 for KEY_EXT and for none. So an extended key
+; gives 0, then its scan code. Keeps X.
+R_GETKEY .block
+        #tpl
+        .if UXDOS == 0
+        phx
+        #rec jsr, S_GETIN
+        cmp #KEY_EXT
+        bne +
+        lda #0
++       plx
+        rts
+        .endif
+        #endtpl
+        .endblock
+
+; Not 0 while INPUT or LINPUT reads the keyboard: R_KEYHOOK takes no key. R_LINEIN sets it, and the
+; end of R_INPUT clears it.
+R_LINEON .block
+        #data 1, 1
+        .endblock
+
+; Before the KERNAL's line editor reads: set R_LINEON, and put the queue in the editor's codes. An
+; extended key is dropped, and Backspace becomes $14. Changes A, X and Y.
+R_LINEIN .block
+        #tpl
+        .if UXDOS == 0
+        php
+        sei                     ; no key comes in between
+        lda #1
+        #rec sta, R_LINEON
+        jsr KBD_PEEK
+next    txa                     ; X = the codes left to read
+        beq done
+        dex
+        phx
+        #rec jsr, S_GETIN
+        cmp #KEY_EXT
+        bne plain
+        #rec jsr, S_GETIN       ; its scan code
+        plx
+        dex
+        bra next
+plain   cmp #8
+        bne +
+        lda #$14
++       jsr KBD_PUT             ; to the end of the queue
+        plx
+        bra next
+done    plp
+        rts
+        .endif
         #endtpl
         .endblock

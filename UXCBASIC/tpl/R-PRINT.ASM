@@ -137,9 +137,15 @@ R_POSSETCOL .block
         #endtpl
         .endblock
 
-; Move the cursor to the row in A, in the same column.
+; Move the cursor to the row in A, in the same column. A = $80 or above leaves the cursor where
+; it is and is kept instead: bit 6 set hides the cursor while the program waits for a key. On
+; 6502DOS con_cursor keeps it.
 R_POSSETROW .block
         #tpl
+        .if UXDOS == 0
+        cmp #$80
+        bcs keep
+        .endif
         phx
         pha
         sec
@@ -149,6 +155,10 @@ R_POSSETROW .block
         #rec jsr, S_PLOT
         plx
         rts
+        .if UXDOS == 0
+keep    #rec sta, R_CURHIDE
+        rts
+        .endif
         #endtpl
         .endblock
 

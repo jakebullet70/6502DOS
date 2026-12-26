@@ -75,7 +75,7 @@ T_POSSETCOL .block
         #endtpl
         .endblock
 
-; Move the cursor to the row in A. POS(1) = v uses it.
+; Move the cursor to the row in A. POS(1) = v uses it. A = $80 is CURSOR ON, and $C0 CURSOR OFF.
 T_POSSETROW .block
         #tpl
         #rec jsr, R_POSSETROW

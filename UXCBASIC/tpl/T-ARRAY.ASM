@@ -168,7 +168,7 @@ R_KEY   .block
         bcs take
         cmp #0
         bne take
-        ldx #0                  ; no key yet: the cursor blinks until one comes
+        ldx #0                  ; no key yet: the cursor blinks until one comes, if not hidden
         #rec jsr, S_BLINK
 wait    #rec jsr, S_GETIN
         cmp #0

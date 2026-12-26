@@ -59,9 +59,14 @@ T_TOP   .block
 T_POSROWS .block
         #tpl
         phx
+        .if UXDOS != 0
         sec
         #rec jsr, S_PLOT
         lda $02
+        .else
+        jsr $ffed               ; SCREEN: X = columns, Y = rows
+        tya
+        .endif
         plx
         #endtpl
         .endblock
@@ -70,19 +75,28 @@ T_POSROWS .block
 T_POSCOLS .block
         #tpl
         phx
+        .if UXDOS != 0
         sec
         #rec jsr, S_PLOT
         lda $03
+        .else
+        jsr $ffed               ; SCREEN: X = columns, Y = rows
+        txa
+        .endif
         plx
         #endtpl
         .endblock
 
-; A = the next key, or 0 when no key is waiting.
+; A = the next key, or 0 when no key is waiting. An extended key gives 0, then its scan code.
 T_GETKEY .block
         #tpl
+        .if UXDOS != 0
         phx
         #rec jsr, S_GETIN
         plx
+        .else
+        #rec jsr, R_GETKEY
+        .endif
         #endtpl
         .endblock
 

@@ -19,27 +19,50 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-26), the keys of the x16 target, part of step 3, built, tested on the PC,
+Resume here (2026-12-26), `POS`, `CURSOR` and `GETKEY` of the x16 target, part of step 3, built, tested
+on the PC, committed:
+
+- `POS(2)` and `POS(3)` give the rows and columns of the KERNAL's screen mode: 60 and 80 in mode 0.
+- `CURSOR OFF` hides the cursor of `WAITKEY`, and `CURSOR ON` shows it. `R_POSSETROW` keeps the value in
+  `R_CURHIDE`, 0 at the start, and `S_BLINK` tests it. `INPUT` and `LINPUT` still show the cursor, as the
+  KERNAL reads the line.
+- `GETKEY` gives 0 and then the scan code for an extended key, as on 6502DOS. `lk_link` hooks the key
+  handler in for `R_GETKEY` too. A program with `GETKEY` and no other key function grows by about 450
+  bytes.
+- The byte before a scan code in the queue is `$8F`, no more `$80`, which is the scan code of Alt+9. None
+  of the 28 layouts of ROM R49 types `$8F` in ISO mode.
+- Fixed, a fault of 1e719b5: in a program with a key function, Backspace and the arrows did not edit in
+  `INPUT` and `LINPUT`. The handler now takes no key while they read, `R_LINEON`. `R_LINEIN` first puts
+  the keys that wait in the KERNAL's codes and drops the extended ones, and the unhook does the same for
+  BASIC. A program with `INPUT` or `LINPUT` grows by 55 bytes.
+- Not as on 6502DOS: Ctrl+C gives 3 and does not end the program.
+- Tests on R49: `GETKEY` with each keycode and 5 sets of modifiers, the 11 sets of `GETEXTKEY` again,
+  `CURSOR` with keys from an IRQ and with random RAM at the start, `INPUT` with and without the key
+  functions, keys typed ahead, and the unhook. Of 86 tests of the suite, 84 give their `.OUT`; `ARRAYW`
+  and `FILEBERR` differ as before. No real keyboard for this part.
+- The 99 program files the build writes and the ROM are the same, and so are the 107 tests and samples
+  that compile for 6502DOS. Build 32.80 s, outer 33.03 s, every program compiled.
+- Next: the libraries `KEYS`, `CONS` and `BANK` in `lib/x16/`, step 4. Left of step 3: the color tags in
+  strings.
+
+Before that (2026-12-26), the keys of the x16 target, part of step 3, built, tested on the PC,
 committed:
 
 - `WAITKEY`, `GETEXTKEY` and `KEYMODS` give on the stock ROM the codes they give on 6502DOS.
   `UXCBASIC/tpl/R-KEY.ASM`, new, holds the key handler, and `R_KEY` in `T-ARRAY.ASM` takes the keys.
 - The KERNAL queues one byte a key, and Down and Ctrl+Q are both `$11`. So the handler, at the vector
-  `$032E`, takes the special keys and queues `$80` and a scan code. Letters go on to the KERNAL and its
+  `$032E`, takes the special keys and queues a prefix and a scan code. Letters go on to the KERNAL and its
   keyboard layout. Ctrl+letter with Shift or Caps Lock is taken too, as the KERNAL drops it.
 - `lk_link` hooks the handler in at the startup of a program that uses `R_KEY`. The keys take about 500
   bytes. `S_EXIT`'s last RTS unhooks the handler, also after a run-time error.
 - Not as on 6502DOS: the keypad gives its digits, Pause gives 3, and the right Alt types the layout's
   characters. The KERNAL's joystick 0 does not see the keys the handler takes.
-- `GETKEY` is not changed: an extended key gives the KERNAL's code, or `$80` and then the scan code in a
-  program that also uses `WAITKEY` or `GETEXTKEY`. On 6502DOS it gives 0 and then the scan code.
 - The cursor of `WAITKEY` blinks from ROM R49 on. An older ROM waits with no cursor; not tested.
 - Tests on R49: each keycode with 11 sets of modifiers against the rules of `kbd_key`, keys from an IRQ,
   the vector after END, END in a SUB and an error, and `KEYEXT1` and `KEYEXT2`. The user's keyboard
   works.
-- The 240 program files and the ROM are the same. Build 56.31 s, outer 56.98 s, every program compiled,
-  with 18 emulators of another project running.
-- Next: `POS(2)`, `POS(3)`, `CURSOR ON` and `OFF`, and `GETKEY`.
+- The 99 program files the build writes and the ROM are the same. Build 56.31 s, outer 56.98 s, every
+  program compiled, with 18 emulators of another project running.
 
 Before that (2026-12-26), the x16 target of pyuxc, step 1 of 6, built, tested on the PC, committed:
 
@@ -56,9 +79,8 @@ Before that (2026-12-26), the x16 target of pyuxc, step 1 of 6, built, tested on
   needs `VERA.UXI`.
 - On the stock ROM R49 in x16emu, 81 of the 83 tests that use no keys, files or 6502DOS calls give their
   `.OUT`. `ARRAYW` and `FILEBERR` differ only in the code address of an error message.
-- The 240 program files compared and the ROM are the same as before, md5
+- The 99 program files the build writes and the ROM are the same as before, md5
   `b045febc01c3364a3d81100dded705f1`. Build 32.14 s with every program compiled, outer 32.55 s.
-- Wrong on x16 until step 3: `POS(2)` and `POS(3)` read junk, and `CURSOR ON` and `OFF` move the cursor.
 - The other steps: 2 a test runner on the stock ROM, 3 the runtime gaps (asm), 4 the libraries in
   `lib/x16/`, 5 regions, 6 the help and the docs. `UXC-HELP.md`, `pyuxc/README.md`, `UXCBASIC/CLAUDE.md`
   and `UXCBASIC/docs/` still say that the stock ROM is not supported.

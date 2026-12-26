@@ -51,10 +51,10 @@ def lk_link():
     cleared. With #DATA the strings, the variables and the array space lie outside the file in
     that order: the startup copies the strings there and one clear covers the rest. The data records follow the pools; the startup sets the first byte
     of those that ask for it to 0. For 6502DOS it also stores the page of the program's end in
-    PSP_TOP. For x16 it starts with the key handler of a program that uses R_KEY. The SUBs
-    nothing calls are left out first, then the global variables nothing names, then the string
-    literals nothing names. Then the long jumps in reach go short, and the JMP around each SUB
-    straight after a SUB goes."""
+    PSP_TOP. For x16 it starts with the key handler of a program that uses R_KEY or R_GETKEY.
+    The SUBs nothing calls are left out first, then the global variables nothing names, then
+    the string literals nothing names. Then the long jumps in reach go short, and the JMP
+    around each SUB straight after a SUB goes."""
     uxc_dead.dd_strip()
     uxc_dead.dv_strip()
     uxc_dead.ds_strip()
@@ -72,10 +72,14 @@ def lk_link():
     g.sy_flags = 1
     uxc_sym.sy_set()
     g.lk_start = g.cb_n
-    g.rt_id = T.R_KEY
-    uxc_code.rt_used()
-    if g.target != "6502dos" and g.rt_got != 0:
-        emit(T.T_KEYINIT)
+    if g.target != "6502dos":
+        g.rt_id = T.R_KEY
+        uxc_code.rt_used()
+        if g.rt_got == 0:
+            g.rt_id = T.R_GETKEY
+            uxc_code.rt_used()
+        if g.rt_got != 0:
+            emit(T.T_KEYINIT)
     uxc_code.rt_close()
     if g.rb_on != 0:
         uxc_rombank.rb_copy()

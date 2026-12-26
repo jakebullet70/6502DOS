@@ -435,6 +435,9 @@ line    clc
         adc #0
         sta ZP_PTR+1
         stz ZP_TMP              ; the length
+        .if UXDOS == 0
+        #rec jsr, R_LINEIN
+        .endif
 next    #rec jsr, S_CHRIN
         cmp #13
         beq cr
@@ -462,7 +465,11 @@ keep    tax
         inc ZP_PTR+1
 +       inc ZP_TMP
         bra next
-done    lda ZP_TMP
+done
+        .if UXDOS == 0
+        #rec stz, R_LINEON
+        .endif
+        lda ZP_TMP
         ldy #1
         sta (ZP_DST),y
         plx
