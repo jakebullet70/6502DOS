@@ -1,0 +1,2 @@
+' ERRCALLFIRST -- a call of an unknown name before the first name of the program
+PRINT TAB(5)

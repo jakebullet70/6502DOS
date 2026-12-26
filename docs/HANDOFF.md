@@ -31,9 +31,10 @@ Resume here (2026-12-26), the gaps in the UXCBASIC manual, built, tested on the 
 - Each of the 174 topics prints as it is in the file, in x16emu on a 64 MB card. The test `HELPUXC` passes.
 - `build.py --only HELPUXC` 0.21 s, outer 0.63 s. The ROM and the programs are the same. The card image in
   X16BareMetal and the one on the Pi 4 have the help from before.
-- Bug, not fixed: pyuxc stops with an `AttributeError` for `sm_n` when a source has an ASM label, or a call
-  of an unknown name such as `PRINT TAB(5)`, before its first name. `sm_n` has no start value in
-  `uxc_state.dim()`.
+- Bug fixed: pyuxc stopped with an `AttributeError` for `sm_n` when a source had an ASM label, or a call of
+  an unknown name such as `PRINT TAB(5)`, before its first name. `uxc_state.dim()` sets `sm_n` to "". The
+  tests are `ASMFIRST` and `ERRCALLFIRST`. The 328 other sources give the same result lines and the same
+  bytes as before. The full suite was not run.
 
 Before that (2026-12-26), `HELPUXC` and the manual in the release zip, built, tested on the PC
 and by the user on the Pi 4, committed:

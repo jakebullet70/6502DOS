@@ -104,6 +104,7 @@ def dim():
                  "br_n", "br_byte_n", "br_full", "em_id", "em_end", "em_start", "em_s", "em_v",
                  "em_fx", "dd_branch_n", "cn_lone"):
         setattr(g, name, 0)
+    g.sm_n = ""
     g.sg_last_text = ""
     g.dd_region_text = ""
 
