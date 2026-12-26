@@ -1,18 +1,18 @@
 ' CONS.UXI: the control codes the stock X16 ROM's screen obeys, as string constants. The names are
 ' those of lib/CONS.UXI, the 6502DOS library, and the colors are the same palette entries.
 '
-' PRINT CONS.RED$; CONS.ON_WHITE$; "Error"; prints Error in red on light gray.
+' PRINT CONS.RED$; CONS.ON_WHITE$; "Error"; CONS.NORMAL$ prints Error in red on light gray.
 '
-' Not as on 6502DOS: there is no CSI$, as the ROM has no escape sequences, and no CLEAR_EOL$ and
-' NORMAL$, as it has no code for them.
+' Not as on 6502DOS: there is no CSI$, as the ROM has no escape sequences.
 '
-' Trap: after an odd number of " in a line, the KERNAL prints these codes as characters, up to the
-' end of the line. LOCATE does not end that. POKE $0381, 0 does.
+' Trap: PRINT obeys CLEAR_EOL$ and NORMAL$, and the ROM does not. In the bytes of a WRITE they do
+' nothing.
 '
 ' Its constants and BINDs add no bytes to a program, and a SUB or FUNCTION adds bytes only when
 ' called. Include it in any file, with or without KEYS.UXI.
 '
-' Checklist: add a name to lib/CONS.UXI too.
+' Checklist: add a name to lib/CONS.UXI too. CLEAR_EOL$ and NORMAL$ are CODE_EOL and CODE_NORMAL in
+' UXCBASIC/tpl/UXC.TPL.ASM. Change both together.
 
 #TARGET X16
 NAMESPACE CONS
@@ -26,8 +26,9 @@ NAMESPACE CONS
   ' The cursor to row 1, column 1.
   CONST CURSOR_HOME$ = !"\19"
 
-  ' CLEAR_SCREEN$ clears the screen and puts the cursor home. CLS$ is CLEAR_SCREEN$.
-  CONST CLEAR_SCREEN$ = !"\147"
+  ' CLEAR_SCREEN$ clears the screen and puts the cursor home. CLEAR_EOL$ blanks from the
+  ' cursor to the end of the line. CLS$ is CLEAR_SCREEN$.
+  CONST CLEAR_SCREEN$ = !"\147", CLEAR_EOL$ = !"\26"
   BIND CLS$ CLEAR_SCREEN$
 
   ' Clears the screen and puts the cursor home: CONS.CLS().
@@ -35,9 +36,10 @@ NAMESPACE CONS
     PRINT CLEAR_SCREEN$;
   END SUB
 
-  ' REVERSE$ swaps the foreground and the background. A second one swaps them back.
+  ' NORMAL$ gives the color the screen had when the program started. REVERSE$ swaps the foreground
+  ' and the background. A second one swaps them back.
   ' Trap: the KERNAL's own reverse code, 18, does nothing in ISO mode, which S_INIT turns on.
-  CONST REVERSE$ = !"\1"
+  CONST NORMAL$ = !"\12", REVERSE$ = !"\1"
 
   ' The foreground colors: palette entries 0, 2, 5, 9, 6, 4, 3 and 15. YELLOW$ is brown and WHITE$
   ' is light gray, as on 6502DOS.

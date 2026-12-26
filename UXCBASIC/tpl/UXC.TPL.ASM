@@ -506,5 +506,68 @@ path    #aby lda, S0
 
         .include "R-KEY.ASM"
 
+; The codes R_PRCHR obeys on the stock ROM. The KERNAL ignores both.
+; Checklist: lib/x16/CONS.UXI has them as CLEAR_EOL$ and NORMAL$. Change both together.
+CODE_EOL    = $1a       ; blank from the cursor to the end of the row, the cursor staying
+CODE_NORMAL = $0c       ; the color ZP_COLOR
+
+; Print the character in A on the stock ROM. Keeps X and Y. Quote mode is turned off first, as the
+; KERNAL prints a code in it as a character. A file, and the byte after code $80, which the KERNAL
+; prints as a character, get every code as it is.
+; WARNING: assumes the KERNAL text screen, VRAM $1B000 with 256 bytes a row.
+R_PRCHR .block
+        #tpl
+        .if UXDOS == 0
+        pha
+        lda $028c               ; the KERNAL's output device
+        cmp #3
+        bne raw
+        bit $038a               ; bit 7: the last code was $80
+        bmi raw
+        stz $0381               ; quote mode
+        pla
+        cmp #CODE_EOL
+        beq eol
+        cmp #CODE_NORMAL
+        bne out
+        lda ZP_COLOR
+        sta $0376
+        rts
+raw     pla
+out     #rec jmp, S_CHROUT
+eol     phx
+        phy
+        php
+        sei                     ; the KERNAL's IRQ moves the VERA address
+        ldx $0263               ; the row the KERNAL's line starts on
+        lda $0380               ; the cursor in that line, which can be longer than a row
+-       cmp $0386               ; the screen's columns
+        bcc +
+        sbc $0386
+        inx
+        bra -
++       tay
+        asl a
+        sta $9f20
+        txa
+        adc #$b0                ; C is clear, from asl
+        sta $9f21
+        lda #$11
+        sta $9f22
+cell    lda #" "
+        sta $9f23
+        lda $0376               ; the color
+        sta $9f23
+        iny
+        cpy $0386
+        bcc cell
+        plp
+        ply
+        plx
+        rts
+        .endif
+        #endtpl
+        .endblock
+
 tpl_count = len(tpl_all)
 index   .word tpl_all

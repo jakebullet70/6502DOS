@@ -13,7 +13,11 @@ T_PRSTR .block
 ; Print the character in A. PRINT "X" and PRINT CHR$(x) use it in place of T_PRSTR.
 T_PRCHR .block
         #tpl
+        .if UXDOS != 0
         #rec jsr, S_CHROUT
+        .else
+        #rec jsr, R_PRCHR
+        .endif
         #endtpl
         .endblock
 

@@ -19,18 +19,37 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-26), `CONS` for the x16 target, part of step 4, built, tested on the PC,
+Resume here (2026-12-26), `CLEAR_EOL$`, `NORMAL$` and quotes on the x16 target, built, tested on the PC,
+committed:
+
+- `PRINT` obeys two codes on x16 that the KERNAL ignores: `$1A` blanks from the cursor to the end of the
+  row, and `$0C` gives the color from the start of the program. `lib/x16/CONS.UXI` has them as `CLEAR_EOL$`
+  and `NORMAL$`. Of the names of `lib/CONS.UXI`, only `CSI$` is left out.
+- `R_PRCHR`, new, at the end of `UXC.TPL.ASM`, prints each character of a string and of `CHR$`. It turns
+  the KERNAL's quote mode off first, so a color code after a `"` works. A file, and the byte after code
+  `$80`, get every code as it is. `WRITE` and the numbers do not go through it.
+- `S_INIT` keeps the color in `ZP_COLOR`, `$2F`. `DOS.SET_COLOR` for x16 has to set it too, with `$0376`.
+- An x16 program that prints strings grows by 98 bytes, any other by 5. Printing 12000 characters takes 57
+  ticks in place of 53.
+- Found, not changed: on 6502DOS the last 18 bytes of `R_PRSTR` before its RTS, the loop for the stock
+  ROM, are never reached. Each program that prints a string has them.
+- Tests on R48 and R49: both codes at the start, in and at the end of a row, in a wrapped line, in the last
+  cell, in 5 screen modes and in a string variable, with two start colors; quotes; each byte after `$80`; a
+  file. With the compiler from before, all but the last two fail. Of the suite, 84 tests run twice after one LOAD
+  give their `.OUT` both times, but for the code address in `FILEBERR`. The 20 tests with keys, files or
+  typed input print the same as before.
+- For 6502DOS the 108 tests and samples that compile, the 99 program files the build writes and the ROM
+  are the same. Build 34.17 s, outer 34.41 s, every program compiled, with tests running beside it. The
+  baseline stays 28.72 s.
+- Next: `BANK` in `lib/x16/`. Left of step 3: the color tags in strings, which can use the same codes.
+
+Before that (2026-12-26), `CONS` for the x16 target, part of step 4, built, tested on the PC,
 committed:
 
 - `lib/x16/CONS.UXI`, new, has the names of `lib/CONS.UXI` but for `CSI$`, `CLEAR_EOL$` and `NORMAL$`. A
   program that uses one of those stops with `UNDECLARED NAME`. The include alone adds no bytes.
 - The strings hold KERNAL codes. The colors are the palette entries of 6502DOS. `REVERSE$` is code 1, swap
   colors, as code 18 does nothing in ISO mode. `PRINTAT` sets the KERNAL's color byte at `$0376`.
-- Open, for the user: the KERNAL has no code for `CLEAR_EOL$` and `NORMAL$`. Either two free codes that
-  `R_PRSTR` obeys on x16, or a SUB for each. TED and `TEXTBUF.UXI` use both names, and the tags
-  `{CLEAR EOL}` and `{NORMAL}` need the same.
-- Found, not fixed: after an odd number of `"` in a line, the KERNAL prints the codes as characters up to
-  the end of the line. `LOCATE` does not end that. `POKE $0381, 0` does. A `stz $0381` in `R_PRSTR` would.
 - Found, not fixed: the cursor of `WAITKEY` shows as the CP437 character `$9F`, a florin sign. The KERNAL
   takes it from `$A80D` in RAM bank 0.
 - `lib/CONS.UXI` has a line more in its checklist.
@@ -38,7 +57,6 @@ committed:
   tested, as this PC has no ROM file of it.
 - The 241 program files and the ROM are the same. Build 22.08 s, outer 22.35 s, with the 13 programs that
   use `CONS.UXI` compiled. The baseline of a full compile stays 28.72 s.
-- Next: `CLEAR_EOL$` and `NORMAL$`, then `BANK`, in `lib/x16/`. Left of step 3: the color tags in strings.
 
 Before that (2026-12-26), the variables at a second RUN on the x16 target, built, tested on the PC,
 committed:

@@ -29,7 +29,11 @@ R_PRSTR .block
         bne loop
         inc ZP_PTR+1
 loop    lda (ZP_PTR),y
-        #rec jsr, S_CHROUT      ; CHROUT keeps Y
+        .if UXDOS != 0
+        #rec jsr, S_CHROUT
+        .else
+        #rec jsr, R_PRCHR       ; it keeps Y
+        .endif
         cpy ZP_TMP
         iny
         bcc loop

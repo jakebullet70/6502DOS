@@ -80,11 +80,14 @@ S_LKUPLA .block
         #endtpl
         .endblock
 
-; Startup, CBM only: keep $0372, turn on ISO mode, and load the CP437 font. Needs ROM R47.
+; Startup, CBM only: keep $0372 and the color $0376, turn on ISO mode, and load the CP437 font.
+; Needs ROM R47.
 S_INIT  .block
         #tpl
         lda $0372
         sta ZP_MODE
+        lda $0376
+        sta ZP_COLOR
         lda #$0f                ; ISO mode on: CHROUT writes each byte as its screen code
         #rec jsr, S_CHROUT
         lda #7                  ; CP437

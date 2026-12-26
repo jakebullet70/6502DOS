@@ -8,6 +8,7 @@ ZP_TMP  = $24           ; word: a runtime temporary
 ZP_SP   = $26           ; byte: the stack pointer at startup, for END
         .if UXDOS == 0
 ZP_MODE = $27           ; byte, stock table only: $0372 at startup, the charset and the ISO bit
+ZP_COLOR = $2F          ; byte, stock table only: the color CODE_NORMAL gives, $0376 at startup
         .endif
 ZP_DST  = $28           ; word: the destination block of a string routine
 ZP_FILE = $2A           ; byte: the handle the input comes from
