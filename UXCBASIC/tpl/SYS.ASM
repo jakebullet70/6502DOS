@@ -80,8 +80,8 @@ S_LKUPLA .block
         #endtpl
         .endblock
 
-; Startup, CBM only: keep $0372 and the color $0376, turn on ISO mode, and load the CP437 font.
-; Needs ROM R47.
+; Startup, CBM only: keep $0372 and the color $0376, turn on ISO mode, make the KERNAL's cursor
+; a full block, and load the CP437 font. Needs ROM R47.
 S_INIT  .block
         #tpl
         lda $0372
@@ -89,16 +89,20 @@ S_INIT  .block
         lda $0376
         sta ZP_COLOR
         lda #$0f                ; ISO mode on: CHROUT writes each byte as its screen code
-        #rec jsr, S_CHROUT
+        #rec jsr, S_CHROUT      ; this also sets the cursor to $9F, a florin sign in CP437
+        ldx #$db                ; the full block
+        lda #5                  ; iso_cursor_char, C clear: X = the character
+        clc
+        jsr $feab               ; extapi
         lda #7                  ; CP437
         jmp $ff62               ; screen_set_charset
         #endtpl
         .endblock
 
-; The exit, CBM only: put back the kept charset and return to BASIC. T_END and R_ERROR jump
-; here. R_KEYINIT (R-KEY.ASM) needs its last RTS, with the stack at ZP_SP, to unhook the key
-; handler. When the kept mode is PETSCII, every screen code is first converted to the PETSCII
-; screen code of the same character.
+; The exit, CBM only: put back the kept charset and the cursor, and return to BASIC. T_END and
+; R_ERROR jump here. R_KEYINIT (R-KEY.ASM) needs its last RTS, with the stack at ZP_SP, to
+; unhook the key handler. When the kept mode is PETSCII, every screen code is first converted to
+; the PETSCII screen code of the same character.
 ; WARNING: assumes the KERNAL text screen, VRAM $1B000 with 256 bytes a row.
 S_EXIT  .block
         #tpl
@@ -153,6 +157,10 @@ font    lda ZP_MODE
         jsr $ff62
         lda ZP_MODE             ; screen_set_charset leaves bit 6 as it was
         sta $0372
+        ldx #$9f                ; the cursor of the ROM's ISO charsets
+        lda #5                  ; iso_cursor_char
+        clc
+        jsr $feab
         ldx ZP_SP
         txs
         rts

@@ -19,7 +19,23 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-26), `CLEAR_EOL$`, `NORMAL$` and quotes on the x16 target, built, tested on the PC,
+Resume here (2026-12-26), the KERNAL's cursor on the x16 target, built, tested on the PC, committed:
+
+- The cursor of `WAITKEY`, `INPUT` and `CURSOR ON` is the full block, `$DB`. `S_INIT` sets it with the
+  extapi call `iso_cursor_char`, which needs ROM R47, after code `$0F`. `S_EXIT` sets it back to `$9F`.
+- `PRINT CHR$(15)` in a program sets the cursor to `$9F` again, the florin sign of CP437. The cursor does not
+  show over a full block of its own color.
+- Each x16 program grows by 16 bytes.
+- Tests on R48 and R49: the cell under the cursor over a blank, a letter and a full block; BASIC's cursor after
+  the end, `END` in a SUB, a runtime error and a second RUN, started in PETSCII and in ISO mode. Of the suite,
+  84 tests run twice after one LOAD give their `.OUT` both times, but for the code address in `FILEBERR`. The 20
+  tests with keys, files or typed input print the same as before.
+- For 6502DOS the 108 tests and samples that compile, the program files the build writes and the ROM are the
+  same. Build 37.67 s, outer 37.88 s, every program compiled, with tests running beside it. The baseline stays
+  28.72 s.
+- Next: `BANK` in `lib/x16/`. Left of step 3: the color tags in strings, which can use the codes of `CONS`.
+
+Before that (2026-12-26), `CLEAR_EOL$`, `NORMAL$` and quotes on the x16 target, built, tested on the PC,
 committed:
 
 - `PRINT` obeys two codes on x16 that the KERNAL ignores: `$1A` blanks from the cursor to the end of the
@@ -41,7 +57,6 @@ committed:
 - For 6502DOS the 108 tests and samples that compile, the 99 program files the build writes and the ROM
   are the same. Build 34.17 s, outer 34.41 s, every program compiled, with tests running beside it. The
   baseline stays 28.72 s.
-- Next: `BANK` in `lib/x16/`. Left of step 3: the color tags in strings, which can use the same codes.
 
 Before that (2026-12-26), `CONS` for the x16 target, part of step 4, built, tested on the PC,
 committed:
@@ -50,8 +65,6 @@ committed:
   program that uses one of those stops with `UNDECLARED NAME`. The include alone adds no bytes.
 - The strings hold KERNAL codes. The colors are the palette entries of 6502DOS. `REVERSE$` is code 1, swap
   colors, as code 18 does nothing in ISO mode. `PRINTAT` sets the KERNAL's color byte at `$0376`.
-- Found, not fixed: the cursor of `WAITKEY` shows as the CP437 character `$9F`, a florin sign. The KERNAL
-  takes it from `$A80D` in RAM bank 0.
 - `lib/CONS.UXI` has a line more in its checklist.
 - Tests: each color, the SUBs, wrapped lines and quotes print the same on ROM R48 and R49. R47 is not
   tested, as this PC has no ROM file of it.
