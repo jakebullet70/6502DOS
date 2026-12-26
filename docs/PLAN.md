@@ -1464,17 +1464,17 @@ Folders:
 - `tools/mksd.py` writes an SD card image from a folder: an MBR, one partition of type `$0C` at
   sector 2048, and FAT32. A name that is 8.3 goes in as its 8.3 name in capitals. Any other
   name, up to 255 characters, goes in as a long name as typed, with an 8.3 alias `BASE~N.EXT`.
-  `build.py --card` makes `build/SD.IMG` from the folder `card`, 4 MB with 1 sector per cluster:
+  `build.py --card` makes `build/6502DOS.IMG` from the folder `card`, 4 MB with 1 sector per cluster:
   6016 clusters, 3008 KB. Files saved on that image stay in it, and the next `--card` overwrites
   them.
 - The folder `card` is the whole card. Git tracks all of it but its empty folders and
   `card/sys/temp`. The build writes its programs there. `CMDSHELL.COM`, `ROMSHELL.COM` and
   `BASIC.COM` go in `card/sys`. The other `src/bas` programs and the entries of `tests/sd` go in
   `card/TEST`.
-- `build.py --release` builds as above, then empties `build/release` and fills it with `SD.IMG`,
+- `build.py --release` builds as above, then empties `build/release` and fills it with `6502DOS.IMG`,
   `6502DOS.ROM`, `LICENSE`, `NOTICE`, the files of `tools/release`, and x16emu with the DLLs it
   loads in the folder `x16emu`. `tools/release` holds `RUN.BAT`, which starts x16emu with the
-  ROM and the card, and the licences of x16emu, SDL2, zlib and winpthreads. That `SD.IMG` is
+  ROM and the card, and the licences of x16emu, SDL2, zlib and winpthreads. That `6502DOS.IMG` is
   4 MB and holds the folder `card` less the names in `RELEASE_SKIP`, `CMDSHELL.COM`,
   `ROMSHELL.COM`, `MSBASIC.COM`, `DOS` and `UTILS`. `RELEASE_SKIP` holds `TEST`, `WIDE.TXT`,
   `ss111` and `*.HIS`, the history files of `XT`.
@@ -1501,7 +1501,7 @@ Folders:
 - Trap: `fatcheck.py` lists lost clusters on each test card. They are the clusters of the
   program block that `tests.py` reserves and the programs leave unused, which the FAT marks
   as bad.
-- The emulator runs `x16emu -rom build/6502DOS.ROM -fsroot card`, or with `-sdcard build/SD.IMG`
+- The emulator runs `x16emu -rom build/6502DOS.ROM -fsroot card`, or with `-sdcard build/6502DOS.IMG`
   in place of `-fsroot card`.
 - `build.py` copies the ROM to `build/TEST.ROM` with the byte `boot_shell` 0, found through the
   label file. `TEST.ROM` boots to the monitor, `6502DOS.ROM` to the shell (section 8).

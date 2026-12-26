@@ -90,6 +90,9 @@ CC65 = os.path.join(ROOT, "tools", "cc65", "bin")
 COM_FOLDER = os.path.join(TESTS, "com")
 BAS_OUT = os.path.join(ROOT, "build", "bas")
 SYS_OUT = os.path.join(ROOT, "card", "sys")
+# The programs of TRIAL_PROGRAMS in tools/build.py, from card/source/xcbasic, and where the test card has each in sys.
+TRIAL_FOLDER = os.path.join(ROOT, "card", "source", "xcbasic")
+TRIAL_PLACES = {"EDIT": "EDIT.COM", "FONTEDIT": "themes/FONTEDIT.COM"}
 PROGRAM_START = 0x1000
 COM_START = 0x0801
 BYTES_PER_LINE = 24             # "E 1000 " and 24 bytes fit the monitor's 79 characters
@@ -261,6 +264,18 @@ def host_base(programs):
             shutil.copy(program, HOST_BASE)
 
 
+def stage_sys():
+    """Copy card/sys to build/tests/sys, with the programs of TRIAL_PLACES in it. Return the folder."""
+    stage = os.path.join(OBJ, "sys")
+    shutil.rmtree(stage, ignore_errors=True)
+    shutil.copytree(SYS_OUT, stage)
+    for name, place in TRIAL_PLACES.items():
+        program = os.path.join(TRIAL_FOLDER, name, name + ".COM")
+        if os.path.exists(program):
+            shutil.copy2(program, os.path.join(stage, place))
+    return stage
+
+
 def main():
     args = sys.argv[1:]
     update = "--update" in args
@@ -297,7 +312,7 @@ def main():
         uxb.compile(source, program)
         programs.append(program)
     if os.path.isdir(SYS_OUT):
-        programs.append(SYS_OUT)
+        programs.append(stage_sys())
     # The programs go in a block of their own, so the free space and the clusters of the files
     # of tests/sd stay the same when a program changes.
     if HOST_MODE:

@@ -68,16 +68,16 @@ yours that reads `P1$` to `P9$` or `PATH$`.
 ## Running it
 
 The release is a zip for Windows, `6502DOS-0.1.4-beta4-win.zip`. It unzips to the folder
-`6502DOS`, which holds `6502DOS.ROM`, `SD.IMG` (a 4 MB FAT32 card),
+`6502DOS`, which holds `6502DOS.ROM`, `6502DOS.IMG` (a 4 MB FAT32 card),
 `LICENSE`, `NOTICE`, `RUN.BAT`, and x16emu R49 with its DLLs and licences in the folder
 `x16emu`. `RUN.BAT` starts 6502DOS:
 
 ```
-x16emu\x16emu.exe -rom 6502DOS.ROM -sdcard SD.IMG -rtc -nohostfs
+x16emu\x16emu.exe -rom 6502DOS.ROM -sdcard 6502DOS.IMG -rtc -nohostfs
 ```
 
 Arguments to `RUN.BAT` pass on to x16emu, as in `RUN -scale 2`. Files saved on the X16 stay
-in `SD.IMG`.
+in `6502DOS.IMG`.
 
 To run from a folder of the PC in place of the card, as `C:`:
 
@@ -118,13 +118,13 @@ C:\>HELPXBASE
 | Path | Holds |
 |---|---|
 | `C:\startup.cmd` | The start-up script |
-| `C:\sys` | `ROMSHELL.COM`, which starts the shell in ROM; `CMDSHELL.COM`, the same shell built to run from RAM; `BASIC.COM`, which starts Microsoft BASIC in ROM bank 2; `XBASE.COM`, which starts XBASE in ROM banks 6 to 8; `HDIR`, `HELPED`, `GUIDEMO`; `EDIT`, `TED`, `VIEW`, `XT`, `MORE`, `HEAD`, `TAIL`, `GREP`, `TREE`, `XCOPY`, `DELTREE`, `SUBST`, `ZIP`, `UNZIP`, `CHKDSK`, `SI`, `FONT`, `PUSHD`, `POPD`, `HELP`, `HELPBAS`, `HELPXBASE`, `SHUTDOWN`, `RESTART`, and the commandlets `DATE`, `TIME`, `UPTIME`, `MEM`, `DISKFREE`, `DISKINFO`, `WHERE`, `EXIST`, `REG`, `CONCOLOR`, `VOL` |
-| `C:\sys\themes` | The fonts and color themes; `THEMED`, `FONTEDIT` |
+| `C:\sys` | `ROMSHELL.COM`, which starts the shell in ROM; `CMDSHELL.COM`, the same shell built to run from RAM; `BASIC.COM`, which starts Microsoft BASIC in ROM bank 2; `XBASE.COM`, which starts XBASE in ROM banks 6 to 8; `HDIR`, `HELPED`, `GUIDEMO`; `TED`, `VIEW`, `XT`, `MORE`, `HEAD`, `TAIL`, `GREP`, `TREE`, `XCOPY`, `DELTREE`, `SUBST`, `ZIP`, `UNZIP`, `CHKDSK`, `SI`, `FONT`, `PUSHD`, `POPD`, `HELP`, `HELPBAS`, `HELPXBASE`, `SHUTDOWN`, `RESTART`, and the commandlets `DATE`, `TIME`, `UPTIME`, `MEM`, `DISKFREE`, `DISKINFO`, `WHERE`, `EXIST`, `REG`, `CONCOLOR`, `VOL` |
+| `C:\sys\themes` | The fonts and color themes; `THEMED` |
 | `C:\sys\basic` | `HELPBAS.HLP` and `HELPBAS.IDX`, the BASIC help that `HELPBAS` reads |
 | `C:\sys\xbase` | `XBASE.STR`, the text of XBASE; `HELPXBASE.HLP` and `HELPXBASE.IDX`, the help that `HELPXBASE` reads; `MODSTRU.COM` |
 | `C:\sys\temp`, `edit`, `xt` | Data of the system and its programs |
 | `C:\source\basic` | MSBASIC sample programs |
-| `C:\source\xcbasic` | The sources of the utilities |
+| `C:\source\xcbasic` | The sources of the utilities; `EDIT\EDIT.COM` and `FONTEDIT\FONTEDIT.COM`, which are still in test |
 | `C:\source\xbase` | XBASE programs; `bugs`, the sample |
 | `C:\apps`, `C:\games` | Empty, for your programs |
 
@@ -135,7 +135,7 @@ Building needs Windows, Python 3.13 and x16emu R49. ca65, ld65 and 64tass are in
 | Command | Does |
 |---|---|
 | `python tools/build.py` | Builds `build/6502DOS.ROM` and the programs in `card` |
-| `python tools/build.py --card` | Builds as above, then writes `build/SD.IMG` from the folder `card` |
+| `python tools/build.py --card` | Builds as above, then writes `build/6502DOS.IMG` from the folder `card` |
 | `python tools/build.py --release` | Builds as above, then fills `build/release` with the release files and zips them to `release/` |
 | `python tools/build.py --force` | Builds as above, and compiles every program, stale or not |
 | `python tools/build.py --only NAME... [--force]` | Compiles the named programs, when stale; all of them with `--force` |
@@ -144,7 +144,7 @@ Building needs Windows, Python 3.13 and x16emu R49. ca65, ld65 and 64tass are in
 | `BUILD.BAT` | Runs `build.py` |
 | `MKGUI.BAT` | Builds `BUILDGUI.EXE` with PyInstaller |
 | `BUILDGUI.EXE` | A window to run builds and single tests, with a log pane and a Stop button |
-| `RUNCARD.BAT` | Starts x16emu in a window on `build/6502DOS.ROM`, with the card `build/SD.IMG` as `C:` |
+| `RUNCARD.BAT` | Starts x16emu in a window on `build/6502DOS.ROM`, with the card `build/6502DOS.IMG` as `C:` |
 | `RUNHOST.BAT` | Starts x16emu in a window on `build/6502DOS.ROM`, with the folder `card` as `C:`. Files saved on the X16 are files in `card` |
 | `python tools/romspace.py` | Prints the free bytes of each ROM bank and RAM area, and the change since the last build. `build.py` runs it after the banks |
 
@@ -154,7 +154,7 @@ The environment variable `EMU` is the path of `x16emu.exe`, for `build.py`, the 
 `MKGUI.BAT`, `RUNUXCTESTS.BAT`, `BUILDGUI.EXE` and the MSBASIC `Makefile`.
 
 The folder `card` is the whole card, with the test programs in `\TEST`. Git tracks all of it but
-its empty folders and `card/sys/temp`. Files saved on `build/SD.IMG` stay in it, and the next
+its empty folders and `card/sys/temp`. Files saved on `build/6502DOS.IMG` stay in it, and the next
 `--card` overwrites them.
 
 ## The repository

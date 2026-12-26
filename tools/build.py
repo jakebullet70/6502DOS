@@ -41,17 +41,17 @@ The folder card is the whole card, and git tracks all of it but its empty folder
 The build makes the folders of CARD_FOLDERS in it and fills card/TEST with the other COM files in
 build/bas and the files and folders of the test card's folder tests/sd.
 
-With --card, tools/mksd.py then makes the SD card image build/SD.IMG from the folder card. Files
+With --card, tools/mksd.py then makes the SD card image build/6502DOS.IMG from the folder card. Files
 saved on that image stay in it, and the next --card overwrites them.
 
-With --release, it then empties build/release and fills it with a 4 MB SD.IMG, 6502DOS.ROM,
+With --release, it then empties build/release and fills it with a 4 MB 6502DOS.IMG, 6502DOS.ROM,
 LICENSE, NOTICE, the files of tools/release (RUN.BAT and the folder x16emu with the licences),
 and x16emu with its DLLs from EMU, in the folder x16emu. It zips build/release to
 release/6502DOS-VERSION-win.zip, under the folder 6502DOS, with VERSION from api.py, such as
-0.1.0-beta1. That SD.IMG, staged in
+0.1.0-beta1. That 6502DOS.IMG, staged in
 build/release-card, holds the folder card less RELEASE_SKIP, sys, source and the folders of
 CARD_FOLDERS. Exit status 1 when a tool or a
-compile failed, api.py is inconsistent, or build/SD.IMG or build/release is open in x16emu.
+compile failed, api.py is inconsistent, or build/6502DOS.IMG or build/release is open in x16emu.
 """
 
 import glob
@@ -83,7 +83,7 @@ TEST_ROM = os.path.join(BUILD, "TEST.ROM")
 LABELS = os.path.join(BUILD, "6502DOS.LBL")
 BANK0_START = 0xC000
 TEST_SD_FOLDER = os.path.join(ROOT, "tests", "sd")
-SD_IMAGE = os.path.join(BUILD, "SD.IMG")
+SD_IMAGE = os.path.join(BUILD, "6502DOS.IMG")
 CARD = os.path.join(ROOT, "card")
 RELEASE = os.path.join(BUILD, "release")
 RELEASE_STAGE = os.path.join(BUILD, "release-card")
@@ -110,6 +110,9 @@ CARD_FOLDERS = ("help", "sys/temp", "sys/themes", "sys/basic", "sys/xbase", "sys
 THEME_PROGRAMS = ("THEMED", "FONTEDIT")
 # The utilities of src/utils that go to card/sys/xbase, the cmdlets XBASE.COM looks up.
 XBASE_PROGRAMS = ("MODSTRU", "APPFROM")
+# The programs still in test: each goes to card/source/xcbasic/NAME, beside its source, and not to card/sys.
+# A name taken out goes back to card/sys, or to card/sys/themes for THEME_PROGRAMS.
+TRIAL_PROGRAMS = ("EDIT", "FONTEDIT")
 # The tests that also go to card/sys, for the user to run on the card.
 SHOWN_TESTS = []
 TEMPLATES = os.path.join(ROOT, "UXCBASIC", "tpl")
@@ -147,14 +150,18 @@ def targets():
     """Each program the build makes, as (name, group, source, program), in build order. Groups:
     bas, src/bas/NAME.UXB to build/bas/NAME.COM; scom, src/scom/NAME.UXB to card/sys/NAME.SCOM;
     dos, src/dos/NAME.UXB to card/sys/NAME.COM; sys, themes and xbase, src/utils/FOLDER/NAME.UXB
-    to card/sys, card/sys/themes or card/sys/xbase; test, SHOWN_TESTS to card/sys; rom, the
-    programs in ROM banks, made only by a full build, with their stubs in build/bas."""
+    to card/sys, card/sys/themes or card/sys/xbase; trial, TRIAL_PROGRAMS of dos, sys and themes
+    to card/source/xcbasic/NAME; test, SHOWN_TESTS to card/sys; rom, the programs in ROM banks,
+    made only by a full build, with their stubs in build/bas."""
     found = []
 
     def add(group, sources, folder, extension):
         for source in sources:
             name = os.path.splitext(os.path.basename(source))[0].upper()
-            found.append((name, group, source, os.path.join(folder, name + extension)))
+            if name in TRIAL_PROGRAMS:
+                found.append((name, "trial", source, os.path.join(SOURCE_OUT, "xcbasic", name, name + extension)))
+            else:
+                found.append((name, group, source, os.path.join(folder, name + extension)))
 
     add("bas", sorted(glob.glob(os.path.join(BAS, "*.UXB"))), BAS_OUT, ".COM")
     add("scom", sorted(glob.glob(os.path.join(SCOM, "*.UXB"))), SYS_OUT, ".SCOM")
@@ -217,11 +224,16 @@ def write_help_index(source, target):
 def compile_utils():
     """Compile each src/utils/FOLDER/NAME.UXB to card/sys/NAME.COM, card/sys/themes/NAME.COM
     for THEME_PROGRAMS, or card/sys/xbase/NAME.COM for XBASE_PROGRAMS, copy the files of
-    src/utils/FOLDER to card/source/xcbasic/FOLDER, and compile each test of SHOWN_TESTS to
+    src/utils/FOLDER to card/source/xcbasic/FOLDER, compile each of TRIAL_PROGRAMS to
+    card/source/xcbasic/NAME and copy its source there, and compile each test of SHOWN_TESTS to
     card/sys/NAME.COM. Return the folder card/source."""
     os.makedirs(os.path.join(SYS_OUT, "themes"), exist_ok=True)
     os.makedirs(os.path.join(SYS_OUT, "xbase"), exist_ok=True)
-    compile_group("sys", "themes", "xbase", "test")
+    for name, group, source, program in targets():
+        if group == "trial":
+            os.makedirs(os.path.dirname(program), exist_ok=True)
+            shutil.copy2(source, os.path.dirname(program))
+    compile_group("sys", "themes", "xbase", "trial", "test")
     for folder in sorted(glob.glob(os.path.join(UTILS, "*", ""))):
         copy_source(os.path.dirname(folder))
     return SOURCE_OUT
@@ -245,8 +257,8 @@ def build_only(names, force):
     """Compile the programs of targets() named in names that uxb.stale says are out of date, or all
     of them when force is set, after genapi and the templates, and copy what the full build copies
     with each: the shell to card/sys, a dos program's TXT and HLP files, a utility's folder to
-    card/source/xcbasic. Exit when a name is unknown or a rom program, which only a full build
-    makes."""
+    card/source/xcbasic, a trial program's source beside it. Exit when a name is unknown or a rom
+    program, which only a full build makes."""
     by_name = {name: (group, source, program) for name, group, source, program in targets()}
     for name in names:
         if name not in by_name:
@@ -271,6 +283,8 @@ def build_only(names, force):
                 write_help_index(os.path.join(UTILITIES, "HELP.HLP"), os.path.join(SYS_OUT, "HELP.IDX"))
         elif group in ("sys", "themes", "xbase"):
             copy_source(os.path.dirname(source))
+        elif group == "trial":
+            shutil.copy2(source, os.path.dirname(program))
     print("built %s, %.2f s" % (", ".join(names), time.time() - started))
 
 
@@ -383,7 +397,7 @@ def stage_card(stage, sources):
 
 def make_card(tests, image):
     """Make the folders of CARD_FOLDERS in the folder card and copy the files and folders in tests
-    to card/TEST. With image, write build/SD.IMG from card."""
+    to card/TEST. With image, write build/6502DOS.IMG from card."""
     for folder in CARD_FOLDERS:
         os.makedirs(os.path.join(CARD, *folder.split("/")), exist_ok=True)
     copy_into(os.path.join(CARD, "TEST"), tests)
@@ -395,7 +409,7 @@ def make_card(tests, image):
 
 
 def make_release(sources):
-    """Empty build/release and write its SD.IMG from the folder card less RELEASE_SKIP and the
+    """Empty build/release and write its 6502DOS.IMG from the folder card less RELEASE_SKIP and the
     files and folders in sources. Copy the ROM, LICENSE,
     NOTICE, the files of tools/release and EMU_FILES beside it. Zip build/release into
 RELEASE_ZIPS."""
@@ -407,7 +421,7 @@ RELEASE_ZIPS."""
     stage_card(RELEASE_STAGE, sources)
     shutil.copytree(CARD, RELEASE_STAGE, ignore=shutil.ignore_patterns(".*", *RELEASE_SKIP), dirs_exist_ok=True)
     os.makedirs(RELEASE)
-    mksd.make(RELEASE_STAGE, os.path.join(RELEASE, "SD.IMG"))
+    mksd.make(RELEASE_STAGE, os.path.join(RELEASE, "6502DOS.IMG"))
     for path in (ROM, os.path.join(ROOT, "LICENSE"), os.path.join(ROOT, "NOTICE")):
         shutil.copyfile(path, os.path.join(RELEASE, os.path.basename(path)))
     shutil.copytree(RELEASE_FILES, RELEASE, dirs_exist_ok=True)

@@ -19,8 +19,25 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-25), the release 0.1.4 Beta 4, built, tested on the PC, committed, not
-run on the Pi 4 or on a real X16:
+Resume here (2026-12-26), EDIT and FONTEDIT off the path, and the card's new name, built, tested on the
+PC, committed:
+
+- `TRIAL_PROGRAMS` in `tools/build.py` names the programs still in test, `EDIT` and `FONTEDIT`. The build
+  puts each in `card/source/xcbasic/NAME` beside its source. A name taken out goes back to `card/sys`, or
+  to `card/sys/themes` for `FONTEDIT`. `card/sys/FONTEDIT.CMD`, which started it there, is deleted; commit
+  `b8f0502` has it.
+- `tools/tests.py` puts both in the test card's `sys`, at `TRIAL_PLACES`, so the tests find them. `EDIT`
+  and `FONTED` pass, 4.1 s and 1.2 s. No other test is run.
+- Without `C:\sys\EDIT.COM`, the key E of `XT` and `MODIFY COMMAND` of XBASE do not work: XBASE says
+  `File not found`. `HELP EDIT` is still there.
+- The card image is `6502DOS.IMG`, not `SD.IMG`: `build/6502DOS.IMG`, the release's, `RUN.BAT` and
+  `RUNCARD.BAT`. An old `build/SD.IMG` stays as it is. The release zip is not made again and has the old
+  name and places.
+- The ROM is the same, md5 `6a12562c61bc2a6d6b09032754d1a410`. Build 3.89 s.
+- `C:\dev\X16BareMetal\payload\6502DOS.IMG` is made from `card` as the release makes it.
+
+Before that (2026-12-25), the release 0.1.4 Beta 4, built, tested on the PC, committed. On the Pi 4
+`VERSION`, `XBASE`, `SHUTDOWN` and `RESTART` pass, by the user's report. Not run on a real X16:
 
 - `release/6502DOS-0.1.4-beta4-win.zip`, 13 files, from `build.py --release --force`. The ROM's md5 is
   `6a12562c61bc2a6d6b09032754d1a410`. A build that compiles every program takes 28 s; with `--release`
