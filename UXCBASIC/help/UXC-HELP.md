@@ -11,7 +11,19 @@ See [[Using this help]], [[Types]] and [[Compiling]].
 
 ## Using this help
 
-help/MKHELP.PY builds this help from help/UXC-HELP.md. Each ## topic becomes one
+On the X16, HELPUXC name prints a topic, and HELPUXC alone lists the names.
+HELPUXC START, LANGUAGE, COMMANDS, LIBRARIES and COMPILER each list the topics
+of one chapter. A long topic goes through MORE:
+
+```
+HELPUXC STRINGS | MORE
+```
+
+The source of the help is UXCBASIC/help/UXC-HELP.md. tools/build.py makes
+C:\sys\uxcbasic\HELPUXC.HLP from it with tools/uxchelp.py, which holds the
+names of the topics.
+
+help/MKHELP.PY builds the pages of a second viewer. Each ## topic becomes one
 .HLP file in help/HELP-TXT, and the index is help/HELP-TXT/UXC.HELP.IDX. Each
 program in samples/ gets a row under EXAMPLE PROGRAMS at the end of the index.
 
@@ -21,8 +33,8 @@ Edit the markdown, then run, from the UXCBASIC folder:
 python help/MKHELP.PY
 ```
 
-MKHELP.PY stops on a cross reference to a missing topic, on a code line over 76
-columns, and on any character outside printable ASCII.
+MKHELP.PY and uxchelp.py stop on a cross reference to a missing topic, on a code
+line over 76 columns, and on any character outside printable ASCII.
 
 # The language
 

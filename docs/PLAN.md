@@ -1267,6 +1267,13 @@ Short names:
   - `HELPXBASE.HLP` has the format of `HELP.HLP`, with LF line ends. Its source is
     `card/sys/xbase/HELPXBASE.HLP`. `HELPXBASE -R` writes its index, `HELPXBASE.IDX`.
   - No help for the topic gives exit code 1, and no `HELPXBASE.HLP` exit code 2.
+- `HELPUXC [topic]` is a DOS utility, `HELPUXC.COM`, from `src/dos/HELPUXC.UXB`. It prints the help
+  on a UXCBASIC topic from `C:\sys\uxcbasic\HELPUXC.HLP`, and with no topic lists the topics.
+  - `HELPUXC.HLP` has the format of `HELP.HLP`, with LF line ends. `tools/uxchelp.py` writes it in
+    each build from `UXCBASIC/help/UXC-HELP.md`, and holds the names of the topics and the keywords.
+    A change made in `HELPUXC.HLP` itself is lost in the next build.
+  - `START`, `LANGUAGE`, `COMMANDS`, `LIBRARIES` and `COMPILER` list the topics of a chapter.
+  - No help for the topic gives exit code 1, and no `HELPUXC.HLP` exit code 2.
 - The utilities lie in the card's folder `\sys`, each with its source in
   `\source\xcbasic\FOLDER`. The build compiles each `src/utils/FOLDER/NAME.UXB` to
   `card/sys/NAME.COM`, and copies each `src/utils/FOLDER` to `card/source/xcbasic/FOLDER`.

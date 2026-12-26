@@ -32,6 +32,7 @@ Run each from the 6502DOS folder.
 | `UXCBASIC/pyuxc/pyuxc.py FILE.UXB` | Compiles one source. |
 | `UXCBASIC/tpl/MKTPL.PY` | Assembles `tpl/*.ASM` into the template tables with `tools/64tass`. `tools/build.py` runs it when a template is newer than `tpl/UXDOS/UXC.TPL.BIN`. |
 | `UXCBASIC/help/MKHELP.PY` | Builds the help pages in `help/HELP-TXT/` from `help/UXC-HELP.md`. |
+| `tools/uxchelp.py` | Writes the card's `HELPUXC.HLP` from `help/UXC-HELP.md`. `tools/build.py` runs it. A new heading of more than one word needs a name in its `NAMES`. |
 
 The tables `tpl/UXC.TPL.BIN`, `tpl/UXC.TPL.IDS` and `tpl/UXDOS/UXC.TPL.BIN` are kept in the repo.
 pyuxc reads the ids from `tpl/UXC.TPL.IDS` and the 6502DOS table from `tpl/UXDOS/UXC.TPL.BIN`.

@@ -19,7 +19,24 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-26), TED in place of EDIT, built, tested on the PC, committed:
+Resume here (2026-12-26), `HELPUXC` and the manual in the release zip, built, tested on the PC,
+committed:
+
+- `HELPUXC [topic]`, `src/dos/HELPUXC.UXB`, prints the UXCBASIC help from
+  `C:\sys\uxcbasic\HELPUXC.HLP`, as `HELPBAS` does for BASIC. `tools/uxchelp.py` makes that file from
+  `UXCBASIC/help/UXC-HELP.md` in each full build and in `--only HELPUXC`: 160 topics, 117,151 bytes.
+- `NAMES` in `uxchelp.py` gives each heading of more than one word its topic name, and `KEYWORDS` the
+  words such as `MID$` and `ELSEIF`. The build stops when a new heading has no name.
+- `OPTIONS` and `MESSAGES` say "To be written", as the manual does.
+- `make_release` puts `UXC-HELP.md` in the zip, beside `6502DOS.IMG`. A trial zip in a scratch folder has
+  it. No release is made.
+- The ROM is the same, md5 `b045febc01c3364a3d81100dded705f1`. Build 2.29 s, outer 2584 ms.
+- Each of the 160 topics prints as it is in the file, in x16emu on the 64 MB card. `HELPUXC -R` writes the
+  index the build writes, in 5.7 s at the X16's speed. A topic takes 0.5 to 1.4 s.
+- Tests: `HELPUXC`, new, 3.3 s, `HELPSW` and `HELPSW3` pass. `HELPIDX`, `HELPBIDX` and `HELPDBIDX` fail on
+  goldens from before this change: old topic counts, and the old place of `HELPBAS.IDX`.
+
+Before that (2026-12-26), TED in place of EDIT, built, tested on the PC, committed:
 
 - The key E of `XT` and `MODIFY COMMAND` of XBASE run `C:\sys\TED.COM`. To go back to `EDIT`, change
   `XT.UXB`, `DO_MODIFY` in `src/bank6/DB_DO.UXI`, and the texts in `XT.HLP`, `HELP.HLP` and `HELPXBASE.HLP`.

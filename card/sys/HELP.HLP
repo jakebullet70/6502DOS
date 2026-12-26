@@ -573,6 +573,17 @@ HELPXBASE [topic | -R]             (Command line only)
   Examples:
     HELPXBASE
     HELPXBASE replace
+:HELPUXC
+HELPUXC [topic | -R]               (Command line only)
+  Prints the help on the UXCBASIC topic, from C:\sys\uxcbasic\HELPUXC.HLP.
+  With no topic it lists the topics. Small letters are the same as capitals.
+  START, LANGUAGE, COMMANDS, LIBRARIES and COMPILER list a chapter's topics.
+  HELPUXC -R remakes the topic index, C:\sys\uxcbasic\HELPUXC.IDX, after
+  HELPUXC.HLP is edited. Without a good index HELPUXC still works, more slowly.
+  Examples:
+    HELPUXC COMMANDS
+    HELPUXC mid$
+    HELPUXC STRINGS | MORE
 :HDIR
 HDIR [d:][path] [-1..-9] [-l] [-n -e -d -s] [-t] [-a] [-c] (Command line only)
   Lists the directories and files of path, or of the current directory,

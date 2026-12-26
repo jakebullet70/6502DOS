@@ -32,7 +32,9 @@ src/dos/NAME.UXB, a DOS utility, compiles to
 card/sys/NAME.COM, and each src/dos/NAME.TXT and NAME.HLP is copied to card/sys, with
 card/sys/HELP.IDX, the index of HELP.HLP that HELP -R writes. card/sys/xbase/HELPXBASE.HLP gets
 card/sys/xbase/HELPXBASE.IDX, the index that HELPXBASE -R writes, and
-card/sys/basic/HELPBAS.HLP gets card/sys/basic/HELPBAS.IDX, the index that HELPBAS -R writes. Each
+card/sys/basic/HELPBAS.HLP gets card/sys/basic/HELPBAS.IDX, the index that HELPBAS -R writes.
+tools/uxchelp.py writes card/sys/uxcbasic/HELPUXC.HLP from UXCBASIC/help/UXC-HELP.md, and it gets
+card/sys/uxcbasic/HELPUXC.IDX, the index that HELPUXC -R writes. Each
 src/utils/FOLDER/NAME.UXB, a utility, compiles to card/sys/NAME.COM, and the files of
 src/utils/FOLDER are copied to card/source/xcbasic/FOLDER. Each test named in SHOWN_TESTS, tests/NAME.UXB,
 compiles to card/sys/NAME.COM as well. CMDSHELL.COM, ROMSHELL.COM and BASIC.COM are copied to card/sys.
@@ -45,8 +47,8 @@ With --card, tools/mksd.py then makes the SD card image build/6502DOS.IMG from t
 saved on that image stay in it, and the next --card overwrites them.
 
 With --release, it then empties build/release and fills it with a 4 MB 6502DOS.IMG, 6502DOS.ROM,
-LICENSE, NOTICE, the files of tools/release (RUN.BAT and the folder x16emu with the licences),
-and x16emu with its DLLs from EMU, in the folder x16emu. It zips build/release to
+LICENSE, NOTICE, UXCBASIC/help/UXC-HELP.md, the files of tools/release (RUN.BAT and the folder
+x16emu with the licences), and x16emu with its DLLs from EMU, in the folder x16emu. It zips build/release to
 release/6502DOS-VERSION-win.zip, under the folder 6502DOS, with VERSION from api.py, such as
 0.1.0-beta1. That 6502DOS.IMG, staged in
 build/release-card, holds the folder card less RELEASE_SKIP, sys, source and the folders of
@@ -69,6 +71,7 @@ import genapi  # noqa: E402
 import mksd  # noqa: E402
 import romspace  # noqa: E402
 import uxb  # noqa: E402
+import uxchelp  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CC65 = os.path.join(ROOT, "tools", "cc65", "bin")
@@ -89,6 +92,8 @@ RELEASE = os.path.join(BUILD, "release")
 RELEASE_STAGE = os.path.join(BUILD, "release-card")
 RELEASE_FILES = os.path.join(ROOT, "tools", "release")
 RELEASE_ZIPS = os.path.join(ROOT, "release")
+# The files beside 6502DOS.IMG in the release.
+RELEASE_TEXTS = (os.path.join(ROOT, "LICENSE"), os.path.join(ROOT, "NOTICE"), uxchelp.SOURCE)
 # The names in the folder card left off the release card, * as in a file pattern: *.HIS is what XT's
 # prompts remember.
 RELEASE_SKIP = ("WIDE.TXT", "TEST", "ss111", "*.HIS")
@@ -205,7 +210,15 @@ def compile_scom():
     for folder, name in (("xbase", "HELPXBASE"), ("basic", "HELPBAS")):
         card_folder = os.path.join(CARD, "sys", folder)
         write_help_index(os.path.join(card_folder, name + ".HLP"), os.path.join(card_folder, name + ".IDX"))
+    write_uxcbasic_help()
     return SYS_OUT
+
+
+def write_uxcbasic_help():
+    """Write card/sys/uxcbasic/HELPUXC.HLP from UXCBASIC/help/UXC-HELP.md, and its index."""
+    os.makedirs(os.path.dirname(uxchelp.TARGET), exist_ok=True)
+    uxchelp.write()
+    write_help_index(uxchelp.TARGET, os.path.splitext(uxchelp.TARGET)[0] + ".IDX")
 
 
 def write_help_index(source, target):
@@ -256,8 +269,8 @@ def list_targets():
 def build_only(names, force):
     """Compile the programs of targets() named in names that uxb.stale says are out of date, or all
     of them when force is set, after genapi and the templates, and copy what the full build copies
-    with each: the shell to card/sys, a dos program's TXT and HLP files, a utility's folder to
-    card/source/xcbasic, a trial program's source beside it. Exit when a name is unknown or a rom
+    with each: the shell to card/sys, a dos program's TXT and HLP files, HELPUXC's help
+    file, a utility's folder to card/source/xcbasic, a trial program's source beside it. Exit when a name is unknown or a rom
     program, which only a full build makes."""
     by_name = {name: (group, source, program) for name, group, source, program in targets()}
     for name in names:
@@ -281,6 +294,8 @@ def build_only(names, force):
                 shutil.copyfile(text, os.path.join(SYS_OUT, os.path.basename(text).upper()))
             if name == "HELP":
                 write_help_index(os.path.join(UTILITIES, "HELP.HLP"), os.path.join(SYS_OUT, "HELP.IDX"))
+            elif name == "HELPUXC":
+                write_uxcbasic_help()
         elif group in ("sys", "themes", "xbase"):
             copy_source(os.path.dirname(source))
         elif group == "trial":
@@ -410,8 +425,8 @@ def make_card(tests, image):
 
 def make_release(sources):
     """Empty build/release and write its 6502DOS.IMG from the folder card less RELEASE_SKIP and the
-    files and folders in sources. Copy the ROM, LICENSE,
-    NOTICE, the files of tools/release and EMU_FILES beside it. Zip build/release into
+    files and folders in sources. Copy the ROM, RELEASE_TEXTS, the files of tools/release and
+    EMU_FILES beside it. Zip build/release into
 RELEASE_ZIPS."""
     try:
         if os.path.isdir(RELEASE):
@@ -422,7 +437,7 @@ RELEASE_ZIPS."""
     shutil.copytree(CARD, RELEASE_STAGE, ignore=shutil.ignore_patterns(".*", *RELEASE_SKIP), dirs_exist_ok=True)
     os.makedirs(RELEASE)
     mksd.make(RELEASE_STAGE, os.path.join(RELEASE, "6502DOS.IMG"))
-    for path in (ROM, os.path.join(ROOT, "LICENSE"), os.path.join(ROOT, "NOTICE")):
+    for path in (ROM,) + RELEASE_TEXTS:
         shutil.copyfile(path, os.path.join(RELEASE, os.path.basename(path)))
     shutil.copytree(RELEASE_FILES, RELEASE, dirs_exist_ok=True)
     for name in EMU_FILES:

@@ -1,0 +1,24 @@
+'=============================================================================================
+' -- HELPUXC [topic | -R]
+' -- runs HELP -F C:\sys\uxcbasic\HELPUXC.HLP with P1$: it prints the help on the
+' -- UXCBASIC topic, or with no topic lists the topic names, or with -R writes
+' -- C:\sys\uxcbasic\HELPUXC.IDX anew. HELP gives the exit code. tools/uxchelp.py makes the
+' -- help file from UXCBASIC/help/UXC-HELP.md.
+' -- -H or -? as the first parameter runs HELP HELPUXC. HELP that does not run prints its error
+' -- message and gives exit code 1.
+' --
+' -- From a prompt:
+' --     HELPUXC
+' --     HELPUXC mid$
+' --     HELPUXC -R
+'=============================================================================================
+#INCLUDE "DOS.UXI"
+#INCLUDE "HEAP.UXI"
+#INCLUDE "ARGS.UXI"
+ARGS.HELP_SWITCH("HELPUXC")
+DOS.EXEC(DOS.PROGRAM_FOLDER() + "HELP.COM", "-F " + DOS.PROGRAM_FOLDER() + "uxcbasic\HELPUXC.HLP " + HEAP.SYS_STRINGS_GET(ARGS.SLOT_P1))
+IF DOS.ERROR <> 0 THEN
+  PRINT DOS.ERRMSG(DOS.ERROR)
+  END ARGS.EXIT_CODE.FAILED
+END IF
+END DOS.EXITCODE()
