@@ -753,7 +753,7 @@ STORE expression TO name | name = expression
   Puts the value in the memory variable name, made when it is new. A name
   is letters, digits and _, starting with a letter; a longer one is cut to
   10 characters.
-  At most 64 variables, else Too many variables. The values share 7168
+  At most 64 variables, else Too many variables. The values share 5888
   bytes, else Out of memory, and a text that does not fit releases name.
   name = expression with a space after name runs the command when name is
   a command word or its first 4 letters or more. STORE has no such limit.

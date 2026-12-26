@@ -120,6 +120,21 @@ Before that (2026-12-26), the x16 target of pyuxc, step 1 of 6, built, tested on
   and `UXCBASIC/docs/` still say that the stock ROM is not supported.
 - TED needs the keys of step 3, then `KEYS`, `CONS`, `BANK` and about 20 names of `DOS` from step 4.
 
+Before that (2026-12-26), the full suite, and the outdated tests brought up to date, committed:
+
+- The full suite ran on a copy of `37366f6`: 113 tests of `tests`, 31 of MSBASIC and 217 of the compiler.
+  309 passed. None of the 52 that failed shows a fault in a program. The 52 `STOPPED_TESTS` did not run.
+- `tests/DBDOT.PY` puts `XBASE.STR` on the card of the XBASE tests. `tests/DBMOD.PY` puts HELPXBASE, HELP
+  and the index of the help beside `XBASE.COM`; the test takes 1.8 s.
+- New goldens, local: BOOT, ROM3, SHBIND, SHBOOT, SHREDIR, SHTAB, SI and DBSHELL for the version, and
+  BANKTRAP, DBLOGIC, DBMEM, DBMOD, FP, HEAP, HELPBIDX, HELPDBIDX, HELPIDX, HELPSW2, SHELL, SHRUN, ARRAYW,
+  `linein.rom.out` and `screen.rom.out`. DBLOGIC and HELPBIDX have new keys too. The files from before are
+  in `build/goldens-2026-12-26`.
+- All 52 pass with a limit of 20 s on a PC under full load. Open: PUSHD takes 5.1 s with little load, past
+  its limit of 5 s; it took 4.2 s in November. Time it again on a quiet PC.
+- The `STORE` topic of HELPXBASE gives 5888 bytes for the variables. `HELPXBASE.IDX` does not change.
+- Build in the copy 40.23 s, outer 40.57 s, every program compiled, on the loaded PC. Not a baseline.
+
 Before that (2026-12-26), the leftovers of the release card, tested on the PC, committed:
 
 - Deleted from `card`: the 6 files of `help`, `sys/h3.cmd`, `sys/xbase/h.cmd`, `t2.prg` and `cmds.bin`,
