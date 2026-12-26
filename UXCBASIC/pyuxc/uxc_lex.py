@@ -503,22 +503,28 @@ def lx_string():
     g.tk_t = K_TT_STR
 
 
-# The tags of a string literal: {NAME} is Esc [ and this text. CONS.UXI has the same sequences.
-# Checklist: a change here changes CONS.UXI and the tags in UXC-HELP.md.
+# The tags of a string literal: the name, the text after Esc [ for 6502DOS, and the bytes for the
+# stock X16 ROM. lib/CONS.UXI has the same sequences, and lib/x16/CONS.UXI the same bytes.
+# Checklist: a change here changes both CONS.UXI and the tags in UXC-HELP.md.
 LX_TAGS = (
-    ("CURSOR HOME", "H"), ("CLS", "2J"), ("CLEAR EOL", "K"),
-    ("NORMAL", "0m"), ("REVERSE", "7m"),
-    ("BLACK", "30m"), ("RED", "31m"), ("GREEN", "32m"), ("YELLOW", "33m"),
-    ("BLUE", "34m"), ("MAGENTA", "35m"), ("CYAN", "36m"), ("WHITE", "37m"),
-    ("ON BLACK", "40m"), ("ON RED", "41m"), ("ON GREEN", "42m"), ("ON YELLOW", "43m"),
-    ("ON BLUE", "44m"), ("ON MAGENTA", "45m"), ("ON CYAN", "46m"), ("ON WHITE", "47m"))
+    ("CURSOR HOME", "H", "\x13"), ("CLS", "2J", "\x93"), ("CLEAR EOL", "K", "\x1a"),
+    ("NORMAL", "0m", "\x0c"), ("REVERSE", "7m", "\x01"),
+    ("BLACK", "30m", "\x90"), ("RED", "31m", "\x1c"),
+    ("GREEN", "32m", "\x1e"), ("YELLOW", "33m", "\x95"),
+    ("BLUE", "34m", "\x1f"), ("MAGENTA", "35m", "\x9c"),
+    ("CYAN", "36m", "\x9f"), ("WHITE", "37m", "\x9b"),
+    ("ON BLACK", "40m", "\x01\x90\x01"), ("ON RED", "41m", "\x01\x1c\x01"),
+    ("ON GREEN", "42m", "\x01\x1e\x01"), ("ON YELLOW", "43m", "\x01\x95\x01"),
+    ("ON BLUE", "44m", "\x01\x1f\x01"), ("ON MAGENTA", "45m", "\x01\x9c\x01"),
+    ("ON CYAN", "46m", "\x01\x9f\x01"), ("ON WHITE", "47m", "\x01\x9b\x01"))
 
 
 def lx_tag():
     """LX.TAG. In: g.lx_p after a { in a string literal. Adds to g.tk_s a { for {{, or the
-    sequence of the tag, with g.lx_p after the }. An m sequence right after another one from a
-    tag joins it, up to the console's 4 parameters: {BLACK}{ON WHITE} is Esc[30;47m. g.lx_sgr_end
-    is the length of g.tk_s after the last m sequence of a tag, else -1."""
+    tag's bytes for g.target, with g.lx_p after the }. For 6502DOS an m sequence right after
+    another one from a tag joins it, up to the console's 4 parameters: {BLACK}{ON WHITE} is
+    Esc[30;47m. g.lx_sgr_end is the length of g.tk_s after the last m sequence of a tag, else
+    -1."""
     if g.lx_p <= g.lx_n and ch(g.lx_p) == 123:
         g.lx_p = g.lx_p + 1
         g.tk_s = g.tk_s + "{"
@@ -534,8 +540,12 @@ def lx_tag():
     for tag in LX_TAGS:
         if tag[0] == name:
             text = tag[1]
+            codes = tag[2]
     if text == "":
         er_stop("BAD TAG")
+    if g.target != "6502dos":
+        g.tk_s = g.tk_s + codes
+        return
     if text[-1] != "m":
         g.tk_s = g.tk_s + "\x1b[" + text
         g.lx_sgr_end = -1

@@ -12,7 +12,8 @@
 ' called. Include it in any file, with or without KEYS.UXI.
 '
 ' Checklist: add a name to lib/CONS.UXI too. CLEAR_EOL$ and NORMAL$ are CODE_EOL and CODE_NORMAL in
-' UXCBASIC/tpl/UXC.TPL.ASM. Change both together.
+' UXCBASIC/tpl/UXC.TPL.ASM, and LX_TAGS in UXCBASIC/pyuxc/uxc_lex.py has the bytes of every
+' constant. Change all three together.
 
 #TARGET X16
 NAMESPACE CONS

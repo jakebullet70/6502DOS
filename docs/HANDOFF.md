@@ -19,7 +19,25 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-26), the KERNAL's cursor on the x16 target, built, tested on the PC, committed:
+Resume here (2026-12-26), the tags in strings on the x16 target, the last part of step 3, built, tested on
+the PC, committed:
+
+- `"{RED}Error{NORMAL}{CLEAR EOL}"` works on x16. `LX_TAGS` in `UXCBASIC/pyuxc/uxc_lex.py` has the bytes of
+  each tag for both targets. The x16 bytes are those of the constants of `lib/x16/CONS.UXI`.
+- On x16, tags next to each other are not joined: `{BLACK}{ON WHITE}` is 4 bytes, `LEN("{RED}")` is 1. A
+  program that prints a tag gets shorter, as an escape sequence is 3 to 5 bytes.
+- Tests: for each of the 21 tags the program with the tag and the program with the constant are the same
+  bytes, on both targets. On R48 and R49: the 8 text and 8 background colors, `{REVERSE}`, `{NORMAL}`, `{CLS}`, `{CURSOR HOME}`,
+  `{CLEAR EOL}`, a tag after a quote, in `!"..."`, in a CONST, a string variable and an argument, and `{{`.
+  `BAD TAG` stops the compile as on 6502DOS.
+- Of the 107 tests and samples that compile for x16, only `TAGS` changed. Its `.OUT` has the bytes of
+  6502DOS, so the runner of step 2 needs a second `.OUT` for it, or has to leave it out.
+- For 6502DOS the 108 tests and samples that compile, the program files the build writes and the ROM are the
+  same. Build of all programs, with nothing beside it, 28.60 s, outer 28.83 s.
+- UXC-HELP.md, section Tags, has the sequences of 6502DOS only. The x16 bytes belong to step 6.
+- Next: `BANK` in `lib/x16/`.
+
+Before that (2026-12-26), the KERNAL's cursor on the x16 target, built, tested on the PC, committed:
 
 - The cursor of `WAITKEY`, `INPUT` and `CURSOR ON` is the full block, `$DB`. `S_INIT` sets it with the
   extapi call `iso_cursor_char`, which needs ROM R47, after code `$0F`. `S_EXIT` sets it back to `$9F`.
@@ -33,7 +51,6 @@ Resume here (2026-12-26), the KERNAL's cursor on the x16 target, built, tested o
 - For 6502DOS the 108 tests and samples that compile, the program files the build writes and the ROM are the
   same. Build 37.67 s, outer 37.88 s, every program compiled, with tests running beside it. The baseline stays
   28.72 s.
-- Next: `BANK` in `lib/x16/`. Left of step 3: the color tags in strings, which can use the codes of `CONS`.
 
 Before that (2026-12-26), `CLEAR_EOL$`, `NORMAL$` and quotes on the x16 target, built, tested on the PC,
 committed:

@@ -507,7 +507,8 @@ path    #aby lda, S0
         .include "R-KEY.ASM"
 
 ; The codes R_PRCHR obeys on the stock ROM. The KERNAL ignores both.
-; Checklist: lib/x16/CONS.UXI has them as CLEAR_EOL$ and NORMAL$. Change both together.
+; Checklist: lib/x16/CONS.UXI has them as CLEAR_EOL$ and NORMAL$, and LX_TAGS in
+; pyuxc/uxc_lex.py as {CLEAR EOL} and {NORMAL}. Change all three together.
 CODE_EOL    = $1a       ; blank from the cursor to the end of the row, the cursor staying
 CODE_NORMAL = $0c       ; the color ZP_COLOR
 
