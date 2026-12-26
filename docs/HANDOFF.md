@@ -64,6 +64,18 @@ Before that (2026-12-26), the x16 target of pyuxc, step 1 of 6, built, tested on
   and `UXCBASIC/docs/` still say that the stock ROM is not supported.
 - TED needs the keys of step 3, then `KEYS`, `CONS`, `BANK` and about 20 names of `DOS` from step 4.
 
+Before that (2026-12-26), help topics `VOL`, `SHUTDOWN` and `RESTART`, built, tested on the PC, sent to
+the Pi 4, committed:
+
+- `src/dos/HELP.HLP` has the three topics, and `EDIT` tells that EDIT is in `C:\source\xcbasic\EDIT`, off
+  the path. HELP has 84 topics, 28,547 bytes.
+- Each of the 84 topics prints as it is in the file, in x16emu on a 64 MB card. `HELPSW` and `HELPSW3`
+  pass. `HELPSW2` fails: its `.OUT` is older than the change of the `TED` topic.
+- `SHUTDOWN -?` and `RESTART -?` print Invalid switch. The two programs do not call `ARGS.HELP_SWITCH`.
+- The Pi 4 has the card of `X16BareMetal/build/card-dos-2026-12-26d`, with this help and the new UXCBASIC
+  manual. `X16BareMetal/payload/6502DOS.IMG` has the help from before.
+- `build.py --only HELP` 0.54 s, outer 1.05 s. No program changed.
+
 Before that (2026-12-26), the gaps in the UXCBASIC manual, built, tested on the PC, committed:
 
 - `UXC-HELP.md` has new topics Operators and PRINT, and Options and Errors have their text. Options gives

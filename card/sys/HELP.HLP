@@ -118,6 +118,21 @@ REG key = [value]
   In a script:
     REG THEME SILENT
     IF P1$ = "DARK BLUE" PRINT "Dark"
+:VOL
+VOL [level] [SILENT]            (Command line or Script)
+  Sets the volume of the bell, the sound of BEEP. Prints Volume and the level.
+  level is 0 to 63. 0 is silent, and 63 the loudest.
+  VOL level keeps the level in the key VOLUME of C:\6502DOS.REG.
+  With no level, VOL sets the volume to the level it kept, or to 63.
+  The computer starts at 63. VOL SILENT in C:\startup.cmd brings the kept
+  level back at each start.
+  SILENT goes in capitals.
+  Sets P1$ to the level, such as 20.
+  At the prompt:
+    VOL 20
+  In a script:
+    VOL SILENT
+    PRINT "The volume is " + P1$
 :SHELL
 The shell runs a line typed at the prompt, or a line of a script.
 The first word is a statement, an alias or a program. Case does not matter.
@@ -451,8 +466,9 @@ EDIT [name]                     (Command line only)
   Shift+F1 shows a topic of this help. Ctrl+Q ends it.
   The text holds 65535 bytes. Options, Display sets the colors and the tab
   stops, kept in C:\6502DOS.INI.
+  EDIT is in C:\source\xcbasic\EDIT, which is not on the path. TED is.
   Example:
-    EDIT DOCS\README.TXT
+    C:\source\xcbasic\EDIT\EDIT DOCS\README.TXT
 :TED
 TED [name]                      (Command line only)
   Edits the text file name on the full screen, a smaller editor than EDIT.
@@ -681,3 +697,17 @@ POPD [-L] [-C] [-H]             (Command line only)
   Examples:
     POPD
     POPD -C
+:SHUTDOWN
+SHUTDOWN [-NOW]                 (Command line only)
+  Turns the computer off after a count of 30 seconds.
+  Any key stops the count, and the power stays on.
+  -NOW turns the computer off with no count.
+  Exit code 1 is a power that did not go off, 2 a count that a key stopped.
+  Examples:
+    SHUTDOWN
+    SHUTDOWN -NOW
+:RESTART
+RESTART                         (Command line only)
+  Restarts the computer at once, with no question.
+  A Raspberry Pi with X16BareMetal restarts as a whole and shows its boot menu.
+  Exit code 1 is a computer that did not restart.
