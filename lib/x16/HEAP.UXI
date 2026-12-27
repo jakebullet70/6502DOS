@@ -1,0 +1,14 @@
+' HEAP.UXI: the parameters P1$ to P9$ of a program on the stock X16 ROM, in namespace HEAP. The
+' name is that of lib/HEAP.UXI, the 6502DOS library.
+'
+' The stock ROM has no string heap, no system strings and no command line. So SYS_STRINGS_GET
+' gives "" for every slot, as on 6502DOS for a program started with no parameters. The other names
+' of lib/HEAP.UXI are not here.
+
+#TARGET X16
+NAMESPACE HEAP
+  ' The string of system descriptor SLOT, "" always.
+  FUNCT SYS_STRINGS_GET(SLOT AS UBYTE) AS STRING
+    RETURN ""
+  END FUNCT
+END NAMESPACE

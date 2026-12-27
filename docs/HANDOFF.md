@@ -19,7 +19,29 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-27), the game pads and the release 0.1.5 Beta 5, built, tested on the PC, committed:
+Resume here (2026-12-27), `HEAP` and `ARGS` for the x16 target, part of step 4, built, tested on the PC,
+committed. TED compiles for x16 from its source as it is, and runs:
+
+- The user's decision: a program on the stock ROM has no command line, so the calls for it give empty text.
+- `lib/x16/HEAP.UXI` has `SYS_STRINGS_GET` only, which gives `""` for every slot. The other names of
+  `lib/HEAP.UXI` work on the 6502DOS string heap and are not there.
+- `lib/x16/ARGS.UXI` has every name of `lib/ARGS.UXI` but `HELP_TAIL`. `PARAMETER` gives `""` and `HELP_SWITCH`
+  does nothing. `SWITCH` and `NUMBER` are the same text in both libraries. The stock ROM has no exit code, so
+  `FAIL` drops it.
+- `HELP_SWITCH` adds 14 bytes to a program, `SYS_STRINGS_GET` 26, `PARAMETER` 27 and `FAIL` 58. The includes add
+  none.
+- Tests: 11 programs on R48 and R49, three of them with TED's own first lines: a name typed, a name in quotes,
+  and Enter alone, which ends the program. 5 of the other 8 print the same on 6502DOS.
+- `src/dos/TED.UXB` compiles for x16 to 17953 bytes, 12637 for 6502DOS. A first look on R49 from the host folder:
+  it loads a file, takes typed text, saves with Ctrl+S and ends with Ctrl+Q. The file saved has the right bytes.
+  The other keys, the selection, the clipboard, large files and an SD card are not tested.
+- To do when TED is brought over: its 30 rows fill half of the X16's 60-row screen, and its help paths start
+  with `C:\sys\`, so F1 shows an error.
+- x16emu takes Ctrl+S and more for itself without the switch `-noemucmdkeys`.
+- The build ran on a copy of `b53e495` with the change: 3.54 s, outer 3.93 s. It compiled no program. The ROM and
+  every program file are the same.
+
+Before that (2026-12-27), the game pads and the release 0.1.5 Beta 5, built, tested on the PC, committed:
 
 - `vera`, call 61, has function 14, `joyget`: X = pad 1 to 4 gives the buttons held in `r0`. It is
   `vera_joyget` in `src/asm/joy.s`, 108 bytes of bank 5. No pad gives 0 and error 21.
@@ -65,8 +87,6 @@ on the PC, committed:
 - 54 programs that do not use the new names compile to the same bytes as before.
 - The build ran on a copy of `025233a` with the change: 4.23 s, outer 4.85 s. It compiled no program, as the 6502DOS
   programs do not use `lib/x16`. The ROM and the programs are the same.
-- Next for TED: `SYS_STRINGS_GET` of `HEAP`, and `EXIT_CODE`, `FAIL`, `HELP_SWITCH`, `SLOT_P1` and `TOO_MANY` of
-  `ARGS`.
 
 Before that (2026-12-27), an ASM label may have the name of a SUB, both targets, built, tested on the PC,
 committed:
