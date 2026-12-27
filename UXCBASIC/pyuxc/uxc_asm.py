@@ -64,6 +64,7 @@ def as_asm():
     g.as_text = g.lx_l
     g.as_label_count = 0
     g.as_reference_count = 0
+    g.as_calls = []
 
 
 def as_sys():
@@ -497,8 +498,9 @@ def as_offset():
 
 def as_jump():
     """AS.JUMP. JMP label or JSR label, with the token after the mnemonic. A name alone on
-    the rest of the line is a label. g.as_jumped = 1 when it was one; else the operand is
-    read again from g.as_operand_p."""
+    the rest of the line is a label or a SUB. g.as_jumped = 1 when it was one; else the operand
+    is read again from g.as_operand_p. The name of a SUB may be a label further down, so
+    as_calls_resolve settles it at END ASM."""
     if g.tk_t != K_TT_NAME or g.tk_m != 0:
         return
     g.as_name = g.tk_s
@@ -527,6 +529,32 @@ def as_jump():
         g.as_kind = K_ASM_WORD
         as_reference_add()
         return
+    g.as_calls.append((g.as_name, g.as_at, g.lx_no, g.lx_l))
+
+
+def as_calls_resolve():
+    """AS.CALLS.RESOLVE. At END ASM, every JMP and JSR to the name of a SUB. A label of the block
+    comes before the SUB. g.lx_no and g.lx_l are the line of the jump meanwhile, for an error
+    and for sb_edge."""
+    g.as_end_no = g.lx_no
+    g.as_end_text = g.lx_l
+    for g.as_name, g.as_at, g.lx_no, g.lx_l in g.as_calls:
+        as_label_find()
+        if g.as_found >= 0:
+            g.as_to = g.as_label_at[g.as_found]
+            as_label_word()
+        else:
+            as_call()
+    g.lx_no = g.as_end_no
+    g.lx_l = g.as_end_text
+
+
+def as_call():
+    """AS.CALL. The address word at g.as_at is the SUB g.as_name. A SUB with parameters or a
+    FUNCTION stops the compile."""
+    as_sub_find()
+    if g.sy_np != 0 or g.sy_type != 0:
+        er_stop("ASM CALLS A SUB WITHOUT PARAMETERS")
     if g.as_sub == g.sb_current:
         er_stop("A SUB CANNOT CALL ITSELF")
     g.sb_called_record = g.as_sub
@@ -539,8 +567,8 @@ def as_jump():
 
 
 def as_sub_find():
-    """AS.SUB.FIND. The SUB named g.as_name, for JMP or JSR. Out: g.as_sub, its record, or 0
-    when the name is not a SUB. A SUB with parameters or a FUNCTION stops the compile."""
+    """AS.SUB.FIND. The SUB or FUNCTION named g.as_name, for JMP or JSR. Out: g.as_sub, its
+    record, or 0 when the name is neither."""
     g.as_saved_name = g.sm_n
     g.sm_n = g.as_name
     g.nm_find_quiet = 1
@@ -550,8 +578,6 @@ def as_sub_find():
     g.as_sub = 0
     if g.sy_r == 0 or g.sy_kind != K_SK_SUB:
         return
-    if g.sy_np != 0 or g.sy_type != 0:
-        er_stop("ASM CALLS A SUB WITHOUT PARAMETERS")
     g.as_sub = g.sy_r
 
 
@@ -567,9 +593,6 @@ def as_label_word():
 def as_label_define():
     as_label_find()
     if g.as_found >= 0:
-        as_error_duplicate()
-    as_sub_find()
-    if g.as_sub != 0:
         as_error_duplicate()
     if g.as_label_count == K_ASM_LABELS:
         as_error_labels()
@@ -604,6 +627,7 @@ def as_reference_add():
 
 def as_resolve():
     """AS.RESOLVE. At END ASM, every branch and jump to a label further down."""
+    as_calls_resolve()
     g.as_r = 0
     while g.as_r < g.as_reference_count:
         g.as_name = g.as_reference_name[g.as_r]

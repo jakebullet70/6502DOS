@@ -19,7 +19,30 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-27), `API_CON_OUT` and `API_CON_STATUS` of `DOS` for the x16 target, part of step 4,
+Resume here (2026-12-27), an ASM label may have the name of a SUB, both targets, built, tested on the PC,
+committed:
+
+- pyuxc: in an ASM block `JMP name` and `JSR name` go to the block's label of that name, above or further down,
+  and to the SUB when the block has none. `as_jump` keeps such a jump in `g.as_calls`, and `as_calls_resolve`
+  settles it at `END ASM`. Before, a label that named a SUB stopped the compile with `DUPLICATE LABEL` or `ASM
+  CALLS A SUB WITHOUT PARAMETERS`.
+- So a program may have a SUB with the name of a label in the ASM of a library it includes, such as `STATUS`,
+  `OUT` or `DONE`. Reserved words such as `READ` and `NEXT` stay reserved.
+- A jump to a label is no call: it does not keep the SUB in the program.
+- The messages and line numbers of the errors that remain are the same.
+- `UXCBASIC/help/UXC-HELP.md` still has the old rule in two places, under Errors of ASM and at `DUPLICATE LABEL` in
+  the messages. A test in `UXCBASIC/tests/` is not written. Both are left for step 6.
+- Tests: 26 small programs for both targets against the compiler before; the 77 programs and libraries with ASM
+  labels, each with SUBs of all its label names added, give the bytes they give with other names. A program with
+  such SUBs runs on R48 and R49, one on 6502DOS. The 11 ASM and `SYS` tests of UXCBASIC pass, and on R49 the tests
+  of the `API_CON` calls and of `CON_EDIT`.
+- The build ran on a copy of `f1b5854` with the change: 30.21 s, outer 30.42 s, with tests running beside it. The
+  baseline stays 28.71 s. The next build of this folder compiles every program once.
+- The 103 files that the build makes are the same, the ROM among them. The entries below say 241: the other 138
+  are old test programs in `build/uxc` that no build makes.
+- Next for TED: `REG_GET` and the `THEME_` names of `DOS`, then `HEAP` and `ARGS`.
+
+Before that (2026-12-27), `API_CON_OUT` and `API_CON_STATUS` of `DOS` for the x16 target, part of step 4,
 built, tested on the PC, committed:
 
 - pyuxc: `SYS NAME` calls a SUB without parameters, with the registers of `SYS`. `as_sys_sub` in `uxc_asm.py`
@@ -39,7 +62,6 @@ built, tested on the PC, committed:
   the KERNAL's modifier byte. On R49 `TED.HLP`, `HELP.HLP` and `XT.HLP` through TED's loop.
 - The 241 program files and the ROM are the same. Build of all programs 28.71 s, outer 28.93 s. This is the
   new baseline.
-- Next for TED: `REG_GET` and the `THEME_` names of `DOS`, then `HEAP` and `ARGS`.
 
 Before that (2026-12-27), dates on the files DOS writes, and the Ctrl keys in the release's `RUN.BAT`, built,
 tested on the PC, committed:
@@ -74,8 +96,6 @@ committed:
   every code from 1 to 255; quotes; a line over the right edge, over the last row and of 254 characters, typed and
   deleted; the text to the right and the color of the cells; the three modes of the STOP key; keys at four
   points of the cursor's blink. On R49 also keycodes from an IRQ with Shift and Ctrl held.
-- A `SUB` of a program may not have the name of a label in the ASM of a library it includes. `DOS.UXI` has
-  `done`, `next`, `read`, `same` and more. No name of TED clashes.
 - The 241 program files and the ROM are the same. The build compiles no program again, as the 6502DOS programs do
   not use `lib/x16`: 6.12 s, outer 6.52 s. The baseline of a build of all programs stays 28.79 s.
 

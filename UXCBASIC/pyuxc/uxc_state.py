@@ -74,6 +74,7 @@ def dim():
     g.as_reference_at = [0] * K_ASM_LABELS
     g.as_reference_kind = [0] * K_ASM_LABELS
     g.as_reference_no = [0] * K_ASM_LABELS
+    g.as_calls = []
     g.hv_ad = [-1] * (K_NS_MAX + 1)
     g.dd_from = [0] * K_DD_MAX
     g.dd_to = [0] * K_DD_MAX
