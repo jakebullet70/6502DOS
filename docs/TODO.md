@@ -294,7 +294,7 @@ Kernel.
   F38.
 - F38. Done. The mouse, functions 12 and 13 of call 61: position, buttons, wheel and an arrow in
   sprite 0. 670 bytes of bank 0 and 185 of bank 5. The SMC's fast read takes the time of F37 back.
-  Open: `lib/VERA.UXI` has no SUBs for the two functions, and no program uses the mouse.
+  `lib/VERA.UXI` has `MOUSE` and `MOUSE_READ` for them. Open: no program uses the mouse.
 - F39. Done. The kernel uses only `$80-$A8` of the zero page and nothing in `$0400-$07FF`, but for
   the command tail and the byte at `$0701` that `exec` writes before the start. The PSP is at
   `$0200`, the block request at `$02F8`. The drive table and the variables of the settings store
@@ -310,6 +310,9 @@ Kernel.
   program left its picture, or stopped the machine with a VERA interrupt left on. The setup of the
   screen is in bank 5, 725 bytes, and bank 0 has 622 bytes more. Open: the monitor's text does not
   show after a BRK in such a program.
+- F43. Done. The game pads, function 14 of call 61, and `VERA.JOY` in `lib/VERA.UXI`. 108 bytes of bank
+  5. Tested with pads made up in a build of the emulator, not with a real one. Open: no program uses
+  the pads, and the keyboard is not a pad, as pad 0 of the stock KERNAL is.
 
 Shell.
 

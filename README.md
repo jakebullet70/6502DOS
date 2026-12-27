@@ -10,12 +10,27 @@ No code comes from MS-DOS. MS-DOS 2.0 is x86 code, so only its design carries ov
 
 ## Status
 
-This is beta 4, version 0.1.4. The banner reads `6502DOS V0.1.4 Beta 4`. The API in
+This is beta 5, version 0.1.5. The banner reads `6502DOS V0.1.5 Beta 5`. The API in
 `docs/API.md` is frozen, save the parts that `docs/PLAN.md` section 13 marks unstable. `SYSINIT`
 and `CONFIG.SYS` are not built yet. EDIT and XBASE are betas.
 
 6502DOS runs on x16emu R49. It reads files from the SD card, or from a folder of the PC through
 the emulator's host file system.
+
+## New in beta 5
+
+- The files and folders that 6502DOS writes have the date and time of the clock.
+- UXCBASIC programs read the mouse with `VERA.MOUSE` and `VERA.MOUSE_READ`, and up to four game pads
+  with `VERA.JOY`. The API function is `joyget`, number 14 of call 61. `RUN.BAT` gives the X16 the PC's
+  game pads. The game pads are not tested with a real pad.
+- `RUN.BAT` gives the Ctrl keys to 6502DOS, so Ctrl+S saves in `TED`. In beta 4 x16emu kept that key.
+- `HELPUXC`, the help of UXCBASIC. The release holds the manual too, `UXC-HELP.md`.
+- `HELP` has topics for `VOL`, `SHUTDOWN` and `RESTART`.
+- `TED` with no file name asks for one. `XT` and `XBASE` edit with `TED`.
+- `EDIT` and `FONTEDIT` are off the path, in `C:\source\xcbasic`, as both are still in test.
+- The card image is `6502DOS.IMG`, `SD.IMG` before.
+
+The ROM and the folder `C:\sys` go together: take both from the release.
 
 ## New in beta 4
 
@@ -67,16 +82,17 @@ yours that reads `P1$` to `P9$` or `PATH$`.
 
 ## Running it
 
-The release is a zip for Windows, `6502DOS-0.1.4-beta4-win.zip`. It unzips to the folder
+The release is a zip for Windows, `6502DOS-0.1.5-beta5-win.zip`. It unzips to the folder
 `6502DOS`, which holds `6502DOS.ROM`, `6502DOS.IMG` (a 4 MB FAT32 card),
-`LICENSE`, `NOTICE`, `RUN.BAT`, and x16emu R49 with its DLLs and licences in the folder
+`UXC-HELP.md`, `LICENSE`, `NOTICE`, `RUN.BAT`, and x16emu R49 with its DLLs and licences in the folder
 `x16emu`. `RUN.BAT` starts 6502DOS:
 
 ```
-x16emu\x16emu.exe -rom 6502DOS.ROM -sdcard 6502DOS.IMG -rtc -nohostfs -noemucmdkeys
+x16emu\x16emu.exe -rom 6502DOS.ROM -sdcard 6502DOS.IMG -rtc -nohostfs -noemucmdkeys -joy1 -joy2 -joy3 -joy4
 ```
 
 `-noemucmdkeys` gives the Ctrl keys to 6502DOS. Without it x16emu keeps Ctrl+S, Ctrl+V and others.
+`-joy1` to `-joy4` give the X16 the PC's game pads.
 Arguments to `RUN.BAT` pass on to x16emu, as in `RUN -scale 2`. Files saved on the X16 stay
 in `6502DOS.IMG`.
 

@@ -2357,8 +2357,8 @@ This prints 37.5 37.50.
 
 VERA.UXI, in lib/, reads and writes the text screen in VERA, keeps a stack of
 saved screen boxes in VRAM, and runs the 6502DOS calls vera (61) and gfx (62)
-for VRAM, sprites, the palette, the screens and drawing. Its names are in the
-namespace VERA.
+for VRAM, sprites, the palette, the mouse, the game pads, the screens and
+drawing. Its names are in the namespace VERA.
 
 - VERA.UXI needs no other include. See [[Including files]].
 - Its code runs from region 3. A SUB or FUNCTION adds bytes only when called.
@@ -2430,6 +2430,45 @@ SUB PALETTE(ENTRY AS UBYTE, COLOR AS UWORD)
 - SPRITE_HITS returns the collision groups hit since the last CLEAR_HITS, in
   bits 0 to 3.
 - PALETTE sets an entry to COLOR, $0RGB.
+
+### The mouse and the game pads
+
+```
+SUB MOUSE(MODE AS UBYTE, WIDTH AS UWORD, HEIGHT AS UWORD)
+SUB MOUSE_READ()
+FUNCTION JOY(PAD AS UBYTE) AS UWORD
+```
+
+- MOUSE turns the mouse off with MODE 0. MODE 1 turns it on with an arrow in
+  sprite 0, MODE 2 with the picture that sprite 0 has. The pointer moves over
+  WIDTH by HEIGHT pixels, 0 for the screen's, and starts in the middle. It
+  follows the mouse by itself.
+- SCREEN leaves the pointer's range as it was. Call MOUSE again after it.
+- MOUSE_READ sets VERA.MOUSE_X and VERA.MOUSE_Y, the pointer's pixel;
+  VERA.MOUSE_BUTTONS, 1 for the left button held, 2 for the right and 4 for
+  the middle, added; and VERA.MOUSE_WHEEL, the wheel's steps since the last
+  MOUSE_READ, below 0 away from the user.
+- JOY returns the buttons held on game pad PAD, 1 to 4, a bit for each. The
+  constants are VERA.JOY_RIGHT, JOY_LEFT, JOY_DOWN, JOY_UP, JOY_START,
+  JOY_SELECT, JOY_Y, JOY_B, JOY_R, JOY_L, JOY_X and JOY_A. An NES pad has only
+  the first eight: its A is JOY_B, and its B is JOY_Y.
+- MOUSE and JOY set VERA.ERROR: 0, or 21 when there is no mouse or no such
+  pad. JOY then returns 0.
+- x16emu gives the X16 the first game pad of the PC only with its switch
+  -joy1, and -joy2 to -joy4 for more. The release's RUN.BAT has all four.
+
+```
+#INCLUDE "VERA.UXI"
+DIM HELD AS UWORD
+DO
+  HELD = VERA.JOY(1)
+  IF VERA.ERROR THEN
+    PRINT "No pad"
+    END
+  ENDIF
+  IF HELD AND VERA.JOY_LEFT THEN PRINT "Left"
+LOOP UNTIL HELD AND VERA.JOY_START
+```
 
 ### Screens and drawing
 
