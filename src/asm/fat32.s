@@ -13,8 +13,10 @@
 ; sectors of the partition, so find_free_cluster stops at the end of the volume; read_dirent gives
 ; the short name of an entry whose long name is over 32 characters; find_dirent and
 ; fat32_read_dirent_filtered call match_entry, which takes the short name too; fat32_create empties
-; a file named by its short name in place, so both names stay. Left out: the 65816 routines
-; fat32_read_long and fat32_write_long, and their MVN trampoline.
+; a file named by its short name in place, so both names stay; stamp_entry, from fat32_close, also
+; gives a new entry its time, and read_clock in fat32glue.s sets the fat32_time variables in place
+; of fat32_set_time. Left out: the 65816 routines fat32_read_long and fat32_write_long, and their
+; MVN trampoline.
 ; fat32glue.s holds the routines and variables the library imports.
 ;
 ; Original header:
@@ -55,6 +57,7 @@
 
 .import sector_buffer, sector_buffer_end, sector_lba, sdcard_set_fast_mode
 .import fat_buffer, fat_buffer_end, fat_lba, sdcard_read_fat, sdcard_write_fat
+.import read_clock
 
 .import filename_char_ucs2_to_internal, filename_char_internal_to_ucs2
 .import filename_cp437_to_internal, filename_char_internal_to_cp437
@@ -231,7 +234,8 @@ _fat32_bss_end:
 .export fat32_write
 .export fat32_write_byte
 .export sync_sector_buffer
-.export fat32_set_time
+.export fat32_time_year, fat32_time_month, fat32_time_day
+.export fat32_time_hours, fat32_time_minutes, fat32_time_seconds
 .export fat32_get_size
 .export fat32_get_lba
 .export fat32_get_cluster
@@ -3011,7 +3015,7 @@ start_empty:
 ; clear_entry
 ;
 ; Make the directory entry at fat32_bufptr an empty file's: the attributes
-; tmp_attrib and zeros after its short name. Writes its sector.
+; tmp_attrib, the time, and zeros after its short name. Writes its sector.
 ;
 ; * c=0: failure; sets errno
 ;-----------------------------------------------------------------------------
@@ -3028,6 +3032,8 @@ clear_entry:
 	iny
 	cpy #32
 	bne @1
+
+	jsr stamp_entry
 
 	; Save lba + fat32_bufptr
 	set32 cur_context + context::dirent_lba,    cur_context + context::lba
@@ -3190,61 +3196,16 @@ fat32_mkdir:
 	jmp fat32_close
 
 ;-----------------------------------------------------------------------------
-; fat32_close
+; stamp_entry
 ;
-; Close current file
-;
-; * c=0: failure; sets errno
+; Put the time of the clock in the directory entry at fat32_bufptr: the write
+; time, and the creation time when that is empty.
 ;-----------------------------------------------------------------------------
-fat32_close:
-	stz fat32_errno
-
-	lda cur_context + context::flags
-	bne :+
-	jmp @done
-:
-	; Write current sector if dirty
-	jsr sync_sector_buffer
-	bcs :+
-	jmp error_clear_context
-:
-	; Update directory entry with new size and mdate if needed
-	lda cur_context + context::flags
-	bit #FLAG_DIRENT
-	bne :+
-	jmp @done
-:	and #(FLAG_DIRENT ^ $FF)	; Clear bit
-	sta cur_context + context::flags
-
-	; Load sector of directory entry
-	set32 cur_context + context::lba, cur_context + context::dirent_lba
-	jsr load_sector_buffer
-	bcs :+
-	jmp error_clear_context
-:
-	; Write size to directory entry
-	set16 fat32_bufptr, cur_context + context::dirent_bufptr
-	ldy #28
-	lda cur_context + context::file_size + 0
-	sta (fat32_bufptr), y
-	iny
-	lda cur_context + context::file_size + 1
-	sta (fat32_bufptr), y
-	iny
-	lda cur_context + context::file_size + 2
-	sta (fat32_bufptr), y
-	iny
-	lda cur_context + context::file_size + 3
-	sta (fat32_bufptr), y
-
-	; Set the archive bit
-	ldy #11
-	lda (fat32_bufptr), y
-	ora #$20
-	sta (fat32_bufptr), y
+stamp_entry:
+	jsr read_clock
 
 	; Encode mtime timestamp
-@ts1:	lda fat32_time_year
+	lda fat32_time_year
 	inc
 	bne @ts3
 	; no time set up
@@ -3333,6 +3294,63 @@ fat32_close:
 	ldy #$11
 	sta (fat32_bufptr), y
 @ts4:
+	rts
+
+;-----------------------------------------------------------------------------
+; fat32_close
+;
+; Close current file
+;
+; * c=0: failure; sets errno
+;-----------------------------------------------------------------------------
+fat32_close:
+	stz fat32_errno
+
+	lda cur_context + context::flags
+	bne :+
+	jmp @done
+:
+	; Write current sector if dirty
+	jsr sync_sector_buffer
+	bcs :+
+	jmp error_clear_context
+:
+	; Update directory entry with new size and mdate if needed
+	lda cur_context + context::flags
+	bit #FLAG_DIRENT
+	bne :+
+	jmp @done
+:	and #(FLAG_DIRENT ^ $FF)	; Clear bit
+	sta cur_context + context::flags
+
+	; Load sector of directory entry
+	set32 cur_context + context::lba, cur_context + context::dirent_lba
+	jsr load_sector_buffer
+	bcs :+
+	jmp error_clear_context
+:
+	; Write size to directory entry
+	set16 fat32_bufptr, cur_context + context::dirent_bufptr
+	ldy #28
+	lda cur_context + context::file_size + 0
+	sta (fat32_bufptr), y
+	iny
+	lda cur_context + context::file_size + 1
+	sta (fat32_bufptr), y
+	iny
+	lda cur_context + context::file_size + 2
+	sta (fat32_bufptr), y
+	iny
+	lda cur_context + context::file_size + 3
+	sta (fat32_bufptr), y
+
+	; Set the archive bit
+	ldy #11
+	lda (fat32_bufptr), y
+	ora #$20
+	sta (fat32_bufptr), y
+
+	jsr stamp_entry
 
 	; Write directory sector
 	jsr save_sector_buffer
@@ -4497,21 +4515,6 @@ fat32_walk_tree:
 	.byte "/",0
 @dotdot:
 	.byte "..",0
-
-fat32_set_time:
-	lda 2
-	sta fat32_time_year
-	lda 3
-	sta fat32_time_month
-	lda 4
-	sta fat32_time_day
-	lda 5
-	sta fat32_time_hours
-	lda 6
-	sta fat32_time_minutes
-	lda 7
-	sta fat32_time_seconds
-	rts
 
 ;-----------------------------------------------------------------------------
 ; fat32_tell_dir

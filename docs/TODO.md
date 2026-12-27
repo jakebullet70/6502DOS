@@ -145,11 +145,11 @@ Card and repository. Sizes are bytes on disk.
 
 Kernel.
 
-- P11. `src/asm/fat32.s`: 14 exported routines nothing calls, about 700 bytes of bank 1:
+- P11. `src/asm/fat32.s`: 13 exported routines nothing calls, about 700 bytes of bank 1:
   `fat32_set_attribute`, `fat32_get_free_space`, `fat32_next_sector`, `fat32_get_offset`,
-  `fat32_get_vollabel`, `fat32_set_vollabel`, `fat32_get_lba`, `fat32_set_time`,
-  `fat32_get_ptable_entry`, `fat32_read_byte`, `fat32_get_cluster`, `fat32_get_num_contexts`,
-  `fat32_find_dirent`, `fat32_get_context`. Four of them are the library half of F1, F2 and F5;
+  `fat32_get_vollabel`, `fat32_set_vollabel`, `fat32_get_lba`, `fat32_get_ptable_entry`,
+  `fat32_read_byte`, `fat32_get_cluster`, `fat32_get_num_contexts`,
+  `fat32_find_dirent`, `fat32_get_context`. Three of them are the library half of F2 and F5;
   decide those first.
 - P12. `src/asm/bank1.s:17` `b1_probe`: a test hook in the shipping ROM, 26 bytes. Only
   `tests/FAR.S` names it.
@@ -268,8 +268,9 @@ Compiler. The site counts are from a regex scan of `src/` and `lib/`.
 
 Kernel.
 
-- F1. File times. `fat32_init` sets "no time", and nothing calls `fat32_set_time`. Every file
-  closes with date and time 0, though `clock.s` reads the RTC. About 40 bytes of bank 1.
+- F1. Done. `stamp_entry` in `fat32.s` dates a new file or folder and a file written, from the RTC.
+  `.` and `..` of a new folder get no date. A copy takes the time it was made: keeping the
+  original's date waits on F2.
 - F2. `attrib` (call 8) and `filetime` (call 9) are not written. `fat32_set_attribute` is in
   ROM, uncalled. An `ATTRIB` command, XCOPY's date keep and XT's dates wait on them.
 - F3. `getvect` and `setvect` (calls 31, 32). The IRQ hook, vector 0, is done, 169 bytes of bank 0

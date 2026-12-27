@@ -19,7 +19,24 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-26), a trial release zip of `7fe405f`, booted headless, not tried by the user:
+Resume here (2026-12-27), dates on the files DOS writes, and the Ctrl keys in the release's `RUN.BAT`, built,
+tested on the PC, committed:
+
+- `stamp_entry` in `src/asm/fat32.s` writes the RTC's time in a directory entry: a new file or folder, a file
+  emptied by `create`, and a file written, at its close. `read_clock` in `src/asm/fat32glue.s` reads the RTC with
+  `api_gettime` and `api_getdate`. With no RTC the entry has no date, as before. `fat32_set_time` is gone.
+- 35 bytes of bank 1, 2472 free. A copy takes the time it was made. Keeping the original's waits on `filetime`, F2.
+- With a clock never set, the date is 2000-01-01.
+- `tests/FDATE` checks a new file, a copy, an empty file, a folder, a file added to and a renamed one.
+- `tools/release/RUN.BAT` passes `-noemucmdkeys`. Without it x16emu takes Ctrl+S, writes `dump.bin` and TED does
+  not save. The published 0.1.4 has the fault. The test suite pastes its keys, so it cannot show it.
+- On a copy of `5b916d4` with the change, 115 tests of `tests` and 31 of MSBASIC: all pass but `GUIPICK`, which
+  needs 5.2 s of its 5 s on this ROM and the one before, and passes with a limit of 20 s. The compiler's tests did
+  not run. The build took 32.29 s.
+- `build/trial-2026-12-27/6502DOS-trial-2026-12-27-win.zip`, local, has both changes. Driven through `RUN.BAT` with
+  real key events: TED saves with Ctrl+S, XT shows the dates, `SHUTDOWN -NOW` ends the emulator.
+
+Before that (2026-12-26), a trial release zip of `7fe405f`, booted headless, not tried by the user:
 
 - `build/trial-2026-12-26/6502DOS-trial-2026-12-26-win.zip`, local. It is not in `release/` or on GitHub.
 - It holds the card without the leftovers, `6502DOS.IMG` and `UXC-HELP.md`. `VER` gives 0.1.4 Beta 4, as in
