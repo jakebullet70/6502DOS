@@ -19,8 +19,35 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-26), `BANK` for the x16 target, part of step 4, built, tested on the PC,
-committed:
+Resume here (2026-12-27), the file calls of `DOS` for the x16 target, part of step 4, built, tested on
+the PC, committed:
+
+- `lib/x16/DOS.UXI` has `CREATE_FILE`, `OPEN_FILE`, `CLOSE_FILE`, `READ_FILE`, `WRITE_FILE`, `SEEK`, `DELETE`,
+  `RENAME`, `ERRMSG`, `POSITION_LOW`, `POSITION_HIGH`, `DISK_FULL`, the `ACCESS_` and the `ERR_` constants. The 32
+  names it shares with `lib/DOS.UXI` have the same form and value. `lib/DOS.UXI` has a checklist line more.
+- The calls go through CMDR-DOS on unit 8. A path is `FILE`, `DIR/FILE` or `/DIR/FILE`. A path with one of
+  `* ? : , =` gives error 3, so `DELETE("*")` deletes nothing.
+- Facts of CMDR-DOS on R48 and R49 that the library works around: it drops a file at its last byte, so `SEEK`
+  fails after that; a command that ends in a CR has the CR in its file name; a delete of a file that is locked
+  or not there answers `01,FILES SCRATCHED`; a fifth open file answers `00, OK` and opens nothing; a full card
+  shows only in READST; `,S,M` on an empty file loses the first byte written.
+- Not as on 6502DOS: the handle of `CREATE_FILE` only writes; the console has no handle; a write past the end
+  gives error 1; a locked file opens for writing; the end of a program closes no file. The file calls need R48.
+- The include adds no bytes. Reading a file adds 2814 bytes, writing one 2317, all the calls 4790.
+- A file of 100000 bytes on an SD card image in the emulator: `READ_FILE` with 9000 bytes a call takes 1.1 s,
+  `READ` of the language 14.7 s.
+- Tests on R48 and R49, on the host folder and an SD card image: reads in runs and whole, seeks from all three
+  places, a file past 64 KB, an empty file, long names, RAM banks, VERA's data port, writes, both ways on one
+  handle, each error, a full card, a locked file, no drive, and 4 RUNs with files left open. `fatcheck.py` finds
+  no fault on the cards.
+- Found, not changed: `OPEN` of the language gives a handle for a fifth file on the SD card, and `READ` from it
+  gives 0 bytes. `R_FILE` in `UXCBASIC/tpl/R-FILE.ASM` reads only the drive's answer.
+- The 241 program files and the ROM are the same. Build of all programs 27.26 s, outer 27.45 s, the new
+  baseline.
+- Next for TED: `SET_COLOR`, `GET_COLOR`, `STOP_KEY`, `CON_EDIT`, `API_CON_OUT`, `API_CON_STATUS`, `REG_GET` and the
+  `THEME_` names of `DOS`, then `HEAP` and `ARGS`.
+
+Before that (2026-12-26), `BANK` for the x16 target, part of step 4, built, tested on the PC, committed:
 
 - `lib/x16/BANK.UXI`, new, has every name of `lib/BANK.UXI`, and `LAST_BANK`. The stock ROM has no bank
   manager, so the array `TAKEN`, 256 bytes of low RAM, keeps the banks that are taken. `ALLOC` hands out the

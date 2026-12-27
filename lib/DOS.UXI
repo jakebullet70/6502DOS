@@ -5,6 +5,8 @@
 '
 ' Trap: the LONG routines of the runtime use $02-$0D, which are r0-r5. Each call sets its
 ' registers right before its SYS, with no LONG value in between.
+'
+' Checklist: lib/x16/DOS.UXI has some of the names for the stock X16 ROM. Change such a name in both.
 
 #TARGET 6502DOS
 NAMESPACE DOS
