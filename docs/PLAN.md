@@ -67,7 +67,7 @@ The UXCBASIC library is the folder `lib/`. Each file holds one namespace of the 
 | `lib/DOS.UXI` | `DOS` | one `SUB` or `FUNCTION` for each API call in section 4; the whole-file routines `EXISTS`, `SIZE` and `COPY` |
 | `lib/HEAP.UXI` | `HEAP` | the string heap calls and the system descriptors; include it after `DOS.UXI` |
 | `lib/KEYS.UXI` | `KEYS` | the characters and scan codes the console gives for keys, the modifier bits of `con_status`, and `BIND`s of `GETKEY`, `GETEXTKEY`, `WAITKEY` and `KEYMODS`: `KEYS.SCAN_UP`, `KEYS.MOD_CTRL` |
-| `lib/CONS.UXI` | `CONS` | the escape sequences the console obeys, as string constants with plain names (`CONS.CSI$`, `CONS.REVERSE$`, `CONS.RED$`, `CONS.ON_WHITE$`, `CONS.CLEAR_EOL$`); `BIND`s of `PRINT`, `INPUT`, `LINPUT`, `POS`, `NEWLINE` for `PRINT`, and `CLS$` for `CLEAR_SCREEN$`; `CLS`, `LOCATE`, `PRINTAT`, `PRINT_BOOL`, `SCREEN_ROWS`, `SCREEN_COLS` |
+| `lib/CONS.UXI` | `CONS` | the escape sequences the console obeys, as string constants with plain names (`CONS.CSI$`, `CONS.REVERSE$`, `CONS.RED$`, `CONS.ON_WHITE$`, `CONS.CLEAR_EOL$`); `BIND`s of `PRINT`, `INPUT`, `LINPUT`, `POS`, `NEWLINE` for `PRINT`, and `CLS$` for `CLEAR_SCREEN$`; `CLS`, `LOCATE`, `PRINTAT`, `PRINT_BOOL`, `SCREEN_ROWS`, `SCREEN_COLS`, `LAST_ROW` |
 | `lib/STR.UXI` | `STR` | a `BIND` of each string built-in; `INSTR_REV`, `PADL`, `PADR` |
 | `lib/DB.UXI` | `DB` | tables and indexes through call 57, `db` (`docs/DB.PLAN.md`); include it after `DOS.UXI` |
 | `lib/FLOAT.UXI` | `FP` | MSBASIC's 5-byte float through call 58, `fp`: text, the four operations, compare, floor, LONGs; include it after `DOS.UXI` |

@@ -751,6 +751,9 @@ out:    jsr $FFCC               ' CLRCHN
     RETURN DRIVE_TEXT
   END FUNCT
 
+  ' The folder of the help files, the settings and the themes. lib/DOS.UXI has C:\sys\.
+  CONST SYS_FOLDER$ = "/SYS/"
+
   ' ---- theme files ----
 
   ' A theme file's size, and the places of the STATUS and CONSOLE colors in it.

@@ -1,8 +1,8 @@
 ' TEXTBUF.UXI: the text of TED and EDIT, a gap buffer in RAM banks, with the routines that
 ' edit it and show it. Include KEYS.UXI, CONS.UXI, DOS.UXI and BANK.UXI first.
 '
-' The includer declares first the constants COLUMNS, TEXT_ROWS, TEXT_TOP, LEFT_EDGE, BOXED,
-' LF and NO_MARK, TAB_SIZE as a constant or a variable, and the variables CURSOR, CURSOR_LINE,
+' The includer declares first the constants COLUMNS, TEXT_TOP, LEFT_EDGE, BOXED, LF and NO_MARK,
+' TEXT_ROWS and TAB_SIZE, each a constant or a variable, and the variables CURSOR, CURSOR_LINE,
 ' LINE_BEGIN, LEFT_COLUMN, TOP, NEED_PAGE, NEED_ROW, ROW_LINE, ROW_START, MODIFIED,
 ' SELECTION_BEGIN, SELECTION_END, CLIP_LENGTH, ROW_TEXT(COLUMNS) and MESSAGE. The text shows in
 ' TEXT_ROWS rows of COLUMNS columns from screen row TEXT_TOP and column LEFT_EDGE. BOXED is 1

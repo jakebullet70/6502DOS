@@ -2,7 +2,7 @@
 
  Arrows               Move the cursor
  Home  End            Go to the start or the end of the line
- PgUp  PgDn           Move 29 lines
+ PgUp  PgDn           Move one page
  Enter                Split the line
  Tab                  Put in a tab
  Backspace            Take out the selection, or the character before it
@@ -10,7 +10,7 @@
 
  Shift+Arrows         Select
  Shift+Home  End      Select to the start or the end of the line
- Shift+PgUp  PgDn     Select 29 lines
+ Shift+PgUp  PgDn     Select one page
  ^C                   Copy the selection, or the line
  ^X                   Cut the selection, or the line
  ^V                   Paste

@@ -582,6 +582,9 @@ NAMESPACE DOS
     ERROR = CODE
   END SUB
 
+  ' The folder of the system's own files. lib/x16/DOS.UXI has /SYS/.
+  CONST SYS_FOLDER$ = "C:\sys\"
+
   ' ---- theme files ----
 
   ' A theme file's size, and the places of the STATUS and CONSOLE colors in it.

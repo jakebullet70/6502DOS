@@ -19,7 +19,31 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-27), `HEAP` and `ARGS` for the x16 target, part of step 4, built, tested on the PC,
+Resume here (2026-12-27), TED on the whole X16 screen and its help from `/SYS`, part of step 4, built, tested on
+the PC, committed:
+
+- `CONS.LAST_ROW` is the number of the screen's last row, counted from 0. It is the constant 29 in `lib/CONS.UXI`
+  and the KERNAL's byte `$0389` in `lib/x16/CONS.UXI`. ROM R48 and R49 have it there, right in all 12 text modes.
+- `DOS.SYS_FOLDER$` is `C:\sys\` in `lib/DOS.UXI` and `/SYS/` in `lib/x16/DOS.UXI`.
+- In `src/dos/TED.UXB`, `TEXT_ROWS` and `STATUS_ROW` are `BIND`s of `CONS.LAST_ROW`, and the help paths start with
+  `DOS.SYS_FOLDER$`. `TEXTBUF.UXI` takes `TEXT_ROWS` as a constant or a variable.
+- TED has 59 rows of text in the 60-row modes and 29 in the 30-row modes. It needs 80 columns.
+- `TED.HLP` says one page in place of 29 lines. `card/sys/TED.HLP` and the golden `tests/TED.OUT` have it too.
+- TED for x16 is 18051 bytes, +98. TED and EDIT for 6502DOS have the same bytes as before.
+- Tests: 96 sessions of random keys on R48 and R49, 60 and 30 rows, with every cell of the screen compared with a
+  model of TED: the cursor keys, typing, the selection, the clipboard and the file saved. Three deliberate faults
+  are caught. 32 runs of F1, Ctrl+G and Shift+F1, also with `HELP.IDX`, a help file or `/SYS` missing. An SD card
+  image on R48 and R49. The program itself edits a file of 58300 bytes right, and turns down one of 70300 bytes.
+- A page of 59 rows of 70 characters takes 0.51 s to draw, one of 20 characters 0.17 s. 29 rows of 70 take 0.25 s.
+- Fault, open: `SHOW_ROW` writes the characters 128 to 159 as they are. The KERNAL obeys them: some clear the
+  screen or change the character set. UTF-8 text has such bytes. It is not new with this change.
+- The sessions ran a test copy of TED, with a test key in place of Shift. Shift on a real keyboard and real hardware
+  are not tested.
+- The build ran on a copy of the repository: 40.38 s, outer 40.72 s, every program recompiled, with 11 emulators
+  of another session running. It is no new baseline; that stays 28.71 s. The ROM and all 52 programs are the same
+  as without the change.
+
+Before that (2026-12-27), `HEAP` and `ARGS` for the x16 target, part of step 4, built, tested on the PC,
 committed. TED compiles for x16 from its source as it is, and runs:
 
 - The user's decision: a program on the stock ROM has no command line, so the calls for it give empty text.
@@ -34,9 +58,6 @@ committed. TED compiles for x16 from its source as it is, and runs:
   and Enter alone, which ends the program. 5 of the other 8 print the same on 6502DOS.
 - `src/dos/TED.UXB` compiles for x16 to 17953 bytes, 12637 for 6502DOS. A first look on R49 from the host folder:
   it loads a file, takes typed text, saves with Ctrl+S and ends with Ctrl+Q. The file saved has the right bytes.
-  The other keys, the selection, the clipboard, large files and an SD card are not tested.
-- To do when TED is brought over: its 30 rows fill half of the X16's 60-row screen, and its help paths start
-  with `C:\sys\`, so F1 shows an error.
 - x16emu takes Ctrl+S and more for itself without the switch `-noemucmdkeys`.
 - The build ran on a copy of `b53e495` with the change: 3.54 s, outer 3.93 s. It compiled no program. The ROM and
   every program file are the same.

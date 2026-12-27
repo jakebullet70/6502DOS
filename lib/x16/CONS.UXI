@@ -65,6 +65,10 @@ NAMESPACE CONS
     RETURN POS(3)
   END FUNCTION
 
+  ' The number of the screen's last row, counted from 0 as POS counts: 59 after a reset. It is a
+  ' constant on 6502DOS and the KERNAL's own byte here. ROM R48 and R49 have it at this address.
+  DIM LAST_ROW AS UBYTE AT $0389
+
   ' Moves the cursor to ROW and COLUMN, counted from 0 as POS counts.
   SUB LOCATE(ROW AS UBYTE, COLUMN AS UBYTE)
     POS(1) = ROW

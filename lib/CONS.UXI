@@ -65,6 +65,9 @@ NAMESPACE CONS
     RETURN POS(3)
   END FUNCTION
 
+  ' The number of the screen's last row, counted from 0 as POS counts.
+  CONST LAST_ROW AS UBYTE = 29
+
   ' Moves the cursor to ROW and COLUMN, counted from 0 as POS counts.
   SUB LOCATE(ROW AS UBYTE, COLUMN AS UBYTE)
     POS(1) = ROW
