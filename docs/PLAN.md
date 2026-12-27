@@ -554,6 +554,9 @@ Drivers follow MS-DOS 2.0's device drivers.
   show in two frames.
 - Trap: x16emu hides the PC's own pointer when the PC reaches `$FF68` with A not 0. `mouse_config`
   lies there for that.
+- The game pads are function `joyget` of call 61, in `joy.s`. It reads one pad when a program asks. The
+  pads share VIA 1's port A with the I2C bus: latch on bit 2, clock on bit 3, pads 4 to 1 on bits 4 to
+  7. An interrupt in the middle of a read does no harm.
 - The console takes keycodes from the ring and maps them in a US layout, with Shift, Ctrl, Alt and
   Caps Lock, so the modifiers are the ones held when the key went down. The cursor blinks while
   the console waits for a key.

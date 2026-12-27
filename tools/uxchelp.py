@@ -102,6 +102,7 @@ NAMES = {
     "The VERA library": "VERA",
     "The VERA library / The text screen": "VERA-TEXT",
     "The VERA library / VRAM, sprites and the palette": "VERA-VRAM",
+    "The VERA library / The mouse and the game pads": "VERA-MOUSE",
     "The VERA library / Screens and drawing": "VERA-DRAWING",
     "The VERA library / Example": "VERA-EXAMPLE",
     "The compiler": "COMPILER",

@@ -1,5 +1,5 @@
 ; 6502DOS ROM bank 5: call 61, vera. VRAM, the sprites, the palette and the mouse's pointer,
-; through VERA's data port 0.
+; through VERA's data port 0. joy.s has the call's game pads.
 ;
 ; Trap: the console keeps VERA_CTRL at 0, so ADDRSEL selects port 0; these routines rely on it.
 
@@ -11,7 +11,7 @@
 
 .export api_vera, api_gfx
 .import sprite_hits, gfx_mode, gfx_clear, gfx_pset, gfx_point, gfx_line, gfx_frame, gfx_rect, gfx_circle, gfx_char
-.import jsrfar5, mouse_set, mouse_get
+.import jsrfar5, mouse_set, mouse_get, vera_joyget
 .importzp gate_a, gate_x, gate_vector, con_last_col
 
 .segment "B5CODE"
@@ -60,6 +60,7 @@ vera_table:
         .addr vera_palette - 1  ; 11 palette
         .addr vera_mouse - 1    ; 12 mouse
         .addr vera_mouseget - 1 ; 13 mouseget
+        .addr vera_joyget - 1   ; 14 joyget
         .assert * - vera_table = 2 * VERA_COUNT, error, "vera_table needs a routine for each function"
         .addr gfx_mode - 1      ; gfx 0 mode
         .addr gfx_clear - 1     ; gfx 1 clear

@@ -18,10 +18,10 @@ Conventions for every call:
   change.
 """
 
-VERSION = (0, 1, 4)
+VERSION = (0, 1, 5)
 # The release label, printed after the version by the boot banner. The shell's VERSION in
 # src/bas/CMDSHELL.UXI prints the same label.
-VERSION_LABEL = "Beta 4"
+VERSION_LABEL = "Beta 5"
 
 # The entry of call 0, in RAM. The gate code runs below it; the page holds 64 entries.
 GATE_ENTRIES = 0x0340
@@ -41,7 +41,8 @@ def call(number, name, msdos, does, in_=(), out=(), errors=(), written=False):
 CALLS = [
     call(0, "create", 0x3C, ("Creates a file, or empties it if it exists, and opens it for reading "
           "and writing. The attributes take read only, hidden, system and archive. A directory, a "
-          "read-only file, or a full drive gives error 5. A device name opens the device."),
+          "read-only file, or a full drive gives error 5. A device name opens the device. The file's "
+          "creation and write times are the time of the RTC, or none when no RTC answers."),
          in_=[("r0", "path"), ("A", "attributes")],
          out=[("X", "handle")],
          errors=[3, 4, 5, 15, 21, 29, 30],
@@ -52,7 +53,8 @@ CALLS = [
          errors=[2, 3, 4, 5, 12, 15, 21, 30],
          written=True),
     call(2, "close", 0x3E, ("Closes a handle. The directory entry of a file written through it "
-          "takes the file's size and the archive bit."),
+          "takes the file's size, the archive bit, and the time of the RTC as its write time, or none "
+          "when no RTC answers."),
          in_=[("X", "handle")],
          errors=[6, 21, 29, 30],
          written=True),
@@ -139,8 +141,8 @@ CALLS = [
          out=[("r1", "find buffer, filled")],
          errors=[18, 21, 30],
          written=True),
-    call(15, "mkdir", 0x39, ("Makes a directory. A name that exists, or a full drive, gives "
-          "error 5."),
+    call(15, "mkdir", 0x39, ("Makes a directory, with its times from the RTC as `create` does. A name that "
+          "exists, or a full drive, gives error 5."),
          in_=[("r0", "path")],
          errors=[3, 5, 15, 21, 29, 30],
          written=True),
@@ -513,9 +515,9 @@ CALLS = [
          out=[("r0", "to get: buffer, filled with a length-prefixed path")],
          errors=[1, 3, 15, 16, 21],
          written=True),
-    call(61, "vera", None, ("VRAM, the sprites, the palette and the mouse, in ROM bank 5. Runs "
-          "function Y of VERA_FUNCTIONS. A Y past the last gives error 1. `exit` turns the mouse "
-          "off."),
+    call(61, "vera", None, ("VRAM, the sprites, the palette, the mouse and the game pads, in ROM bank 5. "
+          "Runs function Y of VERA_FUNCTIONS. A Y past the last gives error 1. `exit` turns the "
+          "mouse off."),
          in_=[("Y", "function"), ("A X r0-r3", "by function")],
          out=[("A X r0 r1", "by function")],
          errors=[1, 5, 6, 21, 30],
@@ -654,6 +656,10 @@ VERA_FUNCTIONS = [
     (13, "mouseget", "none",
      ("`r0` x<br>`r1` y<br>`A` the buttons held: $01 left, $02 right, $04 middle<br>`X` the "
       "wheel's steps since the last `mouseget`, signed, below 0 away from the user"), True),
+    (14, "joyget", "`X` game pad, 1 to 4",
+     ("`r0` the buttons held: $0001 Right, $0002 Left, $0004 Down, $0008 Up, $0010 Start, $0020 "
+      "Select, $0040 Y, $0080 B, $1000 R, $2000 L, $4000 X, $8000 A; error 21 and `r0` 0 when "
+      "there is no such pad. An NES pad has the first 8 only"), True),
 ]
 
 # The functions of call 62, gfx: (Y, name, in, out, written). The name becomes GFX_NAME in asm.

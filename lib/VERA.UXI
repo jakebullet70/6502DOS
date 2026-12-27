@@ -1,6 +1,6 @@
 ' VERA.UXI: direct reads and writes of the text screen in VERA, in namespace VERA, a stack of
-' saved screen boxes in VRAM, call 61's VRAM, sprite and palette functions, and call 62's
-' screens and drawing.
+' saved screen boxes in VRAM, call 61's VRAM, sprite, palette, mouse and game pad functions, and
+' call 62's screens and drawing.
 '
 ' The code runs from region 3, a RAM bank of its own at $A000. A SUB or FUNCTION adds bytes
 ' only when called. ROW and COLUMN count from 0 at the screen's top left. The screen map is at
@@ -50,8 +50,18 @@ NAMESPACE VERA
     DEPTH, FLIP, MASK, PALETTE, WIDTH, HEIGHT, MODE
   END ENUM
 
-  ' VLOAD sets it: 0, or the DOS error number of the read.
+  ' VLOAD, MOUSE and JOY set it: 0, or the DOS error number.
   DIM ERROR AS UBYTE
+
+  ' The buttons of a pad, the bits of JOY's result.
+  CONST JOY_RIGHT AS UWORD = $0001, JOY_LEFT AS UWORD = $0002, JOY_DOWN AS UWORD = $0004
+  CONST JOY_UP AS UWORD = $0008, JOY_START AS UWORD = $0010, JOY_SELECT AS UWORD = $0020
+  CONST JOY_Y AS UWORD = $0040, JOY_B AS UWORD = $0080, JOY_R AS UWORD = $1000
+  CONST JOY_L AS UWORD = $2000, JOY_X AS UWORD = $4000, JOY_A AS UWORD = $8000
+
+  ' MOUSE_READ sets them: the pointer's pixel, the buttons held, $01 left, $02 right and $04
+  ' middle, and the wheel's steps since the last MOUSE_READ, below 0 away from the user.
+  DIM MOUSE_X AS UWORD, MOUSE_Y AS UWORD, MOUSE_BUTTONS AS UBYTE, MOUSE_WHEEL AS BYTE
 
   ' Returns the map row of screen row 0: the vertical scroll over 8, AND 63.
   FUNCTION MAP_TOP() AS UBYTE
@@ -590,6 +600,67 @@ NAMESPACE VERA
         plx
     END ASM
   END SUB
+
+  ' Turns the mouse off with MODE 0, on with the arrow in sprite 0 with MODE 1, and on with the
+  ' picture sprite 0 has with MODE 2. The pointer moves over WIDTH by HEIGHT pixels, 0 for the
+  ' screen's, and starts in the middle. Sets ERROR, 21 when there is no mouse. SCREEN leaves the
+  ' range and the arrow as they are: call MOUSE again after it.
+  SUB MOUSE(MODE AS UBYTE, WIDTH AS UWORD, HEIGHT AS UWORD)
+    ASM
+        phx
+        stz @ERROR
+        lda @WIDTH
+        sta @R0
+        lda @WIDTH + 1
+        sta @R0 + 1
+        lda @HEIGHT
+        sta @R1
+        lda @HEIGHT + 1
+        sta @R1 + 1
+        lda @MODE
+        ldy #12                 ' mouse
+        jsr $03F7
+        bcc set
+        sta @ERROR
+    set: plx
+    END ASM
+  END SUB
+
+  ' Reads the mouse into MOUSE_X, MOUSE_Y, MOUSE_BUTTONS and MOUSE_WHEEL.
+  SUB MOUSE_READ()
+    ASM
+        phx
+        ldy #13                 ' mouseget
+        jsr $03F7
+        sta @MOUSE_BUTTONS
+        stx @MOUSE_WHEEL
+        lda @R0
+        sta @MOUSE_X
+        lda @R0 + 1
+        sta @MOUSE_X + 1
+        lda @R1
+        sta @MOUSE_Y
+        lda @R1 + 1
+        sta @MOUSE_Y + 1
+        plx
+    END ASM
+  END SUB
+
+  ' Returns the buttons held on game pad PAD, 1 to 4, a bit for each JOY_ constant. Sets ERROR, 21
+  ' when there is no such pad, and then returns 0.
+  FUNCTION JOY(PAD AS UBYTE) AS UWORD
+    ASM
+        phx
+        stz @ERROR
+        ldx @PAD
+        ldy #14                 ' joyget
+        jsr $03F7
+        bcc read
+        sta @ERROR
+    read: plx
+    END ASM
+    RETURN R0
+  END FUNCTION
 
   ' $03FA, call 62, gfx, runs function Y with A and r0 to r3. Screen 1 is 640 by 240 pixels of
   ' 4 colors, screen 2 320 by 240 of 16, screen 3 320 by 200 of 256. X counts from 0 at the

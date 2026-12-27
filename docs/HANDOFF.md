@@ -19,7 +19,28 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-27), dates on the files DOS writes, and the Ctrl keys in the release's `RUN.BAT`, built,
+Resume here (2026-12-27), the game pads and the release 0.1.5 Beta 5, built, tested on the PC, committed:
+
+- `vera`, call 61, has function 14, `joyget`: X = pad 1 to 4 gives the buttons held in `r0`. It is
+  `vera_joyget` in `src/asm/joy.s`, 108 bytes of bank 5. No pad gives 0 and error 21.
+- `lib/VERA.UXI` has `MOUSE`, `MOUSE_READ` and `JOY`. The manual has the section "The mouse and the game
+  pads", which is the topic `VERA-MOUSE` of `HELPUXC`. The test is `tests/PADS.UXB`.
+- `RUN.BAT` of the release has `-joy1` to `-joy4`.
+- `release/6502DOS-0.1.5-beta5-win.zip`, 14 files, is built from this commit. The ROM's md5 is
+  `17be7fc56de20c50e68cf8ae69e66f0a`.
+- The version is in `tools/api.py`, `src/bas/CMDSHELL.UXI`, `card/startup.cmd` and `README.md`.
+- Tests: all 116 DOS, 31 MSBASIC and 217 compiler tests give their golden on a build that differs from the
+  release in the version and the manual's text only. DBIXEDIT, GUIPICK, HELPDBIDX and ZIPS needed more than
+  the limit of 5 s, 6 to 10 s, on the previous build too, as other programs had the PC at 100% load. The
+  24 tests whose golden holds the version ran on the release's ROM; TED, a stopped test, differs from its
+  golden there and on the previous build.
+- Pads: a build of the emulator with made-up pads gives each of the 12 buttons, on pads 1 to 4, with SNES
+  and NES pads and empty ports; 35,408 reads with the mouse on, none wrong. A real pad was not tried.
+- The zip's `RUN.BAT` was driven with keys: TED, XT, XBASE, the dates, SHUTDOWN, RESTART.
+- Not run on the Pi 4 or on a real X16.
+- The build took 51.32 s with every program compiled, beside other programs. The baseline stays 28.71 s.
+
+Before that (2026-12-27), dates on the files DOS writes, and the Ctrl keys in the release's `RUN.BAT`, built,
 tested on the PC, committed:
 
 - `stamp_entry` in `src/asm/fat32.s` writes the RTC's time in a directory entry: a new file or folder, a file
