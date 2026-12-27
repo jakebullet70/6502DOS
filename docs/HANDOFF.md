@@ -19,7 +19,32 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-27), an ASM label may have the name of a SUB, both targets, built, tested on the PC,
+Resume here (2026-12-27), `REG_GET` and the theme names of `DOS` for the x16 target, part of step 4, built, tested
+on the PC, committed:
+
+- `lib/x16/DOS.UXI` has `REG_GET`, `THEME_PATH`, `READ_THEME`, `THEME_SIZE`, `THEME_STATUS` and `THEME_CONSOLE`,
+  with the forms and results of `lib/DOS.UXI`. There is no ASM in them. `READ_THEME` of TED compiles as it is.
+- The user's decision: settings, themes and help files are in the folder `/SYS` of the X16's card, with the file
+  names of 6502DOS. The settings store is `/SYS/6502DOS.REG` and a theme is `/SYS/THEMES/DARK.GTH`. Both files
+  have the form that 6502DOS writes. Folder and file names match in any case.
+- `REG_GET` gives the fallback and error 2 when the key, the store or `/SYS` is missing, and error 13 for a bad key.
+- `REG_SET` is not there, so the x16 target only reads the settings.
+- TED has the paths of its help files in constants, `C:\sys\TED.HLP` and two more. They stay until TED is brought
+  over.
+- `REG_GET` adds 645 to 734 bytes to a program that reads files, the theme names 234. With a store of 20 bytes a
+  `REG_GET` takes 12 ms from the host folder and 45 ms from an SD card image, with 980 bytes 28 and 77 ms.
+- Tests on R48 and R49, on the host folder and an SD card image: the store that `REGLIB` writes, every key rule,
+  values of 0 to 255 characters over the ends of the 64-byte buffer, stores that are empty, cut off or have
+  another header, a card with no `/SYS`, the drive's 4 open files, the current directory, the RAM bank, the three
+  theme files in folders of either case, and TED's own SUB. The user ran the theme demo on R49: good. Not
+  tested: real hardware.
+- 54 programs that do not use the new names compile to the same bytes as before.
+- The build ran on a copy of `025233a` with the change: 4.23 s, outer 4.85 s. It compiled no program, as the 6502DOS
+  programs do not use `lib/x16`. The ROM and the programs are the same.
+- Next for TED: `SYS_STRINGS_GET` of `HEAP`, and `EXIT_CODE`, `FAIL`, `HELP_SWITCH`, `SLOT_P1` and `TOO_MANY` of
+  `ARGS`.
+
+Before that (2026-12-27), an ASM label may have the name of a SUB, both targets, built, tested on the PC,
 committed:
 
 - pyuxc: in an ASM block `JMP name` and `JSR name` go to the block's label of that name, above or further down,
@@ -40,7 +65,6 @@ committed:
   baseline stays 28.71 s. The next build of this folder compiles every program once.
 - The 103 files that the build makes are the same, the ROM among them. The entries below say 241: the other 138
   are old test programs in `build/uxc` that no build makes.
-- Next for TED: `REG_GET` and the `THEME_` names of `DOS`, then `HEAP` and `ARGS`.
 
 Before that (2026-12-27), `API_CON_OUT` and `API_CON_STATUS` of `DOS` for the x16 target, part of step 4,
 built, tested on the PC, committed:

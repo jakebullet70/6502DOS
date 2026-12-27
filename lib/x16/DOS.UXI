@@ -1,7 +1,7 @@
-' DOS.UXI: files on the stock X16 ROM, through CMDR-DOS on unit 8, the console color, the STOP key
-' and the line editor, in namespace DOS. The names are those of lib/DOS.UXI, the 6502DOS library.
-' The calls for directories, the settings and the clock, CON_LINE and CON_PROMPT are not here. Of
-' the API_ names only API_CON_OUT and API_CON_STATUS are.
+' DOS.UXI: files on the stock X16 ROM, through CMDR-DOS on unit 8, the console color, the STOP
+' key, the line editor, the settings and the theme files, in namespace DOS. The names are those of
+' lib/DOS.UXI, the 6502DOS library. The calls for directories and the clock, REG_SET, CON_LINE and
+' CON_PROMPT are not here. Of the API_ names only API_CON_OUT and API_CON_STATUS are.
 '
 ' Each call sets DOS.ERROR: 0 when it succeeds, else a DOS 2.0 error number.
 ' A SUB or FUNCT adds bytes only when called.
@@ -34,6 +34,8 @@
 '   mode of the STOP key. CON_EDIT obeys the mode.
 ' - API_CON_OUT and API_CON_STATUS are SUBs, so they have no value: only SYS takes them.
 ' - API_CON_OUT obeys the KERNAL's codes. LF, Tab, Backspace and Esc print nothing.
+' - The settings store is /SYS/6502DOS.REG and the theme files are in /SYS/THEMES. Both have the
+'   form that 6502DOS writes, so its files can be copied there.
 '
 ' Trap: the drive drops a file at its last byte, and SEEK would not work after that. So OPEN_FILE
 ' keeps the last byte in LASTS, and READ_FILE never takes it from the drive. Use no INPUT #,
@@ -675,6 +677,100 @@ out:    jsr $FFCC               ' CLRCHN
     END SELECT
     ERROR = ERR_BAD_FUNCTION
     RETURN ""
+  END FUNCT
+
+  ' ---- the settings store ----
+
+  ' The file is 6502REG1, then each entry as NAME=VALUE and a $00, then a $00. The names are in
+  ' upper case.
+  CONST REG_ROOM AS UBYTE = 64
+  DIM REG_FILE AS UWORD, REG_BYTES(REG_ROOM) AS UBYTE, REG_COUNT AS UBYTE, REG_INDEX AS UBYTE
+
+  ERRORS OFF
+
+  ' The next byte of the store, or 0 at its end and on an error.
+  FUNCT REG_BYTE() AS UBYTE
+    IF REG_INDEX = REG_COUNT THEN
+      REG_COUNT = READ_FILE(REG_FILE, @REG_BYTES, REG_ROOM)
+      REG_INDEX = 0
+      IF REG_COUNT = 0 THEN RETURN 0
+    END IF
+    REG_INDEX = REG_INDEX + 1
+    RETURN REG_BYTES(REG_INDEX - 1)
+  END FUNCT
+
+  ERRORS ON
+
+  ' The value of KEY in the settings store /SYS/6502DOS.REG, or FALLBACK when the key or the store
+  ' is missing (error 2). KEY matches in any case.
+  FUNCT REG_GET(KEY AS STRING, FALLBACK AS STRING) AS STRING
+    DIM NAME AS STRING * 41, PLACE AS UBYTE, CHARACTER AS UBYTE, SAME_NAME AS UBYTE, CODE AS UBYTE
+    ERROR = ERR_BAD_DATA
+    IF LEN(KEY) = 0 OR LEN(KEY) > 32 THEN RETURN FALLBACK
+    FOR PLACE = 1 TO LEN(KEY)
+      SELECT CASE ContentsAt(@KEY + 1 + PLACE)
+        CASE 0, ASC("=")
+          RETURN FALLBACK
+      END SELECT
+    NEXT
+    ' The first entry has the 8 characters of the header before its name.
+    NAME = "6502REG1" + UCASE$(KEY) + "="
+    REG_FILE = OPEN_FILE("/SYS/6502DOS.REG", ACCESS_READ)
+    IF ERROR <> 0 THEN RETURN FALLBACK
+    REG_COUNT = 0
+    REG_INDEX = 0
+    CODE = 0
+    PLACE = 1
+    DO
+      SAME_NAME = 1
+      DO
+        CHARACTER = REG_BYTE()
+        IF CHARACTER <> ContentsAt(@NAME + 1 + PLACE) THEN SAME_NAME = 0
+        IF SAME_NAME = 1 THEN PLACE = PLACE + 1
+        ' The end of the entries, or another header.
+        IF CHARACTER = 0 OR PLACE < 9 AND SAME_NAME = 0 THEN CODE = ERR_NOT_FOUND
+      LOOP UNTIL CHARACTER = ASC("=") OR CODE <> 0
+      ' The value goes into DRIVE_TEXT, which READ_FILE uses only on an error.
+      PLACE = 0
+      DO WHILE CODE = 0
+        CHARACTER = REG_BYTE()
+        IF CHARACTER = 0 THEN EXIT DO
+        IF PLACE < 255 THEN
+          PLACE = PLACE + 1
+          ContentsAt(@DRIVE_TEXT + 1 + PLACE) = CHARACTER
+        END IF
+      LOOP
+      IF CODE <> 0 OR SAME_NAME = 1 THEN EXIT DO
+      PLACE = 9
+    LOOP
+    IF ERROR <> 0 THEN CODE = ERROR
+    CLOSE_FILE(REG_FILE)
+    ERROR = CODE
+    IF ERROR <> 0 THEN RETURN FALLBACK
+    ContentsAt(@DRIVE_TEXT + 1) = PLACE
+    RETURN DRIVE_TEXT
+  END FUNCT
+
+  ' ---- theme files ----
+
+  ' A theme file's size, and the places of the STATUS and CONSOLE colors in it.
+  CONST THEME_SIZE AS UBYTE = 15, THEME_STATUS AS UBYTE = 12, THEME_CONSOLE AS UBYTE = 14
+
+  ' The path of the theme NAME$: "DARK" gives /SYS/THEMES/DARK.GTH.
+  FUNCT THEME_PATH(NAME$ AS CONST) AS STRING
+    RETURN "/SYS/THEMES/" + NAME$ + ".GTH"
+  END FUNCT
+
+  ' Reads up to THEME_SIZE bytes of the theme file PATH to memory at COLORS, one color a role
+  ' in the order of ENUM ROLE of lib/GUI.UXI. Returns the count read, 0 with ERROR set when PATH
+  ' does not open.
+  FUNCT READ_THEME(PATH AS STRING, COLORS AS UWORD) AS UWORD
+    DIM HANDLE AS UWORD, COUNT AS UWORD
+    HANDLE = OPEN_FILE(PATH, ACCESS_READ)
+    IF ERROR <> 0 THEN RETURN 0
+    COUNT = READ_FILE(HANDLE, COLORS, THEME_SIZE)
+    CLOSE_FILE(HANDLE)
+    RETURN COUNT
   END FUNCT
 
   ' ---- the console ----
