@@ -86,9 +86,9 @@ Conventions:
 
 ## What each call does
 
-- `create`: Creates a file, or empties it if it exists, and opens it for reading and writing. The attributes take read only, hidden, system and archive. A directory, a read-only file, or a full drive gives error 5. A device name opens the device.
+- `create`: Creates a file, or empties it if it exists, and opens it for reading and writing. The file's creation and write times are the time of the RTC, or none when no RTC answers. The attributes take read only, hidden, system and archive. A directory, a read-only file, or a full drive gives error 5. A device name opens the device.
 - `open`: Opens a file or a device. Access 1 or 2 on a read-only file gives error 5.
-- `close`: Closes a handle. The directory entry of a file written through it takes the file's size and the archive bit.
+- `close`: Closes a handle. The directory entry of a file written through it takes the file's size, the archive bit, and the time of the RTC as its write time, or none when no RTC answers.
 - `read`: Reads bytes from a handle into memory. For a file, a buffer in the I/O page, $9F00-$9FFF, takes every byte at that one address.
 - `write`: Writes bytes from memory to a handle. A write past the end of a file makes it longer. On a full drive r1 is less than the count.
 - `seek`: Moves the position of a handle. A position may pass the end of the file; a read there gives 0 bytes. A device stays at 0.
@@ -101,7 +101,7 @@ Conventions:
 - `dup2`: Makes a second handle refer to the file of the first, and closes the second first if it is open. Both handles share the position. A second handle equal to the first does nothing.
 - `findfirst`: Finds the first name that matches a pattern with `*` and `?`. `*` matches any run of characters, dots too, and `?` matches one character. A pattern that ends in `.` or `.*` also matches a name with no dot. A pattern that ends in a separator matches every name in that directory. The pattern is up to 32 characters. Normal files always match; directories, hidden files and system files match only when their attribute bit is set in A. The volume label never matches.
 - `findnext`: Finds the next name that matches the pattern of a find buffer.
-- `mkdir`: Makes a directory. A name that exists, or a full drive, gives error 5.
+- `mkdir`: Makes a directory, with its times from the RTC as `create` does. A name that exists, or a full drive, gives error 5.
 - `str_alloc`: Takes a block of A bytes in the program's string heap and points the descriptor at r0 to its length byte. The text follows the length byte. A descriptor is 2 bytes in program RAM, or at $A000-$BFFF in the heap's bank. A full heap is compacted first. Compaction moves strings and rewrites their descriptors: read a descriptor again after any str_alloc or str_gc. The block of the descriptor's old string becomes free.
 - `rmdir`: Removes an empty directory. One \ or / at the end of the path is left out. A directory that holds entries other than . and .. gives error 5, the current directory of its drive error 16.
 - `chdir`: Sets the current directory of a drive.

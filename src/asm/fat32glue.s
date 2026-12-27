@@ -1,6 +1,6 @@
 ; What the FAT32 library imports, in ROM bank 1: its zero page, its variables, the sector
 ; buffer, the FAT sector buffer, the sector reads and writes through the SD card driver in
-; bank 0, and to_lower.
+; bank 0, the time from the clock in bank 0, and to_lower.
 
 .setcpu "65C02"
 
@@ -12,8 +12,10 @@
 .export sector_buffer, sector_buffer_end, sector_lba
 .export fat_buffer, fat_buffer_end, fat_lba
 .export sdcard_read_sector, sdcard_write_sector, sdcard_set_fast_mode, to_lower
-.export sdcard_read_fat, sdcard_write_fat
-.import jsrfar1, sd_input, sd_output, unmount
+.export sdcard_read_fat, sdcard_write_fat, read_clock
+.import jsrfar1, sd_input, sd_output, unmount, api_getdate, api_gettime
+.import fat32_time_year, fat32_time_month, fat32_time_day
+.import fat32_time_hours, fat32_time_minutes, fat32_time_seconds
 
 .segment "KERNELZP" : zeropage
 
@@ -128,6 +130,36 @@ blk_fill:
         bpl @lba
         lda #1
         sta BLK_COUNT
+        rts
+
+; read_clock: sets the fat32_time variables from the RTC. fat32_time_year is the year less 1980, or
+; $FF, no time, when no RTC answers. RAM bank 0 must be selected. Changes A, X and Y.
+; A midnight between its two reads gives the time of the old day and the new date.
+read_clock:
+        lda #$FF
+        sta fat32_time_year
+        FARCALL api_gettime, jsrfar1
+        bcs @done
+        sta fat32_time_seconds
+        sty fat32_time_minutes
+        stx fat32_time_hours
+        lda r0                  ; api_getdate gives the year there. The caller of the call has it
+        pha
+        lda r0+1
+        pha
+        FARCALL api_getdate, jsrfar1
+        bcs @absent
+        sty fat32_time_day
+        stx fat32_time_month
+        lda r0
+        sbc #<1980 - 1          ; carry is clear. 2000 to 2099 give 20 to 119
+        sta fat32_time_year
+@absent:
+        pla
+        sta r0+1
+        pla
+        sta r0
+@done:
         rts
 
 ; to_lower: A to Z in A become a to z; any other byte stays. Changes carry.
