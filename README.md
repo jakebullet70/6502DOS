@@ -73,16 +73,17 @@ The release is a zip for Windows, `6502DOS-0.1.4-beta4-win.zip`. It unzips to th
 `x16emu`. `RUN.BAT` starts 6502DOS:
 
 ```
-x16emu\x16emu.exe -rom 6502DOS.ROM -sdcard 6502DOS.IMG -rtc -nohostfs
+x16emu\x16emu.exe -rom 6502DOS.ROM -sdcard 6502DOS.IMG -rtc -nohostfs -noemucmdkeys
 ```
 
+`-noemucmdkeys` gives the Ctrl keys to 6502DOS. Without it x16emu keeps Ctrl+S, Ctrl+V and others.
 Arguments to `RUN.BAT` pass on to x16emu, as in `RUN -scale 2`. Files saved on the X16 stay
 in `6502DOS.IMG`.
 
 To run from a folder of the PC in place of the card, as `C:`:
 
 ```
-x16emu\x16emu.exe -rom 6502DOS.ROM -fsroot FOLDER -rtc
+x16emu\x16emu.exe -rom 6502DOS.ROM -fsroot FOLDER -rtc -noemucmdkeys
 ```
 
 Files saved on the X16 are then files in the folder. A path holds at most 72 characters and no comma. A file has only the read-only and directory attributes. `DISKFREE` gives fixed numbers, and `CHKDSK` gives `Drive not ready`.
