@@ -1,6 +1,7 @@
 ' DOS.UXI: files on the stock X16 ROM, through CMDR-DOS on unit 8, the console color, the STOP key
 ' and the line editor, in namespace DOS. The names are those of lib/DOS.UXI, the 6502DOS library.
-' The calls for directories, the settings and the clock, CON_LINE and CON_PROMPT are not here.
+' The calls for directories, the settings and the clock, CON_LINE and CON_PROMPT are not here. Of
+' the API_ names only API_CON_OUT and API_CON_STATUS are.
 '
 ' Each call sets DOS.ERROR: 0 when it succeeds, else a DOS 2.0 error number.
 ' A SUB or FUNCT adds bytes only when called.
@@ -31,6 +32,8 @@
 ' - The file calls need ROM R48. On an older ROM they give ERR_BAD_FUNCTION.
 ' - A program starts in STOP.OFF. INPUT and LINPUT drop a Ctrl+C pressed while they read, in every
 '   mode of the STOP key. CON_EDIT obeys the mode.
+' - API_CON_OUT and API_CON_STATUS are SUBs, so they have no value: only SYS takes them.
+' - API_CON_OUT obeys the KERNAL's codes. LF, Tab, Backspace and Esc print nothing.
 '
 ' Trap: the drive drops a file at its last byte, and SEEK would not work after that. So OPEN_FILE
 ' keeps the last byte in LASTS, and READ_FILE never takes it from the drive. Use no INPUT #,
@@ -842,4 +845,56 @@ done:   plx
     ERROR = 0
     RETURN KEY
   END FUNCT
+
+  ' The two calls below are for SYS, which passes the registers in REG_A to REG_P. They leave
+  ' ERROR as it is.
+
+  ' SYS API_CON_OUT writes the character in REG_A to the screen, as PRINT does, but for the codes
+  ' CLEAR_EOL$ and NORMAL$ of CONS, which do nothing.
+  SUB API_CON_OUT()
+    ASM
+        stz $0381               ' the KERNAL's quote mode: it prints a code as a character
+        jmp $FFD2               ' CHROUT
+    END ASM
+  END SUB
+
+  ' SYS API_CON_STATUS gives REG_A = $FF when a key waits, else 0, and in REG_X the modifiers held,
+  ' the KEYS.MOD_ bits. The key stays for GETKEY(). A Ctrl+C that waits obeys the mode of STOP_KEY.
+  SUB API_CON_STATUS()
+    ASM
+look:   jsr $FEBD               ' kbdbuf_peek: A = the next code, X = the codes queued
+        cpx #0
+        beq held                ' A is not defined then
+        ldx #$FF
+        cmp #3
+        bne held
+        ldy @STOP_MODE
+        beq held
+        ldy @SCAN_NEXT          ' 3 is a scan code
+        bne held
+        ldy $028B               ' GETIN would read a file
+        bne held
+        jsr $FFE4               ' GETIN is READ_KEY, which obeys the Ctrl+C and drops it
+        bra look
+held:   phx
+        jsr $FEC0               ' kbdbuf_get_modifiers: 1 Shift, 2 Alt, 4 Ctrl, 16 Caps Lock
+        tay
+        and #6                  ' Alt to $40, Ctrl to $80
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        sta @REG_X
+        tya
+        and #$11                ' Shift stays $01
+        cmp #$10
+        bcc caps
+        sbc #$0C                ' Caps Lock to $04
+caps:   ora @REG_X
+        tax
+        pla
+        clc
+    END ASM
+  END SUB
 END NAMESPACE

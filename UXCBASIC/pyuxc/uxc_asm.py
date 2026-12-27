@@ -1,7 +1,7 @@
 """UXC-ASM.BL: ASM, 65C02 instructions and bytes put straight into the code.
 
     as_asm()      ASM b, b, ... or ASM alone, with the token at ASM
-    as_sys()      SYS a, with the token at SYS
+    as_sys()      SYS a or SYS SUBNAME, with the token at SYS
     as_line()     a line inside an ASM block, with the token at its start
     as_stray()    stop: END ASM with no block open
     as_open()     at the end of the source, a block still open is an error
@@ -24,7 +24,7 @@ GPC's PEEK(AS.A + AS.P) is g.as_table[g.as_p - 1]: AS.P counts from 1.
 from uxc_code import cb_add, cb_put, emit, fx_add
 from uxc_defs import K_ASM_BRANCH, K_ASM_LABELS, K_ASM_WORD, K_EK_ADDR, K_EK_CONST, K_F_ABS, \
     K_F_HI, K_F_LO, K_SEC_CODE, K_SEC_CONST, K_SEC_LABEL, K_SK_SUB, K_TT_EOL, K_TT_NAME, K_TT_OP, \
-    K_TY_STR
+    K_TY_STR, K_TY_WORD
 import uxc_expr
 import uxc_fold
 import uxc_lex
@@ -70,9 +70,40 @@ def as_sys():
     """AS.SYS. SYS a. T_SYS calls a with A, X, Y and P from $030C-$030F, and stores the four
     back."""
     uxc_lex.lx_next()
-    uxc_expr.ex_expr()
+    as_sys_sub()
+    if g.as_sub == 0:
+        uxc_expr.ex_expr()
     uxc_expr.ex_tow()
     emit(T.T_SYS)
+
+
+def as_sys_sub():
+    """AS.SYS.SUB. SYS NAME, with the token at the name: push the address of the SUB, and leave
+    the token after the name. Out: g.as_sub, its record, or 0 when the token does not name a
+    SUB without parameters.
+    WARNING: the SUB gets X from $030D, not the expression stack, so it may hold only ASM."""
+    g.as_sub = 0
+    if g.tk_t != K_TT_NAME or g.tk_m != 0:
+        return
+    g.sm_n = g.tk_s
+    g.nm_find_quiet = 1
+    uxc_name.nm_find()
+    g.nm_find_quiet = 0
+    if g.sy_r == 0 or g.sy_kind != K_SK_SUB:
+        return
+    if g.sy_np != 0 or g.sy_type != 0:
+        return
+    if g.sy_r == g.sb_current:
+        er_stop("A SUB CANNOT CALL ITSELF")
+    g.as_sub = g.sy_r
+    g.sb_called_record = g.as_sub
+    uxc_sub.sb_edge()
+    g.ex_k = K_EK_ADDR
+    g.ex_s = K_SEC_LABEL
+    g.ex_v = g.as_sub
+    g.ex_ty = K_TY_WORD
+    uxc_expr.ex_pushv()
+    uxc_lex.lx_next()
 
 
 def as_line():

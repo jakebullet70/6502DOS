@@ -19,7 +19,29 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-27), `CON_EDIT` of `DOS` for the x16 target, part of step 4, built, tested on the PC,
+Resume here (2026-12-27), `API_CON_OUT` and `API_CON_STATUS` of `DOS` for the x16 target, part of step 4,
+built, tested on the PC, committed:
+
+- pyuxc: `SYS NAME` calls a SUB without parameters, with the registers of `SYS`. `as_sys_sub` in `uxc_asm.py`
+  does it. The SUB gets X from `$030D`, not the expression stack, so it may hold only ASM. It works for both
+  targets. Before, the compile stopped with `SUB NAME HAS NO VALUE`. The help and a test in `tests/` are not
+  written, step 6.
+- `lib/x16/DOS.UXI` has the two calls as such SUBs, so `SYS DOS.API_CON_OUT` and `SYS DOS.API_CON_STATUS` of TED
+  compile as they are. They have no value: `W = DOS.API_CON_OUT` compiles only for 6502DOS.
+- `API_CON_OUT` turns the KERNAL's quote mode off and jumps to CHROUT. LF, Tab, Backspace and Esc print nothing. TED
+  prints a CR before each LF, so its text looks as on 6502DOS.
+- `API_CON_STATUS` gives A = $FF or 0 and X = the modifiers, and leaves the key. A Ctrl+C at the front of the
+  queue obeys the mode of `STOP_KEY`.
+- `API_CON_OUT` adds 10 bytes over a `SYS $FFD2`, `API_CON_STATUS` about 75. The first `SYS` of a program adds 55. The
+  include adds none.
+- Tests on R48 and R49: every printable code, CR LF, quotes, color codes, the last row; a key, an extended key
+  and its scan code, the three modes of the STOP key, Ctrl+2, input from a file, the RAM bank, all 32 values of
+  the KERNAL's modifier byte. On R49 `TED.HLP`, `HELP.HLP` and `XT.HLP` through TED's loop.
+- The 241 program files and the ROM are the same. Build of all programs 28.71 s, outer 28.93 s. This is the
+  new baseline.
+- Next for TED: `REG_GET` and the `THEME_` names of `DOS`, then `HEAP` and `ARGS`.
+
+Before that (2026-12-27), `CON_EDIT` of `DOS` for the x16 target, part of step 4, built, tested on the PC,
 committed:
 
 - `lib/x16/DOS.UXI` has `CON_EDIT` and `CON_EDIT_MODS`, with the form and the results of `lib/DOS.UXI`. It is
@@ -39,7 +61,6 @@ committed:
   `done`, `next`, `read`, `same` and more. No name of TED clashes.
 - The 241 program files and the ROM are the same. The build compiles no program again, as the 6502DOS programs do
   not use `lib/x16`: 6.12 s, outer 6.52 s. The baseline of a build of all programs stays 28.79 s.
-- Next for TED: `API_CON_OUT`, `API_CON_STATUS`, `REG_GET` and the `THEME_` names of `DOS`, then `HEAP` and `ARGS`.
 
 Before that (2026-12-27), the console color and the STOP key of `DOS` for the x16 target, part of step 4,
 built, tested on the PC, committed:
