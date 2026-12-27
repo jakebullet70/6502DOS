@@ -15,8 +15,9 @@
 ' HELD = KEYS.HELD_KEYS()
 ' IF HELD AND KEYS.HELD_KEY.RIGHT THEN X = X + 1
 '
-' Not as on 6502DOS: the keypad gives its digits and signs, Pause and Ctrl+C give 3, Ctrl+C does
-' not end the program, and the right Alt types the keyboard layout's characters.
+' Not as on 6502DOS: the keypad gives its digits and signs, Pause and Ctrl+C give 3, Ctrl+C ends
+' the program only after DOS.STOP_KEY(DOS.STOP.ENDS), and the right Alt types the keyboard layout's
+' characters.
 '
 ' Its constants and BINDs add no bytes to a program, and HELD_KEYS() adds bytes only when
 ' called.

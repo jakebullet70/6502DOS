@@ -19,8 +19,50 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-27), the file calls of `DOS` for the x16 target, part of step 4, built, tested on
-the PC, committed:
+Resume here (2026-12-27), `CON_EDIT` of `DOS` for the x16 target, part of step 4, built, tested on the PC,
+committed:
+
+- `lib/x16/DOS.UXI` has `CON_EDIT` and `CON_EDIT_MODS`, with the form and the results of `lib/DOS.UXI`. It is
+  written with `WAITKEY`, `PRINT` and `KEYMODS`, with no ASM.
+- Backspace prints the code 157, a blank and 157 again, so text to the right of the line stays. 157 goes from
+  column 0 to the end of the row above.
+- `CON_EDIT` obeys the mode of `STOP_KEY`, as its keys come through GETIN. Esc and the other control codes do
+  nothing, as on 6502DOS.
+- A line that grows past the last column goes on over the row below it, and that row does not move.
+- On R48 `CON_EDIT` shows no cursor, as `WAITKEY` shows none there.
+- `CON_EDIT` adds 344 bytes to a program that has `WAITKEY`. The include adds none.
+- Tests on R48 and R49: Enter, Tab and the extended keys; a string of size 1, 5, 20 and 255; a field of a record;
+  every code from 1 to 255; quotes; a line over the right edge, over the last row and of 254 characters, typed and
+  deleted; the text to the right and the color of the cells; the three modes of the STOP key; keys at four
+  points of the cursor's blink. On R49 also keycodes from an IRQ with Shift and Ctrl held.
+- A `SUB` of a program may not have the name of a label in the ASM of a library it includes. `DOS.UXI` has
+  `done`, `next`, `read`, `same` and more. No name of TED clashes.
+- The 241 program files and the ROM are the same. The build compiles no program again, as the 6502DOS programs do
+  not use `lib/x16`: 6.12 s, outer 6.52 s. The baseline of a build of all programs stays 28.79 s.
+- Next for TED: `API_CON_OUT`, `API_CON_STATUS`, `REG_GET` and the `THEME_` names of `DOS`, then `HEAP` and `ARGS`.
+
+Before that (2026-12-27), the console color and the STOP key of `DOS` for the x16 target, part of step 4,
+built, tested on the PC, committed:
+
+- `lib/x16/DOS.UXI` has `SET_COLOR`, `GET_COLOR`, the 16 color constants, `ENUM STOP`, `STOP_KEY` and
+  `STOP_PRESSED`, with the forms and values of `lib/DOS.UXI`.
+- `SET_COLOR` sets the KERNAL's color byte `$0376` and the runtime's `ZP_COLOR`, so `NORMAL$` of `CONS` gives the
+  color set last.
+- `STOP_KEY` puts `READ_KEY` at the KERNAL's vector of GETIN, `$032A`, and its own exit at the stack place that
+  `S_EXIT` returns to. The exit puts the vector back after `END`, a runtime error and Ctrl+C.
+- Not as on 6502DOS: a program starts in `STOP.OFF`. `INPUT` and `LINPUT` drop a Ctrl+C pressed while they read, in
+  every mode, as the KERNAL's line editor does not call GETIN.
+- `SET_COLOR` adds 24 bytes, `GET_COLOR` 18, `STOP_KEY` 230, with `STOP_PRESSED` 256. The include adds none.
+- `KEYS.UXI`, `R-KEY.ASM` and `ZP.ASM` have changed comments only.
+- Tests on R48 and R49, each program run twice: the colors with `NORMAL$` and the tags; the three modes with
+  `GETKEY`, `GETEXTKEY`, `WAITKEY` and `HELD_KEYS`; Ctrl+2, whose scan code is 3; bytes 3 of a file; Ctrl+C with a
+  RAM bank selected and with the output in a file; the vectors, the ROM bank and the clock after each kind of end.
+  On R49 also Ctrl+C as keycodes from an IRQ while the cursor of `WAITKEY` blinks.
+- The 241 program files and the ROM are the same. Build of all programs 28.79 s, outer 29.03 s. This is the
+  new baseline.
+
+Before that (2026-12-27), the file calls of `DOS` for the x16 target, part of step 4, built, tested on the
+PC, committed:
 
 - `lib/x16/DOS.UXI` has `CREATE_FILE`, `OPEN_FILE`, `CLOSE_FILE`, `READ_FILE`, `WRITE_FILE`, `SEEK`, `DELETE`,
   `RENAME`, `ERRMSG`, `POSITION_LOW`, `POSITION_HIGH`, `DISK_FULL`, the `ACCESS_` and the `ERR_` constants. The 32
@@ -44,8 +86,6 @@ the PC, committed:
   gives 0 bytes. `R_FILE` in `UXCBASIC/tpl/R-FILE.ASM` reads only the drive's answer.
 - The 241 program files and the ROM are the same. Build of all programs 27.26 s, outer 27.45 s, the new
   baseline.
-- Next for TED: `SET_COLOR`, `GET_COLOR`, `STOP_KEY`, `CON_EDIT`, `API_CON_OUT`, `API_CON_STATUS`, `REG_GET` and the
-  `THEME_` names of `DOS`, then `HEAP` and `ARGS`.
 
 Before that (2026-12-26), `BANK` for the x16 target, part of step 4, built, tested on the PC, committed:
 

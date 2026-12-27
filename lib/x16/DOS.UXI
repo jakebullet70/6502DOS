@@ -1,6 +1,6 @@
-' DOS.UXI: files on the stock X16 ROM, through CMDR-DOS on unit 8, in namespace DOS. The names are
-' those of lib/DOS.UXI, the 6502DOS library. The calls for directories, the console, the settings
-' and the clock are not here.
+' DOS.UXI: files on the stock X16 ROM, through CMDR-DOS on unit 8, the console color, the STOP key
+' and the line editor, in namespace DOS. The names are those of lib/DOS.UXI, the 6502DOS library.
+' The calls for directories, the settings and the clock, CON_LINE and CON_PROMPT are not here.
 '
 ' Each call sets DOS.ERROR: 0 when it succeeds, else a DOS 2.0 error number.
 ' A SUB or FUNCT adds bytes only when called.
@@ -29,12 +29,15 @@
 ' - A file that is locked, F-L of CMDR-DOS, opens for writing.
 ' - The end of the program closes no file. A file written and not closed may be empty on the card.
 ' - The file calls need ROM R48. On an older ROM they give ERR_BAD_FUNCTION.
+' - A program starts in STOP.OFF. INPUT and LINPUT drop a Ctrl+C pressed while they read, in every
+'   mode of the STOP key. CON_EDIT obeys the mode.
 '
 ' Trap: the drive drops a file at its last byte, and SEEK would not work after that. So OPEN_FILE
 ' keeps the last byte in LASTS, and READ_FILE never takes it from the drive. Use no INPUT #,
 ' READ or PRINT # on a handle of DOS.
 '
-' Checklist: a name and its value here are those of lib/DOS.UXI.
+' Checklist: a name and its value here are those of lib/DOS.UXI. STOP_KEY uses the stack at the
+' runtime's ZP_SP, and SET_COLOR its ZP_COLOR, both in UXCBASIC/tpl/ZP.ASM.
 
 #TARGET X16
 NAMESPACE DOS
@@ -55,7 +58,23 @@ NAMESPACE DOS
   ' error number, so ERRMSG gives "" for it.
   CONST DISK_FULL AS UBYTE = 255
 
+  ' The 16 colors of VERA's palette. A console color is the background times 16 plus the
+  ' foreground.
+  CONST BLACK AS UBYTE = 0, WHITE AS UBYTE = 1, RED AS UBYTE = 2, CYAN AS UBYTE = 3
+  CONST PURPLE AS UBYTE = 4, GREEN AS UBYTE = 5, BLUE AS UBYTE = 6, YELLOW AS UBYTE = 7
+  CONST ORANGE AS UBYTE = 8, BROWN AS UBYTE = 9, LIGHTRED AS UBYTE = 10, DARKGRAY AS UBYTE = 11
+  CONST GRAY AS UBYTE = 12, LIGHTGREEN AS UBYTE = 13, LIGHTBLUE AS UBYTE = 14
+  CONST LIGHTGRAY AS UBYTE = 15
+
+  ' The modes of the STOP key, Ctrl+C or Pause, for STOP_KEY. A program starts in STOP.OFF.
+  ' OFF: Ctrl+C is the key 3. ENDS: Ctrl+C prints ^C and ends the program. CATCH: Ctrl+C is
+  ' dropped, and STOP_PRESSED gives 1.
+  ENUM STOP
+    OFF, ENDS, CATCH
+  END ENUM
+
   DIM ERROR AS UBYTE
+  DIM CON_EDIT_MODS AS UBYTE                 ' CON_EDIT sets it
   ' SEEK puts the new position here.
   DIM POSITION_LOW AS UWORD, POSITION_HIGH AS UWORD
 
@@ -653,5 +672,174 @@ out:    jsr $FFCC               ' CLRCHN
     END SELECT
     ERROR = ERR_BAD_FUNCTION
     RETURN ""
+  END FUNCT
+
+  ' ---- the console ----
+
+  ' The KERNAL's color byte, and the runtime's ZP_COLOR, the color that NORMAL$ of CONS gives.
+  DIM SCREEN_COLOR AS UBYTE AT $0376, NORMAL_COLOR AS UBYTE AT $2F
+
+  ' Sets the console color, background times 16 plus foreground, for the characters written
+  ' from now on. It leaves ERROR as it is.
+  SUB SET_COLOR(COLOR AS UBYTE)
+    SCREEN_COLOR = COLOR
+    NORMAL_COLOR = COLOR
+  END SUB
+
+  ' The console color, background times 16 plus foreground. It leaves ERROR as it is.
+  FUNCT GET_COLOR() AS UBYTE
+    RETURN SCREEN_COLOR
+  END FUNCT
+
+  DECLARE SUB KEY_HOOK()
+  DIM OLD_GETIN AS UWORD, OLD_EXIT AS UWORD, ROM_BANK AS UBYTE
+  DIM STOP_MODE AS UBYTE, STOP_SEEN AS UBYTE, SCAN_NEXT AS UBYTE
+  ' What the runtime queues before a scan code: KEY_EXT in UXCBASIC/tpl/R-KEY.ASM.
+  CONST SCAN_PREFIX AS UBYTE = $8F
+
+  ' GETIN with the STOP key obeyed. STOP_KEY puts it at the KERNAL's vector, so every key the
+  ' program reads comes through here, with ROM bank 0.
+  ' Trap: the program's end returns to its third byte, which puts the vector back and goes on to
+  ' the exit from before. The first instruction has to stay 2 bytes long.
+  SUB READ_KEY()
+    ASM
+        bra read
+        lda @OLD_GETIN
+        sta $032A
+        lda @OLD_GETIN + 1
+        sta $032B
+        lda @OLD_EXIT + 1
+        pha
+        lda @OLD_EXIT
+        pha
+        rts
+read:   jsr getin
+        php
+        ldx $028B               ' the KERNAL's input device: 0 is the keyboard
+        bne done
+        ldx @SCAN_NEXT
+        stz @SCAN_NEXT
+        bne done                ' A is a scan code
+        cmp #SCAN_PREFIX
+        beq prefix
+        cmp #3
+        bne done
+        ldx @STOP_MODE
+        beq done
+        dex
+        beq ends
+        stx @STOP_SEEN          ' 1
+        plp
+        lda #0                  ' no key
+        clc
+        rts
+prefix: sta @SCAN_NEXT
+done:   plp
+        rts
+getin:  jmp (@OLD_GETIN)
+ends:   cli
+        ldy $FF80               ' the ROM's version
+        cpy #49
+        bcc still
+        ldx #1                  ' WAITKEY left the cursor blinking
+        lda #20                 ' blink_enable
+        jsr $FEAB               ' extapi
+still:  lda @ROM_BANK
+        sta $01
+        jsr $FFCC               ' CLRCHN
+        lda #94                 ' ^C
+        jsr $FFD2               ' CHROUT
+        lda #67
+        jsr $FFD2
+        lda #13
+        jsr $FFD2
+    END ASM
+    END
+  END SUB
+
+  ' Sets the mode of the STOP key to a member of STOP. Another value gives error 13.
+  SUB STOP_KEY(MODE AS ENUM.STOP)
+    DIM HOOK AS KEY_HOOK
+    ERROR = ERR_BAD_DATA
+    IF MODE > STOP.CATCH THEN RETURN
+    ERROR = 0
+    STOP_MODE = MODE
+    HOOK = @READ_KEY
+    ASM
+        phx
+        lda @OLD_EXIT + 1
+        bne done                ' the hook is in
+        lda $01
+        sta @ROM_BANK
+        lda $032A               ' the KERNAL's vector of GETIN
+        sta @OLD_GETIN
+        lda $032B
+        sta @OLD_GETIN + 1
+        ldx $26                 ' ZP_SP of the runtime: the program's end returns to $0101,x
+        lda $0101,x
+        sta @OLD_EXIT
+        lda $0102,x
+        sta @OLD_EXIT + 1
+        lda @HOOK
+        ldy @HOOK + 1
+        sta $032A
+        sty $032B
+        inc a                   ' an RTS adds 1 more
+        bne same
+        iny
+same:   sta $0101,x
+        tya
+        sta $0102,x
+done:   plx
+    END ASM
+  END SUB
+
+  ' 1 when Ctrl+C was pressed in STOP.CATCH since the last call, else 0. It clears the flag.
+  ' Ctrl+C is seen only when a program reads a key. It leaves ERROR as it is.
+  FUNCT STOP_PRESSED() AS UBYTE
+    DIM SEEN AS UBYTE
+    SEEN = STOP_SEEN
+    STOP_SEEN = 0
+    RETURN SEEN
+  END FUNCT
+
+  ' Edits LINE from the console, its text shown first, cut at its size less 1. Returns the key
+  ' that ended the line as WAITKEY() gives it: 13 for Enter, 9 for Tab, scan code * 256 for an
+  ' extended key, the KEYS.KEY_ names. CON_EDIT_MODS holds the modifier bits held then, as
+  ' KEYMODS() gives them. Enter ends the row. Any other key leaves the cursor after the text.
+  FUNCT CON_EDIT(LINE AS STRING) AS UWORD
+    DIM KEY AS UWORD, CHARACTER AS UBYTE, LENGTH AS UBYTE, MOST AS UBYTE
+    ' A string is its size byte, its length byte, then the text.
+    MOST = ContentsAt(@LINE) - 1
+    LENGTH = LEN(LINE)
+    IF LENGTH > MOST THEN LENGTH = MOST
+    ContentsAt(@LINE + 1) = LENGTH
+    PRINT LINE;
+    DO
+      KEY = WAITKEY()
+      IF KEY > 255 THEN EXIT DO
+      CHARACTER = KEY
+      SELECT CASE CHARACTER
+        CASE 9, 13
+          EXIT DO
+        CASE 8
+          IF LENGTH > 0 THEN
+            LENGTH = LENGTH - 1
+            ' 157 is the cursor left, from column 0 to the end of the row above.
+            PRINT !"\157 \157";
+          END IF
+        CASE 32 TO 127, IS >= 160           ' the others are control codes
+          IF LENGTH < MOST THEN
+            LENGTH = LENGTH + 1
+            ContentsAt(@LINE + 1 + LENGTH) = CHARACTER
+            PRINT CHR$(CHARACTER);
+          END IF
+      END SELECT
+    LOOP
+    CON_EDIT_MODS = KEYMODS()
+    ContentsAt(@LINE + 1) = LENGTH
+    IF KEY = 13 THEN PRINT
+    ERROR = 0
+    RETURN KEY
   END FUNCT
 END NAMESPACE
