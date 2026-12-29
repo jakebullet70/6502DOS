@@ -19,6 +19,20 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+Also on 2026-12-29, the BASIC help of the video words, built, tested on the PC, committed:
+
+- `card/sys/basic/HELPBAS.HLP` has 14 new topics, 111 in all: `CHAR`, `CIRCLE`, `FRAME`, `KEYHELD`, `LINE`, `MEMCPYMV`,
+  `MEMCPYVM`, `POINT`, `PSET`, `RECT`, `SPRITE`, `SPRITEHIT`, `VLOAD` and `VMEMSET`.
+- `VPEEK` and `VPOKE` show one address, 0 to $1FFFF. `SCREEN` lists its four modes.
+- Two limits are in the topic `SCREEN`. On screens 2 and 3 BASIC cuts a typed line at 39 characters. A text
+  background other than 0 hides the bitmap, so `COLOR 1,6` before `SCREEN 2` hides every drawing.
+- The code is as before, and the ROM has the same bytes.
+- Tests, in x16emu R49: every example of the 17 topics but the key presses of `KEYHELD`, each with its result read back, and
+  the text of each topic from `HELP` in BASIC and from `HELPBAS`. HELPBIDX, with a new golden, HELPSW, HELPSW2 and HELPSW3
+  pass. The other tests were not run.
+- The build ran on a copy of the repository: 59.02 s with every program compiled, right after a restart of the PC, and
+  5.29 s with `--card`. The baseline stays 28.71 s.
+
 Also on 2026-12-29, `NETSTAT`, the state of the network, built, tested on the PC, committed:
 
 - `src/scom/NETSTAT.UXB` compiles to `C:\sys\NETSTAT.SCOM`, 1,751 bytes. It has no asm, and the ROM is the same.
