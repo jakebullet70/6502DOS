@@ -10,9 +10,12 @@ template table tpl/UXDOS/UXC.TPL.BIN. An x16 program calls the KERNAL of the sto
 or later, with tpl/UXC.TPL.BIN, and starts from BASIC with LOAD and RUN. In a source, #TARGET
 6502DOS or #TARGET X16 stops the compile for the other target, and the CONST TARGET_X16 is 1 for
 x16 and 0 for 6502dos.
+The regions of an x16 program (#REGION_SLOT) are in NAME.OVL beside NAME.PRG. The program loads
+that file at every RUN, from the current directory of unit 8, so the two go together.
 The compiler's screen output is printed, then the result line:
 
-    OK,<prg>,<bytes>[,REMOVED <n> SUBS <m> BYTES][,REMOVED <n> BRANCHES <m> BYTES]
+    OK,<prg>,<bytes>[,REGION <slot> <m> BYTES]...[,REGION FILE <ovl> <bytes>]
+                    [,REMOVED <n> SUBS <m> BYTES][,REMOVED <n> BRANCHES <m> BYTES]
                     [,REMOVED <n> VARS <m> BYTES]
                     [,REMOVED <n> STRINGS <m> BYTES]
     ERROR,<line>,<message>

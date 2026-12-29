@@ -28,17 +28,30 @@
     rg_split()    then: cut the regions' SUBs out of the code into g.rg_code and their fixups
                   into g.rg_fix, then add the gates and the veneers in low RAM
     rg_image_of(), rg_max()  in sg_maxes: a moved variable's string maxes go into g.rg_data
-    rg_load()     first in the startup work: T_RGFROM, a T_RGLOAD a region, then T_RGEND
+    rg_load()     first in the startup work: T_RGFROM, a T_RGLOAD a region, then T_RGEND; for
+                  x16 T_RGFROM and one T_RGLOAD
     rg_runtime()  after the startup work: move into a region the runtime records that only its
                   code names
     rg_place()    after the variables: append each region's code, its veneers, its data and
                   its runtime records
     rg_code_address()  in lk_fix: the address of code offset g.lk_v
     rg_data_address()  in lk_fix: the address of the K_SEC_RGDATA fixup read
-    rg_bytes()    in lk_fix: the value of the K_SEC_RGSIZE fixup read, REGION_BYTES(n)
+    rg_bytes()    in lk_fix: the value of the K_SEC_RGSIZE fixup read, REGION_BYTES(n) or
+                  REGION_BANKS
+    rg_file()     in lk_write, for x16: write the region file
 
 The regions are numbered 1 up, k, in the order of their slots. $00 selects the RAM bank at
-$A000. The file holds the regions' images after the variables, where the array space starts,
+$A000.
+
+For x16 the images are in a file of their own, NAME.OVL beside NAME.PRG, 8192 bytes a region, as
+LOAD of BASIC cannot load past $9EFF and a second RUN does not load the PRG again. Region k is in
+RAM bank k. The startup loads the file from the current directory of unit 8 with one LOAD, then
+selects bank g.rg_count + 1. The last two bytes of the file are a stamp made from the bytes of
+both files. A PRG with the region file of another build stops with the file's name as the error.
+A region has 8190 bytes of room there. The bank is in the region's T_RGGATE, and R_RGCALL does the
+work of bank_call.
+
+For 6502DOS the program's file holds the regions' images after the variables, where the array space starts,
 one after the other. exec loads the file up to $9EFF and leaves a longer file open. T_RGLOAD,
 first in the startup work, takes a free RAM bank for each, copies its image to $A000 there, the
 part past $9EFF read from the file by exec_rest, and writes the bank into the region's gate.
@@ -71,12 +84,15 @@ The cut out of the low code uses UXC-DEAD.BL's g.dd_from, g.dd_to, g.dd_sum and 
 the ranges of the SUBs moved.
 """
 
+import os
+import zlib
+
 from uxc_code import cb_add, cb_get, cb_put, emit, fx_put, fx_read, rt_address_set, rt_get, \
-    rt_use
+    rt_use, sp_add
 from uxc_defs import K_DV_MAX, K_EK_MEM, K_F_ABS, K_SEC_BSS, K_SEC_CODE, K_SEC_CONST, \
     K_SEC_LABEL, K_SEC_LOW, K_SEC_REC, K_SEC_RGDATA, K_SEC_STR, K_SEC_VAR, K_SK_LABEL, \
     K_SK_SUB, \
-    K_SY_READ_ONLY, K_TT_EOL, K_TT_NUM, K_TY_STR
+    K_F_HI, K_F_LO, K_RG_COUNT, K_SY_READ_ONLY, K_TT_EOL, K_TT_NUM, K_TY_STR
 import uxc_dead
 import uxc_lex
 import uxc_rombank
@@ -85,8 +101,11 @@ import uxc_tpl as T
 from uxc_state import er_stop, er_syntax, g
 
 K_RG_ORG = 0xA000
-K_RG_ROOM = 8192
+K_RG_BANK = 8192
 K_RG_SLOTS = 63
+# The slot of T_RGLOAD for x16 that takes the stamp, and the stamp's bytes at the file's end.
+K_RG_STAMP_SLOT = 2
+K_RG_STAMP = 2
 K_RG_GATE_BANK = 5
 # The bytes of T_RGLOAD that hold the image's size, lda #<size and ldy #>size.
 K_RG_LOAD_SIZE_LO = 1
@@ -242,9 +261,12 @@ def rg_ranges():
         return
     if g.lk_raw != 0 or g.lk_apart != 0 or g.rb_on != 0:
         er_stop("#REGION_SLOT WITH #ORG, #DATA OR #ROMBANKS")
-    if g.target != "6502dos":
-        er_stop("#REGION_SLOT NEEDS 6502DOS")
     g.rg_on = 1
+    g.rg_room = K_RG_BANK
+    g.rg_low_records = (T.R_RGLOAD, T.R_EMEM, T.R_ERRORB)
+    if g.target != "6502dos":
+        g.rg_room = K_RG_BANK - K_RG_STAMP
+        g.rg_low_records = (T.R_RGCALL, T.R_EMEM, T.R_ERRORB)
     ranges.sort()
     g.rg_slots.sort()
     g.rg_count = len(g.rg_slots)
@@ -254,7 +276,7 @@ def rg_ranges():
     g.rg_range_k = [g.rg_slots.index(r[3]) + 1 for r in ranges]
     g.rg_n = len(ranges)
     # The records the startup and the veneers name must be known before rt_close.
-    for g.rt_id in (T.R_RGLOAD, T.R_EMEM, T.R_ERRORB):
+    for g.rt_id in g.rg_low_records:
         rt_use()
 
 
@@ -484,6 +506,9 @@ def rg_split():
     if g.cb_n != low_end:
         er_stop("REGION CUT LOST BYTES")
     for k in range(1, m + 1):
+        # The bank, for x16 only: the 6502DOS record has no slot.
+        g.sl_s[0] = K_SEC_CONST
+        g.sl_v[0] = k
         emit(T.T_RGGATE)
     for g.rg_r, g.rg_gate in g.rg_veneers[0]:
         rg_veneer()
@@ -492,7 +517,7 @@ def rg_split():
     for k in range(1, m + 1):
         g.rg_data_at[k] = len(g.rg_code[k]) + len(g.rg_veneers[k]) * g.rg_veneer_length
         g.rg_size[k] = g.rg_data_at[k] + len(g.rg_data[k])
-        if g.rg_size[k] > K_RG_ROOM:
+        if g.rg_size[k] > g.rg_room:
             er_stop("REGION " + str(g.rg_slots[k - 1]) + " FULL")
 
 
@@ -603,7 +628,23 @@ def rg_veneer():
 def rg_load():
     """RG.LOAD. T_RGFROM points at the start of the array space, where rg_place puts the
     images; then each region's T_RGLOAD copies its g.rg_size[k] bytes and writes its bank into
-    its gate; then T_RGEND closes the program's file."""
+    its gate; then T_RGEND closes the program's file. For x16 T_RGFROM takes the name of the region
+    file, and one T_RGLOAD loads it. rg_file puts the stamp in at g.rg_load_at[0]."""
+    if g.target != "6502dos":
+        g.sp_s = rg_file_name()
+        sp_add()
+        g.sl_s[0] = K_SEC_STR
+        g.sl_v[0] = g.sp_v + 2
+        g.sl_s[1] = K_SEC_CONST
+        g.sl_v[1] = len(g.sp_s)
+        emit(T.T_RGFROM)
+        g.rg_load_at = [g.cb_n]
+        g.sl_v[0] = g.sp_v
+        g.sl_v[1] = g.rg_count
+        g.sl_s[2] = K_SEC_CONST
+        g.sl_v[2] = 0
+        emit(T.T_RGLOAD)
+        return
     g.sl_s[0] = K_SEC_BSS
     g.sl_v[0] = 0
     emit(T.T_RGFROM)
@@ -622,7 +663,7 @@ def rg_runtime():
     """RG.RUNTIME. After the startup work: each runtime record that only region k's code, or
     records of region k, name moves into region k. Out: g.rg_runtime_ids[k], those records in
     list order; g.rg_runtime_k, the region of each record, else 0; g.rg_runtime_size[k], their
-    bytes. g.rg_size[k] and the size in region k's T_RGLOAD grow by them."""
+    bytes. g.rg_size[k] grows by them, and for 6502DOS so does the size in region k's T_RGLOAD."""
     uxc_rombank.rb_tables()
     # g.rg_named: 0 named by nothing yet, -1 kept in low RAM, else the one region naming it.
     g.rg_named = [0] * (T.TPL_COUNT + 1)
@@ -635,7 +676,7 @@ def rg_runtime():
         for fixup in g.rg_fix[k]:
             if fixup[2] == K_SEC_REC:
                 rg_name(fixup[3], k)
-    for record_id in (T.R_RGLOAD, T.R_EMEM, T.R_ERRORB):
+    for record_id in g.rg_low_records:
         rg_name(record_id, -1)
     for g.lk_i in range(g.rt_n):
         rt_get()
@@ -657,8 +698,10 @@ def rg_runtime():
             g.rg_runtime_size[k] = g.rg_runtime_size[k] + g.rb_size[g.rt_id]
     for k in range(1, g.rg_count + 1):
         g.rg_size[k] = g.rg_size[k] + g.rg_runtime_size[k]
-        if g.rg_size[k] > K_RG_ROOM:
+        if g.rg_size[k] > g.rg_room:
             er_stop("REGION " + str(g.rg_slots[k - 1]) + " FULL")
+        if g.target != "6502dos":
+            continue
         g.cb_at = g.rg_load_at[k] + K_RG_LOAD_SIZE_LO
         g.cb_b = g.rg_size[k] % 256
         cb_put()
@@ -753,9 +796,13 @@ def rg_code_address():
 
 def rg_bytes():
     """RG.BYTES. In lk_fix, with a K_SEC_RGSIZE fixup read: g.lk_v, the bytes of the region of
-    slot g.fx_v, or of all regions for 0, or 0 for a slot no region uses."""
+    slot g.fx_v, or of all regions for 0, or 0 for a slot no region uses. For K_RG_COUNT, the
+    number of regions."""
     g.lk_v = 0
     if g.rg_on == 0:
+        return
+    if g.fx_v == K_RG_COUNT:
+        g.lk_v = g.rg_count
         return
     for k in range(1, g.rg_count + 1):
         if g.fx_v == 0 or g.fx_v == g.rg_slots[k - 1]:
@@ -767,3 +814,42 @@ def rg_data_address():
     region of its own code."""
     k = rg_region_of(g.fx_at)
     g.lk_v = K_RG_ORG + g.rg_data_at[k] + g.fx_v
+
+
+def rg_file_name():
+    """RG.FILE.NAME. The region file of an x16 program: NAME.OVL for NAME.PRG."""
+    return os.path.splitext(g.ui_obj)[0] + ".OVL"
+
+
+def rg_file():
+    """RG.FILE. After the last lk_fix, for x16: write the region file into g.out_folder, region
+    after region, each filled with 0 to K_RG_BANK bytes, and the stamp over the last two. The
+    stamp goes into the program's T_RGLOAD too. Out: g.rg_file_size, the file's bytes."""
+    program = bytearray()
+    for g.cb_at in range(g.cb_n):
+        cb_get()
+        program.append(g.cb_b)
+    regions = bytearray()
+    for k in range(1, g.rg_count + 1):
+        image = program[g.rg_base[k]:g.rg_base[k] + g.rg_size[k]]
+        regions.extend(image + bytes(K_RG_BANK - len(image)))
+    stamp = zlib.crc32(program) % 65536
+    regions[-K_RG_STAMP:] = stamp.to_bytes(K_RG_STAMP, "little")
+    for g.cb_at, kind in rg_slot_bytes(T.T_RGLOAD, K_RG_STAMP_SLOT):
+        g.cb_at = g.cb_at + g.rg_load_at[0]
+        g.cb_b = regions[-1 if kind == K_F_HI else -2]
+        cb_put()
+    with open(os.path.join(g.out_folder, rg_file_name()), "wb") as out:
+        out.write(regions)
+    g.rg_file_size = len(regions)
+
+
+def rg_slot_bytes(record_id, slot):
+    """RG.SLOT.BYTES. The LO and HI fixups of template record_id for slot: a list of the byte's
+    offset in the code and the kind."""
+    g.ram = g.tp_bank
+    at = g.ram[g.tp_ix + record_id * 2] + 256 * g.ram[g.tp_ix + record_id * 2 + 1]
+    fixups = at + 2 + g.ram[at]
+    entries = [g.ram[fixups + j * 3:fixups + j * 3 + 3] for j in range(g.ram[at + 1])]
+    return [(entry[0], entry[1]) for entry in entries
+            if entry[1] in (K_F_LO, K_F_HI) and entry[2] == slot]

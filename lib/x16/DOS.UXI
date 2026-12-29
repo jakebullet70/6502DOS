@@ -43,8 +43,12 @@
 '
 ' Checklist: a name and its value here are those of lib/DOS.UXI. STOP_KEY uses the stack at the
 ' runtime's ZP_SP, and SET_COLOR its ZP_COLOR, both in UXCBASIC/tpl/ZP.ASM.
+'
+' Its SUBs stay in low RAM, also when a #REGION_SLOT is open at the #INCLUDE: TRANSFER writes $00,
+' and the KERNAL calls READ_KEY.
 
 #TARGET X16
+#REGION_SLOT 0
 NAMESPACE DOS
   ' SYS loads the registers from these bytes before the call and stores them back after it.
   DIM REG_A AS UBYTE AT $030C, REG_X AS UBYTE AT $030D, _

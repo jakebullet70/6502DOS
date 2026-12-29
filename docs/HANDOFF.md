@@ -129,7 +129,33 @@ Also on 2026-12-29, `JOY` in MSBASIC and the new end of `startup.cmd`, built, te
 - The build ran on a copy of the repository: 47.57 s with every program compiled, beside other programs, and 4.69 s
   for the second. The baseline stays 28.71 s.
 
-Resume here (2026-12-29), the tests of TED on the stock X16 ROM, the last part of step 2, built, tested on the PC,
+Resume here (2026-12-29), the regions on the x16 target, step 5, built, tested on the PC, committed:
+
+- `#REGION_SLOT` compiles for x16. `NAME.PRG` has the low code. `NAME.OVL`, new, has the regions, 8192 bytes each. The
+  two files go together: the program loads `NAME.OVL` at every RUN, from the current directory of unit 8.
+- One KERNAL `LOAD` fills the RAM banks from 1 up, in the order of the slots, about 0.1 s a region from an SD card. The
+  program then starts in the bank after them.
+- A region holds 8190 bytes, 2 less than on 6502DOS. The last two bytes of the file are a stamp made from both files.
+- `?NAME.OVL ERROR AT $0815` at the start: the file is missing, does not load or is of another build.
+  `?OUT OF MEMORY` there: the machine has too few RAM banks.
+- `REGION_BANKS`, a new word for both targets, is the number of the program's regions. `BANK.ALLOC` and
+  `BANK.FREE_COUNT` of `lib/x16/BANK.UXI` start after them. A program that calls either grows by 2 bytes.
+- `lib/x16/BANK.UXI`, `DOS.UXI` and `KEYS.UXI` start with `#REGION_SLOT 0`, as their code has to be in low RAM.
+- The code: `T_RGGATE`, `T_RGFROM`, `T_RGLOAD` and `R_RGCALL` in `tpl/UXC.TPL.ASM`, `rg_load` and `rg_file` in
+  `uxc_ramreg.py`.
+- 15 tests in `tests/x16`, `RG*.UXB`. Eight of them stand for the tests `RG*` in `tests/` and give the output of
+  6502DOS, but for the bank and the address in the error of `RGRUN`.
+- Also run on R49: 39 general tests and samples with their SUBs moved into one region, then into three, all the same; TED with
+  its SUBs in two regions, its 22 sessions; 63 regions; regions of 8190 bytes; 8 KB to 2 MB of RAM. TED differs only
+  where a session counts RAM banks or the space on the card.
+- 19 faults put into the code one at a time: the tests see all of them.
+- All 219 programs of 6502DOS that compile have the same bytes. For x16 so do the programs without regions, but for the
+  five that use `BANK`.
+- Build on a copy of the repository, every program compiled: 28.17 s, outer 28.40 s. The baseline stays 28.71 s.
+- Not done: `UXC-HELP.md` has the regions of 6502DOS only, and not `REGION_BANKS`. That is part of step 6.
+- Next: `VERA` for x16, `lib/x16/VERA.UXI`, which `GFXDEMO` needs.
+
+Before that (2026-12-29), the tests of TED on the stock X16 ROM, the last part of step 2, built, tested on the PC,
 committed:
 
 - `UXCBASIC/tests/x16` has 22 tests of TED: the cursor keys, wide lines, editing, line ends, the selection, the
@@ -153,7 +179,6 @@ committed:
   they are ok.
 - Build on a copy of the repository, every program compiled: 29.22 s, outer 29.52 s. The programs in `card` have the same
   bytes. The baseline stays 28.71 s.
-- Next: step 5, the regions, or step 6, the help and the docs.
 
 Before that (2026-12-29), the free clusters after a deletion, built, tested on the PC, committed:
 

@@ -1,0 +1,35 @@
+' RGKEYS: the key functions called from a region only, with KEYS.UXI and DOS.UXI included in the
+' region. The handlers that the KERNAL calls stay in low RAM. Then INPUT and LINPUT into variables
+' of the region.
+#REGION_SLOT 1
+#INCLUDE "DOS.UXI"
+#INCLUDE "KEYS.UXI"
+DIM KEY AS UWORD, TEXT AS STRING * 20, NUMBER AS UWORD
+
+SUB PLAIN()
+  PRINT "PLACE"; @KEY >= $A000; @TEXT >= $A000
+  DO
+    KEY = WAITKEY()
+    PRINT KEY; KEYMODS()
+  LOOP WHILE KEY <> ASC("X")
+END SUB
+
+SUB STOPS()
+  DOS.STOP_KEY(DOS.STOP.CATCH)
+  DO
+    KEY = GETKEY()
+  LOOP WHILE KEY <> ASC("Z")
+  PRINT "CAUGHT"; DOS.STOP_PRESSED(); DOS.STOP_PRESSED()
+  DOS.STOP_KEY(DOS.STOP.OFF)
+END SUB
+
+SUB LINES()
+  INPUT "NUMBER"; NUMBER
+  LINPUT TEXT
+  PRINT NUMBER * 2; "["; TEXT; "]"
+END SUB
+#REGION_SLOT 0
+
+PLAIN()
+STOPS()
+LINES()

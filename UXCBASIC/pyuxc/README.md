@@ -166,8 +166,9 @@ The GPC UXC has none of these:
 - `#ORG` and `#DATA`, output for ROM (`dd_place_scan` in `uxc_dead.py`, `uxc_link.py`).
 - `#ROMBANKS`, a program in two or three ROM banks (`uxc_rombank.py`).
 - `#REGION_SLOT`, SUBs in RAM banks (`uxc_ramreg.py`), and `REGION_BYTES(n)`
-  (`ex_region_bytes` in `uxc_expr.py`, `rg_bytes` in `uxc_ramreg.py`, a fixup of section
-  `K_SEC_RGSIZE`).
+  and `REGION_BANKS` (`ex_region_bytes` and `ex_region_banks` in `uxc_expr.py`, `rg_bytes` in
+  `uxc_ramreg.py`, a fixup of section `K_SEC_RGSIZE`). For x16 the regions are in a file of their
+  own, `NAME.OVL` (`rg_file` in `uxc_ramreg.py`).
 - Default parameter values (`sb_default_read`, `sb_call_default` in `uxc_sub.py`); see below.
 - `AS CONST` STRING parameters (`sb_parameter` in `uxc_sub.py`, flag `K_SY_READ_ONLY`;
   `sg_writable` and `sg_pass` in `uxc_str.py`).

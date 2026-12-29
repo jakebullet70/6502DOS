@@ -3,7 +3,9 @@
 '
 ' $00 selects the RAM bank at $A000 to $BFFF. The KERNAL's calls keep $00, but LOAD, MACPTR and
 ' MCIOUT select the next bank when they pass $BFFF. USE changes what $A000 to $BFFF reads. A
-' program starts in the bank of BASIC's BANK statement, 1 unless changed.
+' program starts in the bank of BASIC's BANK statement, 1 unless changed. A program with
+' #REGION_SLOT regions starts in the bank after them. Called from a SUB of a region, USE is undone
+' when the call returns, as the region's bank is selected again.
 ' A SUB or FUNCT adds bytes only when called.
 '
 ' DIM B AS UBYTE
@@ -12,14 +14,18 @@
 ' PRINT BANK.GET_BYTE(B, $A000)    ' prints 42
 '
 ' The ROM does not know which banks are taken, so TAKEN keeps it, 256 bytes of low RAM. ALLOC hands
-' out the banks from 1 to the machine's last. Bank 0 is the KERNAL's. Every bank is free again at
-' the next RUN.
+' out the banks from 1 to the machine's last. Bank 0 is the KERNAL's. The program's regions are in
+' the banks from 1 to REGION_BANKS, and ALLOC starts after them. Every bank is free again at the
+' next RUN.
 '
 ' Trap: a bank that the program uses without ALLOC is free to ALLOC, the bank it starts in too.
+'
+' Its SUBs stay in low RAM, also when a #REGION_SLOT is open at the #INCLUDE, as they write $00.
 '
 ' Checklist: add a name to lib/BANK.UXI too.
 
 #TARGET X16
+#REGION_SLOT 0
 NAMESPACE BANK
   CONST RAM_BANK AS UWORD = $0000
 
@@ -47,7 +53,7 @@ NAMESPACE BANK
     DOS.ERROR = 0
     IF COUNT = 0 THEN RETURN FREE_COUNT()
     LAST = LAST_BANK()
-    NUMBER = 0
+    NUMBER = REGION_BANKS
     ' LENGTH is the length of the free run that ends at bank NUMBER.
     LENGTH = 0
     DO WHILE NUMBER < LAST
@@ -86,7 +92,7 @@ NAMESPACE BANK
     DIM NUMBER AS UBYTE, COUNT AS UBYTE
     COUNT = 0
     NUMBER = LAST_BANK()
-    DO WHILE NUMBER <> 0
+    DO WHILE REGION_BANKS < NUMBER
       IF TAKEN(NUMBER) = 0 THEN COUNT = COUNT + 1
       NUMBER = NUMBER - 1
     LOOP

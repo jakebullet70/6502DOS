@@ -1,0 +1,26 @@
+' RGROOM: a region of 8190 bytes, the most there is, 6 of code and an array. The program then
+' reads its own file, which does not hold the region. Last it leaves the KERNAL one RAM bank, the
+' KERNAL's own, so the next RUN stops with OUT OF MEMORY.
+DIM CELLS(8184) AS UBYTE, AMOUNT AS UBYTE, PROGRAM AS UWORD
+#REGION_SLOT 1
+SUB FILL()
+  CELLS(0) = 1
+END SUB
+#REGION_SLOT 0
+FILL()
+PRINT REGION_BYTES(1); REGION_BANKS; PEEK(0)
+POKE 0, 1
+AMOUNT = PEEK($BFFD)                    ' the last cell
+PRINT AMOUNT
+POKE 0, 5
+PROGRAM = OPEN("TEST.PRG", O.READ)
+PRINT READ(PROGRAM, $A000, 8192) < 2000
+CLOSE PROGRAM
+ASM
+    sec
+    jsr $FF99                           ' MEMTOP: X and Y = the end of the low RAM
+    lda #1
+    clc
+    jsr $FF99
+    ldx #0
+END ASM

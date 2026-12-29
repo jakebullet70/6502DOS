@@ -24,8 +24,12 @@
 '
 ' Checklist: the codes come from R_KEYHOOK and its tables in UXCBASIC/tpl/R-KEY.ASM. Change both
 ' together. Add a name to lib/KEYS.UXI too.
+'
+' Its SUBs stay in low RAM, also when a #REGION_SLOT is open at the #INCLUDE: the KERNAL calls
+' WATCH_KEY with RAM bank 0.
 
 #TARGET X16
+#REGION_SLOT 0
 NAMESPACE KEYS
   ' The key functions under KEYS.
   BIND GETKEY GETKEY

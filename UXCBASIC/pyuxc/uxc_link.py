@@ -157,7 +157,8 @@ def lk_link():
         for g.lk_i in range(1, g.vr_n + 1):
             g.cb_b = 0
             cb_add()
-    # The region's image follows, where the array space starts.
+    # The regions' images follow, where the array space starts. For x16 lk_write puts them in the
+    # region file.
     g.lk_low_n = g.cb_n
     if g.rg_on != 0:
         uxc_ramreg.rg_place()
@@ -287,13 +288,18 @@ def lk_fix():
 
 
 def lk_write():
-    """LK.WRITE. The PRG goes into g.out_folder."""
+    """LK.WRITE. The PRG goes into g.out_folder, and for x16 the region file beside it. The
+    regions' images, after g.lk_low_n, are then not in the PRG."""
     g.lk_hi = g.lk_org // 256
     g.lk_size = g.cb_n
+    if g.rg_on != 0 and g.target != "6502dos":
+        uxc_ramreg.rg_file()
+        g.lk_size = g.lk_low_n
     with open(os.path.join(g.out_folder, g.ui_obj), "wb") as prg:
         if g.lk_raw == 0:
             prg.write(bytes((g.lk_org - g.lk_hi * 256, g.lk_hi)))
-            g.lk_size = g.cb_n + 2
-        for g.cb_at in range(g.cb_n):
+        for g.cb_at in range(g.lk_size):
             cb_get()
             prg.write(bytes((g.cb_b,)))
+    if g.lk_raw == 0:
+        g.lk_size = g.lk_size + 2

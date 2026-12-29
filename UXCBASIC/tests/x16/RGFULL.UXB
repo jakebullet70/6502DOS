@@ -1,0 +1,8 @@
+' RGFULL: a region of 8191 bytes, 6 of code and an array. A region holds 8190 on the stock ROM.
+DIM CELLS(8185) AS UBYTE
+#REGION_SLOT 1
+SUB FILL()
+  CELLS(0) = 1
+END SUB
+#REGION_SLOT 0
+FILL()

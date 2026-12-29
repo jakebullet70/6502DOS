@@ -20,7 +20,7 @@ from uxc_defs import K_EK_ADDR, K_EK_CMP, K_EK_CONST, K_EK_JMP, K_EK_MEM, K_EK_R
     K_EO_ADD, K_EO_AND, K_EO_DIV, K_EO_EQ, K_EO_GE, K_EO_GT, K_EO_INDEX, K_EO_LAND, K_EO_LE, \
     K_EO_LOR, K_EO_LT, K_EO_MINUS, K_EO_MOD, K_EO_MUL, K_EO_NE, K_EO_NOT, K_EO_OR, K_EO_PAR, \
     K_EO_PEEK, K_EO_SHL, K_EO_SHR, K_EO_STRINGAT, K_EO_SUB, K_EO_WORDPEEK, K_EO_XOR, K_EX_DEPTH, K_EX_MAX, \
-    K_OP_GE, K_OP_LE, K_OP_NE, K_OP_SHL, K_OP_SHR, K_SEC_BSS, K_SEC_CONST, K_SEC_RGSIZE, K_SK_ARRAY, \
+    K_OP_GE, K_OP_LE, K_OP_NE, K_OP_SHL, K_OP_SHR, K_RG_COUNT, K_SEC_BSS, K_SEC_CONST, K_SEC_RGSIZE, K_SK_ARRAY, \
     K_SK_CONST, K_SK_SUB, K_SY_SIGNED, K_TT_NAME, K_TT_NUM, K_TT_OP, K_TT_STR, K_TY_BYTE, \
     K_TY_LONG, K_TY_RECORD, K_TY_STR, K_TY_WORD
 import uxc_cond
@@ -127,6 +127,8 @@ def ex_operand():
         return ex_pos()
     if g.tk_s == "REGION_BYTES":
         return ex_region_bytes()
+    if g.tk_s == "REGION_BANKS":
+        return ex_region_banks()
     if g.tk_s == "NOFILE":
         g.ex_k = K_EK_CONST
         g.ex_s = K_SEC_CONST
@@ -324,6 +326,23 @@ def ex_region_bytes():
     g.ex_s = K_SEC_CONST
     g.ex_v = 0
     g.ex_ty = K_TY_WORD
+    ex_pushv()
+    uxc_lex.lx_next()
+    return _OPERATOR
+
+
+def ex_region_banks():
+    """EX.REGION.BANKS. REGION_BANKS: the number of the program's regions, a RAM bank each, in A.
+    It is not a constant to fold, as for REGION_BYTES."""
+    g.ex_fb = g.ex_vn
+    ex_flush()
+    g.sl_s[0] = K_SEC_RGSIZE
+    g.sl_v[0] = K_RG_COUNT
+    emit(T.T_LDB_C)
+    g.ex_k = K_EK_REG
+    g.ex_s = K_SEC_CONST
+    g.ex_v = 0
+    g.ex_ty = K_TY_BYTE
     ex_pushv()
     uxc_lex.lx_next()
     return _OPERATOR

@@ -17,14 +17,15 @@ the 6502DOS folder, the folder above this one: build it first with tools/build.p
 
 --target x16 compiles for the stock X16 ROM and runs each program on it, four at a time.
 TEST.PRG is in a folder of its own under build/uxctests/x16, which x16emu serves as the disk, and
-LOAD and RUN are typed at BASIC's prompt. A run fails when BASIC's READY. is not back within 20 s.
+LOAD and RUN are typed at BASIC's prompt. The region file of a program with regions, NAME.OVL, is
+beside it. A run fails when BASIC's READY. is not back within 20 s.
 A test whose output is not that of 6502DOS has it in NAME.X16.OUT. x16emu reports each byte sent
 to the KERNAL's CHROUT. So the output holds the bytes a program writes to a file, and not the
 lines typed.
 
-The tests in tests/x16 are those of the libraries in lib/x16. They run with --target x16 only, after
+The tests in tests/x16 are those of the libraries in lib/x16 and of the regions. They run with --target x16 only, after
 the others. #INCLUDE looks in tests/x16, lib/x16 and lib. The disk is an SD card image with the files
-of tests/x16/card and TEST.PRG, new for each test. tools/fatcheck.py reads it after the run, and a
+of tests/x16/card, TEST.PRG and the region file, new for each test. tools/fatcheck.py reads it after the run, and a
 fault it finds is a line of the output. When NAME.IN exists, its lines are typed after RUN and then
 POWEROFF, and the output is what the program and BASIC print until then. A program that reads keys
 takes some of the text: empty lines in front of a command are for it. The byte at $0400 is 0 at the first RUN.
@@ -32,7 +33,8 @@ A POKE1024 in NAME.IN chooses the case that the next RUN takes.
 
 A line ' #PROGRAM NAME of a test stands for the text of src/dos/NAME, a program with #INCLUDE lines of its
 own. The joined source is in build/uxctests/x16, and the line of a compile error counts in it. The tests of
-TED are of this kind: tests/x16/SESSION.UXI types the keys for TED and prints its screens.
+TED are of this kind: tests/x16/SESSION.UXI types the keys for TED and prints its screens. So are eight
+tests of the regions, whose sources are in tests/ of the 6502DOS folder.
 
 NAMEs pick tests; with none, every test runs. --update writes NAME.OUT from what the test
 gave, for a new test or a change made on purpose: read the .OUT it wrote before you keep
@@ -150,16 +152,25 @@ def card_faults(image):
                    if line.strip() and not line.startswith(sound))
 
 
+def program_files(name, folder):
+    """Copy X16_DRIVE/NAME.PRG to folder as TEST.PRG, and its region file, NAME.OVL, when the compile
+    wrote one. Return the paths of the copies."""
+    files = [os.path.join(folder, "TEST.PRG")]
+    shutil.copyfile(os.path.join(X16_DRIVE, name + ".PRG"), files[0])
+    if os.path.exists(os.path.join(X16_DRIVE, name + ".OVL")):
+        files.append(shutil.copy(os.path.join(X16_DRIVE, name + ".OVL"), folder))
+    return files
+
+
 def run_library(name, typed):
     """Run X16_DRIVE/NAME.PRG, a test of tests/x16, on the stock ROM from an SD card image. Return
     what it printed and the faults of the card, or None as run_x16."""
     folder = os.path.join(X16_DRIVE, name)
     shutil.rmtree(folder, ignore_errors=True)
     os.makedirs(folder)
-    program = os.path.join(folder, "TEST.PRG")
-    shutil.copyfile(os.path.join(X16_DRIVE, name + ".PRG"), program)
     image = os.path.join(folder, "SD.IMG")
-    mksd.make(X16_CARD, image, clusters=X16_CLUSTERS, date=datetime.date(2026, 10, 13), extra=[program])
+    mksd.make(X16_CARD, image, clusters=X16_CLUSTERS, date=datetime.date(2026, 10, 13),
+              extra=program_files(name, folder))
     keys = os.path.join(folder, "KEYS")
     with open(keys, "w", encoding="latin-1", newline="") as out:
         out.write('POKE1024,0:LOAD"TEST.PRG"\nRUN\n' + (typed + "POWEROFF\n" if typed else ""))
@@ -175,7 +186,7 @@ def run_x16(name, typed):
     folder = os.path.join(X16_DRIVE, name)
     shutil.rmtree(folder, ignore_errors=True)
     os.makedirs(folder)
-    shutil.copyfile(os.path.join(X16_DRIVE, name + ".PRG"), os.path.join(folder, "TEST.PRG"))
+    program_files(name, folder)
     keys = os.path.join(X16_DRIVE, name + ".KEYS")
     with open(keys, "w", encoding="latin-1", newline="") as out:
         out.write('LOAD"TEST.PRG"\nRUN\n' + (typed or ""))
@@ -274,6 +285,8 @@ def outcomes_x16(sources):
     for source in sources:
         began = time.time()
         folders = X16_FOLDERS if of_library(source) else INCLUDE_FOLDERS
+        for old in glob.glob(os.path.join(X16_DRIVE, os.path.splitext(os.path.basename(source))[0] + ".OVL")):
+            os.remove(old)
         result, _ = pyuxc.compile_file(with_program(source), folders, X16_DRIVE, "x16")
         compiled.append((source, result, time.time() - began))
 

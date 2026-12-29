@@ -114,8 +114,12 @@ def finish():
             put("REGION " + slot + ": " + str(g.rg_size[k]) + " BYTES, " +
                 str(len(g.rg_data[k])) + " OF DATA, " + str(g.rg_runtime_size[k]) +
                 " OF RUNTIME, " +
-                str(uxc_ramreg.K_RG_ROOM - g.rg_size[k]) + " FREE")
+                str(g.rg_room - g.rg_size[k]) + " FREE")
             g.ui_line = g.ui_line + ",REGION " + slot + " " + str(g.rg_size[k]) + " BYTES"
+        if g.target != "6502dos":
+            name = uxc_ramreg.rg_file_name()
+            put(name + " " + str(g.rg_file_size) + " BYTES")
+            g.ui_line = g.ui_line + ",REGION FILE " + name + " " + str(g.rg_file_size)
     if g.dd_subs > 0:
         g.ui_line = g.ui_line + ",REMOVED " + str(g.dd_subs) + " SUBS " + str(g.dd_bytes) + \
             " BYTES"

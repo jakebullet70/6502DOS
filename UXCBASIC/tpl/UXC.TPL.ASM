@@ -237,8 +237,8 @@ T_FARCALL .block
         #endtpl
         .endblock
 
-; #REGION_SLOT: the records below are 6502DOS only. The stock table assembles them with these
-; placeholders, and pyuxc never emits them for it.
+; The records below with an API_ name in them are 6502DOS only. The stock table assembles them with
+; these placeholders, and pyuxc never emits them for it.
         .if UXDOS == 0
 API_R0  = $02
 API_R1  = $04
@@ -253,44 +253,100 @@ API_CLOSE = 0
 LOW_END = $9f00
 
 ; #REGION_SLOT: the gate between low RAM and one region, one a region, in low RAM. A T_FARCALL
-; enters with the SUB's address in A/Y. bank_call calls it with the region's bank selected, then
-; selects the caller's bank again. Keeps X; returns A, Y and C, and N and Z from A. A call out of
-; a region to a SUB in low RAM goes through the region's own gate, so a SUB that selects another
-; bank returns to the region.
-; Trap: the operand of the lda, at byte 5, is the region's bank, which T_RGLOAD writes at
-; startup.
+; enters with the SUB's address in A/Y. bank_call, R_RGCALL on the stock ROM, calls it with the
+; region's bank selected, then selects the caller's bank again. Keeps X; returns A, Y and C, and N
+; and Z from A. A call out of a region to a SUB in low RAM goes through the region's own gate, so a
+; SUB that selects another bank returns to the region. Changes r0.
+; On the stock ROM S0 is the region's bank.
+; Trap: on 6502DOS the operand of the lda, at byte 5, is the region's bank, which T_RGLOAD writes
+; at startup.
 T_RGGATE .block
         #tpl
         sta API_R0
         sty API_R0+1
+        .if UXDOS != 0
         lda #0
         jmp API_BANK_CALL
+        .else
+        #lo lda, S0
+        #rec jmp, R_RGCALL
+        .endif
         #endtpl
         .endblock
 
-; #REGION_SLOT, first at startup: ZP_PTR = S0, where the first region's image starts. The images
-; follow each other.
+; #REGION_SLOT, first at startup.
+; 6502DOS: ZP_PTR = S0, where the first region's image starts. The images follow each other.
+; The stock ROM: the KERNAL's file name = the text at S0, S1 characters: the region file.
 T_RGFROM .block
         #tpl
+        .if UXDOS != 0
         #lo lda, S0
         sta ZP_PTR
         #hi lda, S0
         sta ZP_PTR+1
+        .else
+        #lo lda, S1
+        #lo ldx, S0
+        #hi ldy, S0
+        jsr $ffbd               ; SETNAM
+        .endif
         #endtpl
         .endblock
 
-; #REGION_SLOT, at startup, one a region after T_RGFROM: copy the region's S0 bytes into a RAM
-; bank, then put the bank at S1, the bank byte of the region's T_RGGATE.
+; #REGION_SLOT, at startup after T_RGFROM.
+; 6502DOS, one a region: copy the region's S0 bytes into a RAM bank, then put the bank at S1, the
+; bank byte of the region's T_RGGATE.
+; The stock ROM, one a program: load the region file into the RAM banks 1 to S1, one a region, and
+; select the bank after them. The file holds 8192 bytes a bank, and S2, the build's stamp, in the
+; last two. A machine without bank S1 stops with OUT OF MEMORY. An error of the load or another
+; stamp stops with S0, the file's name, as the message. X is 0 before and after.
+; Checklist: rg_file in pyuxc/uxc_ramreg.py writes the file and the stamp.
 T_RGLOAD .block
         #tpl
+        .if UXDOS != 0
         #lo lda, S0
         #hi ldy, S0
         #rec jsr, R_RGLOAD
         #ab sta, S1
+        .else
+        sec
+        jsr $ff99               ; MEMTOP: A = the number of RAM banks, 0 for 256
+        dec a
+        #lo cmp, S1
+        bcs room
+        #rec jsr, R_EMEM
+room    lda #1                  ; the first bank, and the KERNAL's file number
+        sta $00
+        ldx #8
+        ldy #2                  ; the file has no load address in front
+        jsr $ffba               ; SETLFS
+        lda #0
+        tax                     ; X/Y = $A000
+        ldy #$a0
+        jsr $ffd5               ; LOAD: past $BFFF it goes on in the next bank. C set: an error
+        #lo lda, S1
+        sta $00
+        ldx #0
+        bcs bad
+        lda STAMP
+        #lo cmp, S2
+        bne bad
+        lda STAMP+1
+        #hi cmp, S2
+        beq good
+bad     #hi lda, S0             ; R_ERROR takes the message, then the site: this startup's JSR
+        pha
+        #lo lda, S0
+        pha
+        #rec jmp, R_ERROR
+good    inc $00
+        .endif
         #endtpl
         .endblock
+STAMP   = $bffe
 
-; #REGION_SLOT: take a RAM bank and copy A/Y bytes, 1 or more, from ZP_PTR to $A000 there.
+; #REGION_SLOT, 6502DOS only: take a RAM bank and copy A/Y bytes, 1 or more, from ZP_PTR to $A000
+; there.
 ; The bytes from LOW_END on come from the program's file, by exec_rest. Out: A the bank, ZP_PTR
 ; just past the bytes copied, at most LOW_END. No bank free stops with OUT OF MEMORY, and a read
 ; fault with LOAD ERROR. Keeps X and the caller's bank. Changes r0 and r1.
@@ -461,7 +517,7 @@ T_STW_SY .block
         #endtpl
         .endblock
 
-; #REGION_SLOT, at startup after the last T_RGLOAD: closes the program's file, which exec leaves
+; #REGION_SLOT, 6502DOS only, at startup after the last T_RGLOAD: closes the program's file, which exec leaves
 ; open when it fills low RAM. It returns error 6 when the file is not open.
 T_RGEND .block
         #tpl
@@ -566,6 +622,26 @@ cell    lda #" "
         ply
         plx
         rts
+        .endif
+        #endtpl
+        .endblock
+
+; #REGION_SLOT on the stock ROM, bank_call of 6502DOS: call the SUB at r0 with RAM bank A selected,
+; then select the caller's bank again. A T_RGGATE jumps here. Keeps X; returns A, Y and C, and N and
+; Z from A. Changes r0. It is in low RAM.
+R_RGCALL .block
+        #tpl
+        .if UXDOS == 0
+        ldy $00
+        phy                     ; the caller's bank
+        sta $00
+        #self jsr, call
+        sta API_R0
+        pla
+        sta $00
+        lda API_R0
+        rts
+call    jmp (API_R0)
         .endif
         #endtpl
         .endblock

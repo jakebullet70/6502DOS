@@ -1,0 +1,28 @@
+' RGAGAIN: a second RUN loads the regions again, so their variables are 0 and "" as at the first,
+' and an array of low RAM that lies past the program does not harm them. BASIC then deletes the
+' region file, and writes it with a wrong stamp, first the low byte, then the high one. Each RUN
+' stops with the file's name. With the right stamp back, the program runs. Its variables then start
+' with what BASIC wrote to the file from the bank.
+DIM TALLY AS UWORD, NAME AS STRING * 8, CELLS(4) AS UBYTE, SPACE(9000) AS UBYTE, PLACE AS UWORD
+
+#REGION_SLOT 1
+SUB COUNT_UP()
+  TALLY = TALLY + 1
+  NAME = NAME + "ABC"
+  CELLS(3) = CELLS(3) + 5
+  PRINT TALLY; NAME; CELLS(3)
+END SUB
+
+SUB LEAVE()
+  PRINT "LEAVE"
+  END
+END SUB
+#REGION_SLOT 0
+
+COUNT_UP()
+COUNT_UP()
+FOR PLACE = 0 TO 8999
+  SPACE(PLACE) = $FF
+NEXT
+COUNT_UP()
+LEAVE()

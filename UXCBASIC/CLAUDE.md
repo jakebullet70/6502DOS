@@ -18,7 +18,7 @@ uses it.
 | `tpl/` | The runtime templates in 64tass asm; `tpl/UXDOS/` holds the 6502DOS versions of `API.ASM`, `R-FILE.ASM` and `SYS.ASM`. |
 | `help/` | `UXC-HELP.md` and `MKHELP.PY` |
 | `tests/` | Each test is `NAME.UXB` and `NAME.OUT`, with `NAME.IN` for typed input. `NAME.X16.OUT` is the output on the stock X16 ROM where it is not that of `NAME.OUT`. |
-| `tests/x16/` | The tests of the libraries in `lib/x16/`, run with `--target x16` only. `CHECK.UXI`, `FILECHECK.UXI` and `FEEDER.UXI` hold their helpers, `SESSION.UXI` plays the user in the tests of TED, and `card/` the files of their SD card. |
+| `tests/x16/` | The tests of the libraries in `lib/x16/` and of the regions, run with `--target x16` only. `CHECK.UXI`, `FILECHECK.UXI` and `FEEDER.UXI` hold their helpers, `SESSION.UXI` plays the user in the tests of TED, and `card/` the files of their SD card. |
 | `samples/` | Sample programs |
 | `docs/` | The plan, the handoff, the history, and the 65C02 and X16 references in `asm/` and `x16/` |
 
