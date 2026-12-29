@@ -153,7 +153,18 @@ Also on 2026-12-29, `JOY` in MSBASIC and the new end of `startup.cmd`, built, te
 - The build ran on a copy of the repository: 47.57 s with every program compiled, beside other programs, and 4.69 s
   for the second. The baseline stays 28.71 s.
 
-Resume here (2026-12-29), `DOS.TICKS` for x16, part of step 4, built, tested on the PC, committed:
+Parked by the user (2026-12-29): the x16 target of UXCBASIC. No work on it until the user brings it up. Steps 1, 2, 3 and 5
+are done. Step 4, the libraries, has KEYS, CONS, BANK, DOS, HEAP, ARGS, VERA and VLOAD.
+
+- Left of step 4: `GUI.UXI`.
+- Left, step 6: the help and the docs. They lack the x16 regions, `REGION_BANKS`, the x16 libraries, `SYS NAME` and the rule
+  for ASM labels. Some texts still say that the stock ROM is not supported.
+- Left in `lib/x16/DOS.UXI`: the calls for directories, the date and the time, `TICKS_LONG`, `REG_SET`, `CON_LINE` and
+  `CON_PROMPT`.
+- Open: `OPEN` gives a dead handle for a fifth file on an SD card.
+- The target was not tested on a real X16.
+
+The last step before that (2026-12-29), `DOS.TICKS` for x16, part of step 4, built, tested on the PC, committed:
 
 - `DOS.TICKS()` in `lib/x16/DOS.UXI`, new, is the low word of the KERNAL's VSYNC count, from `RDTIM`. It is the low word of
   BASIC's `TI`, which BASIC can set. `TICKS_LONG` is not there: the KERNAL's count has 24 bits.
@@ -167,7 +178,6 @@ Resume here (2026-12-29), `DOS.TICKS` for x16, part of step 4, built, tested on 
 - Build on a copy of the repository, every program compiled: 35.69 s with `--force`, outer 35.97 s, beside four
   QEMU emulators that this work did not start. The baseline stays 28.71 s.
 - Not tested: a real X16.
-- Next: `GUI.UXI` for x16, or step 6, the help and the docs.
 
 Before that (2026-12-29), the VERA library for x16, part of step 4, built, tested on the PC, committed:
 
