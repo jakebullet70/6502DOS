@@ -2,6 +2,8 @@
 ' -- CHKDSK [d:]
 ' -- checks the FAT32 volume of drive d, or of the current drive, from its sectors, and changes
 ' -- nothing. It walks every directory from the root and follows each chain in the FAT.
+' -- Prints Busy... on handle 2 when the check starts: the screen, also when the output goes to
+' -- a file or a pipe.
 ' -- A problem prints the path of its file or directory, then the problem on the next line:
 ' --    Is cross linked on cluster n        the cluster is in a chain checked before
 ' --    Has invalid cluster, file truncated the chain holds 0, 1, a bad or a past-the-end cluster
@@ -319,6 +321,8 @@ CLUSTER_BYTES = CLUSTER_BYTES << CLUSTER_SHIFT
 BITMAP_BANKS = (CLUSTER_LIMIT >> 16) + 1
 BITMAP_BANK = BANK.ALLOC(BITMAP_BANKS)
 IF BITMAP_BANK = 0 THEN FAIL_CARD("Insufficient memory")
+ARGUMENT = "Busy..." + CHR$(13) + CHR$(10)
+PLACE = DOS.WRITE_FILE(2, @ARGUMENT + 2, LEN(ARGUMENT))     ' the block: size, length, then the text
 CLEAR_BITMAP()
 
 
