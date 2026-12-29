@@ -19,6 +19,20 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+Also on 2026-12-29, the redirect symbols `>`, `>>` and `<`, and `HELP TO`, built, tested on the PC, committed:
+
+- In `src/bas/CMDSHELL.UXI`, `START_REDIRECT` takes `>` as `TO`, `>>` as `APPEND` and `<` as `FROM`, outside quotes. They need no
+  space around them. `START_PIPE` and it read the line with `NEXT_UNQUOTED`. There is no new asm.
+- In the condition of `IF`, `>` and `<` still compare. In quotes they are text: `GREP ">" NOTES.TXT`.
+- A redirect word at the end of the line, or before `>` or `<`, is an argument. So `HELP TO`, `HELP APPEND` and `HELP FROM` print
+  their topics. `PRINT 1 TO` prints 1 before its Syntax error, as `PRINT 1 X` does.
+- A statement still takes one redirect: `GREP 8 < A > B` is a syntax error.
+- The topics `REDIRECT`, `TO`, `APPEND` and `FROM` of `HELP.HLP` and PLAN section 8 have the symbols.
+- The shell takes 13 bytes more of bank 3 and 238 of bank 4. Its code goes on in bank 4, so the bytes free in bank 3 are no limit.
+- Tests, in the ROM shell and in CMDSHELL.COM: 66 lines, each with what it prints. SHELL, SHIF, SHRUN, SHFILES, SHVARS, SHREDIR,
+  GREP, MORE and HELPIDX pass, SHREDIR with a new golden. The other tests were not run.
+- The build ran on a copy of the repository: 30.89 s, outer 31.16 s, every program compiled. The baseline stays 28.71 s.
+
 Also on 2026-12-29, `absread` and `abswrite` with a file's bytes waiting to be written, a kernel bug, built, tested on the PC,
 committed:
 

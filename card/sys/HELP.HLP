@@ -442,24 +442,28 @@ The keys and the quotes at the prompt:
     COPY HELLO.TXT "MY FILE.TXT"
     SETSYS PROMPT$ = "$P$G"
 :REDIRECT
+statement > file    or   >> file       or   < file
 statement TO file   or   APPEND file   or   FROM file
 statement | statement           (Command line or Script)
-  TO sends the output of statement to file, made new.
-  APPEND adds the output to the end of file, and makes file when missing.
-  FROM reads the input of statement from file.
+  > or TO sends the output of statement to file, made new.
+  >> or APPEND adds the output to the end of file, made new when missing.
+  < or FROM reads the input of statement from file.
   | sends the output of a statement to the input of the next.
+  A statement takes one file. In the condition of IF, > and < compare.
+  In quotes they are text: GREP ">" NOTES.TXT
   The pipe files are PIPE1.$$$ and PIPE2.$$$ in TEMP$.
   TO, APPEND and FROM are words of their own, outside quotes.
   Examples:
+    FILES > LIST.TXT
+    PRINT "Done" >> LOG.TXT
     FILES TO LIST.TXT
-    PRINT "Done" APPEND LOG.TXT
     LIST DOCS\LONG.TXT | GREP -n x | MORE
 :TO
-TO is a redirect. See HELP REDIRECT.
+TO is a redirect, the same as >. See HELP REDIRECT.
 :APPEND
-APPEND is a redirect. See HELP REDIRECT.
+APPEND is a redirect, the same as >>. See HELP REDIRECT.
 :FROM
-FROM is a redirect. See HELP REDIRECT.
+FROM is a redirect, the same as <. See HELP REDIRECT.
 :VIEW
 VIEW name                       (Command line only)
   Shows the text file name a page at a time.

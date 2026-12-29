@@ -1441,32 +1441,61 @@ END FUNCT
 
 ' ---- redirection ----
 
-' Finds the word TO, APPEND or FROM, outside quotes, from the character before CURSOR on, so the
-' word may come right after the statement's name and its spaces. When it is there, cuts the
-' line before it and sends handle 1, or handle 0 for FROM, to the file named after it. TO creates
-' the file. APPEND opens it at its end, and creates it when it is missing. FROM opens it to read.
-' A redirect already in force ends first. Moves CURSOR. Sets FAILED on an error.
-SUB START_REDIRECT()
-  DIM CODE AS UBYTE, QUOTED AS UBYTE, CUT AS UBYTE, FILE AS UWORD
+' Moves CURSOR past the next character outside quotes and returns it, or 0 at the end of the line.
+' CURSOR must be outside quotes.
+FUNCT NEXT_UNQUOTED() AS UBYTE
+  DIM CODE AS UBYTE, QUOTED AS UBYTE
   QUOTED = 0
-  CURSOR = CURSOR - 1
   DO
     CODE = CURRENT_CHAR()
-    IF CODE = 0 THEN RETURN
+    IF CODE = 0 THEN RETURN 0
     CURSOR = CURSOR + 1
-    IF CODE = 34 THEN QUOTED = QUOTED XOR 1
-    IF CODE = 32 AND QUOTED = 0
-      ' CUT takes the length of the line before the space.
-      CUT = CURSOR - 2
+    IF CODE = 34
+      QUOTED = QUOTED XOR 1
+    ELSEIF QUOTED = 0
+      RETURN CODE
+    ENDIF
+  LOOP
+END FUNCT
+
+' Finds >, >> or <, or the word TO, APPEND or FROM, outside quotes, from the character before CURSOR
+' on, so it may come right after the statement's name and its spaces. When it is there, cuts the
+' line before it and sends handle 1, or handle 0 for < and FROM, to the file named after it. > and
+' TO create the file. >> and APPEND open it at its end, and create it when it is missing. < and
+' FROM open it to read. A word at the end of the line, or before > or <, is an argument, as in
+' HELP TO. A redirect already in force ends first. Moves CURSOR. Sets FAILED on an error.
+SUB START_REDIRECT()
+  DIM CODE AS UBYTE, CUT AS UBYTE, FILE AS UWORD
+  CURSOR = CURSOR - 1
+  ' CODE ends as 0 for > and TO, 2 for < and FROM, and 4 for >> and APPEND.
+  DO
+    CODE = NEXT_UNQUOTED()
+    IF CODE = 0 THEN RETURN
+    ' CUT takes the length of the line before the character.
+    CUT = CURSOR - 2
+    IF CODE = 60 OR CODE = 62
+      CODE = 62 - CODE
+      IF CODE = 0 AND CURRENT_CHAR() = 62
+        CURSOR = CURSOR + 1
+        CODE = 4
+      ENDIF
+      EXIT DO
+    ENDIF
+    IF CODE = 32
       ' A name holds no quote, so the scan may go on after it.
       READ_NAME()
-      IF CURRENT_CHAR() <= 32
-        IF NAME_TEXT = "TO" OR NAME_TEXT = "APPEND" OR NAME_TEXT = "FROM" THEN EXIT DO
+      IF CURRENT_CHAR() = 32
+        IF NAME_TEXT = "TO" OR NAME_TEXT = "APPEND" OR NAME_TEXT = "FROM"
+          SKIP_SPACES()
+          CODE = CURRENT_CHAR()
+          IF CODE <> 0 AND CODE <> 60 AND CODE <> 62
+            CODE = LEN(NAME_TEXT) - 2
+            EXIT DO
+          ENDIF
+        ENDIF
       ENDIF
     ENDIF
   LOOP
-  ' CODE is 0 for TO, 2 for FROM and 4 for APPEND, kept since LAST_ARGUMENT may read a name.
-  CODE = LEN(NAME_TEXT) - 2
   LAST_ARGUMENT()
   IF FAILED THEN RETURN
   ContentsAt(@LINE_TEXT + 1) = CUT
@@ -1519,19 +1548,15 @@ END SUB
 ' to a pipe file already, as for an alias whose command has a |, the text after the | goes
 ' before PIPE_TEXT, with a | between. Keeps CURSOR. Sets FAILED on an error.
 SUB START_PIPE()
-  DIM CODE AS UBYTE, QUOTED AS UBYTE, FIRST AS UBYTE, FILE AS UWORD
-  QUOTED = 0
+  DIM CODE AS UBYTE, FIRST AS UBYTE, FILE AS UWORD
   FIRST = CURSOR
   DO
-    CODE = CURRENT_CHAR()
+    CODE = NEXT_UNQUOTED()
     IF CODE = 0
       CURSOR = FIRST
       RETURN
     ENDIF
-    CURSOR = CURSOR + 1
-    IF CODE = 34 THEN QUOTED = QUOTED XOR 1
-    IF CODE = 124 AND QUOTED = 0 THEN EXIT DO
-  LOOP
+  LOOP UNTIL CODE = 124
   STRING_RESULT = ""
   APPEND_LINE(CURSOR, LEN(LINE_TEXT) + 1)
   ContentsAt(@LINE_TEXT + 1) = CURSOR - 2
