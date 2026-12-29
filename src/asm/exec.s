@@ -15,7 +15,7 @@
 
 .export api_exec, api_exec_rest, api_exit, api_exitcode, api_keep, api_progpath, exec_break, exec_quit
 .export api_getvect, api_setvect, hook, exec_depth
-.import handles_inherit, handles_close, heap_exec, heap_exit, api_str_alloc, CHROUT, con_hide, con_cursor
+.import handles_inherit, handles_close, heap_exec, heap_exit, api_str_alloc, CHROUT, con_hide, con_cursor, con_shape
 .import bank_top, api_bank_free, bank_exit
 .import jsrfar, bank0, lib_open, lib_read, lib_close, screen_back, spr_zero, mouse_off, file_size
 .importzp saved_bank
@@ -244,6 +244,7 @@ exit_none:
 ; here for Ctrl+C in BREAK_END, from inside any call; exec sets that mode only for a child.
 exec_break:
         stz con_cursor          ; con_in showed the cursor; the echo overwrites its cell
+        stz con_shape
         ldx #0
 @echo:
         lda break_text,x

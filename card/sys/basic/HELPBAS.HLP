@@ -266,6 +266,22 @@ a MOD b
   Returns the remainder of a / b, with the sign of a. Both are rounded to
   whole numbers first.
   PRINT 7 MOD 3
+:MOUSE
+MOUSE n
+MOUSE(n)
+  MOUSE 1 turns the mouse on, with an arrow in sprite 0. MOUSE 2 turns it on
+  with the picture that sprite 0 has. MOUSE 0 turns it off.
+  MOUSE(0) is the pointer's x and MOUSE(1) its y, in pixels of the screen.
+  MOUSE(2) is the buttons held, added together:
+    1 Left   2 Right   4 Middle
+  MOUSE(3) is the steps of the wheel since the last MOUSE(3), below 0 when it
+  turns away from you.
+  Each is -1 while the mouse is off, and when there is no mouse.
+  After SCREEN, use MOUSE 1 again: the size of the screen has changed.
+  10 SCREEN 2: MOUSE 1
+  20 IF MOUSE(0)<0 THEN PRINT "NO MOUSE": END
+  30 IF MOUSE(2) AND 1 THEN PSET MOUSE(0),MOUSE(1),14
+  40 GOTO 30
 :NAME
 NAME "old" AS "new"
   Renames a file or a directory, or moves a file to another directory of the

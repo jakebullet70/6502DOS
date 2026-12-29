@@ -743,6 +743,9 @@ Short names:
 | `RENAME` | `REN` |
 | `VERSION` | `VER` |
 
+- `NAME -?` shows the help of a statement: `DIR -?` runs `HELP DIR`, and so does an alias of `DIR`. The rest of the line is
+  dropped, but for a pipe or a redirect. `-H` does not do it, as `PRINT -H` prints a number. In quotes, as in `DIR "-?"`, it is a
+  file argument. `REM -?` is a comment.
 - `name = expression` sets a variable.
 - A line that starts with `REM`, `'` or `//` is a comment and does nothing. A comment may follow
   an `IF` condition: `IF A=1 ' NOTE`. No other statement takes a comment after it. `REMARK` is
@@ -1402,7 +1405,7 @@ Tab completion:
   `.COM` and `.CMD` files that match in each directory of `PATH$`, shown without the extension.
 - The statement names are `BUILTIN_NAMES$` in `CMDSHELL.UXI`. It leaves out the script
   statements `ENDIF`, `ENDREP`, `GOSUB`, `GOTO`, `IF`, `INPUT`, `ONERROR`, `PAUSE`, `REM`,
-  `REPEAT`, `RETURN` and `WAIT`. `EXIT` is in it.
+  `REPEAT`, `RETURN` and `WAIT`. `EXIT` is in it. The others but `REM` are in `SCRIPT_NAMES$`, for `-?`.
 - After a first word `CD`, `CHDIR`, `RD` or `RMDIR`, Tab gives directories only.
 - Each Tab puts the next match in place of the word, and Shift+Tab the one before. After the
   last comes the first. A word with no match stays as it is.
@@ -1416,7 +1419,8 @@ Line editing, in `con_edit` when it gets the lines kept:
 - Left and Right move the cursor one character, Home to the start of the line and End after its
   last character. Del deletes the character at the cursor, Backspace the one before it.
 - A typed character goes in at the cursor. Ins changes to overwrite mode, where it takes the
-  place of the character there, and back. Each new line starts in insert mode.
+  place of the character there, and back. Each new line starts in insert mode. The cursor is a
+  half block in overwrite mode, and a block in insert mode.
 - Enter takes the whole line, wherever the cursor is. Tab completes the last word and leaves the
   cursor after it. Up and Down show another line with the cursor after its text.
 - XBASE's dot prompt has the same keys.

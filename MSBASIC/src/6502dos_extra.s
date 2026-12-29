@@ -488,6 +488,86 @@ JOY:
         jmp     GIVAYF
 .endif
 
+.ifdef CONFIG_MOUSE
+; ----------------------------------------------------------------------------
+; "MOUSE" STATEMENT: MOUSE N. 0 TURNS THE MOUSE OFF, 1 ON WITH THE ARROW IN
+; SPRITE 0, 2 ON WITH THE PICTURE SPRITE 0 HAS. THE POINTER MOVES OVER THE
+; SCREEN'S PIXELS. NO ERROR WITHOUT A MOUSE: MOUSE(N) GIVES -1.
+; ----------------------------------------------------------------------------
+MOUSE:
+        jsr     GETBYT			; X = N
+        cpx     #3
+        bcs     MOUSE_IQ
+        stz     MOUSE_STEPS
+        stz     r0			; the screen's width and height
+        stz     r0+1
+        stz     r1
+        stz     r1+1
+        phx
+        txa
+        ldy     #VERA_MOUSE
+        jsr     API_VERA
+        pla				; keeps carry
+        bcc     @set
+        lda     #0			; no mouse
+@set:
+        sta     MOUSE_ON
+        rts
+MOUSE_IQ:
+        jmp     IQERR
+
+; ----------------------------------------------------------------------------
+; "MOUSE" FUNCTION: MOUSE(N). 0 THE POINTER'S X AND 1 ITS Y, IN PIXELS, 2 THE
+; BUTTONS HELD: 1 LEFT, 2 RIGHT, 4 MIDDLE, 3 THE WHEEL'S STEPS SINCE THE LAST
+; MOUSE(3), BELOW 0 AWAY FROM THE USER. -1 WHILE THE MOUSE IS OFF. CALLED FROM
+; FRM_ELEMENT WITH TXTPTR AT THE TOKEN.
+; Trap: each mouseget clears the ROM's count of steps, so they add up in
+; MOUSE_STEPS.
+; ----------------------------------------------------------------------------
+MOUSEFN:
+        jsr     CHRGET
+        jsr     CHKOPN
+        jsr     GETBYT			; X = N
+        phx
+        jsr     CHKCLS
+        plx
+        cpx     #4
+        bcs     MOUSE_IQ
+        lda     #$FF			; -1
+        tay
+        bit     MOUSE_ON		; Z of -1 AND MOUSE_ON
+        beq     @float
+        phx
+        ldy     #VERA_MOUSEGET
+        jsr     API_VERA		; r0 = x, r1 = y, A = the buttons, X = the steps
+        tay
+        txa
+        clc
+        adc     MOUSE_STEPS
+        sta     MOUSE_STEPS
+        plx
+        lda     #0
+        cpx     #2
+        beq     @float
+        bcs     @wheel
+        txa
+        asl
+        tax
+        ldy     r0,x
+        lda     r0+1,x
+@float:
+        jmp     GIVAYF
+@wheel:
+        ldy     MOUSE_STEPS
+        stz     MOUSE_STEPS
+        cpy     #$80
+        lda     #$FF			; the high byte is $FF for steps below 0
+        adc     #0
+        eor     #$FF
+        jmp     GIVAYF
+        .assert r1 = r0+2, error, "MOUSE(1) reads r1 as r0+2"
+.endif
+
 .ifdef CONFIG_QUIT
 ; ----------------------------------------------------------------------------
 ; "QUIT" STATEMENT: QUIT [N]. ENDS BASIC AND RETURNS TO THE PROGRAM THAT RAN

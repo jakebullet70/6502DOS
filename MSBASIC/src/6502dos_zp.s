@@ -178,4 +178,8 @@ BLK_MODE:
 	.res 1 ; block.s scan: TOKEN_ELSE, 0, TOKEN_LOOP or TOKEN_NEXT
 POSY:
 	.res 1 ; cursor line as in the sim; POS(1) reads con_cursor instead
+MOUSE_ON:
+	.res 1 ; the N of the last MOUSE N, 0 when the mouse is off or there is none
+MOUSE_STEPS:
+	.res 1 ; the wheel's steps since the last MOUSE(3), signed
 .assert * <= INPUTBUFFER-5, error, "the RAM data runs into INPUTBUFFER"

@@ -1156,3 +1156,21 @@ are allowed in this target only.
 - 6502dos bytes: `6502dos_extra.s` 24, keywords 5, `GO` -17. No new RAM.
 - `HELPBAS.HLP` has the topic `JOY` and no topic `GO`.
 - Bank 2 holds 13882 bytes, and 2502 bytes are free.
+
+## MOUSE, and INPUT# without a token (+133 bytes in 6502dos)
+
+- `MOUSE n`: 0 turns the mouse off, 1 on with the arrow in sprite 0, 2 on with the picture that sprite 0
+  has. Another n is ?ILLEGAL QUANTITY. The pointer starts in the middle and moves over the pixels of the
+  screen in use, so a program runs `MOUSE 1` again after `SCREEN`. It runs function `mouse` of call 61.
+- `MOUSE(n)`: 0 the pointer's x, 1 its y, 2 the buttons held, 1 left, 2 right and 4 middle, 3 the wheel's
+  steps since the last `MOUSE(3)`, below 0 away from the user. It runs function `mouseget` of call 61.
+- `MOUSE(n)` is -1 while the mouse is off. `MOUSE 1` with no mouse gives no error and leaves it off.
+- `10 SCREEN 2: MOUSE 1`, `20 IF MOUSE(2) AND 1 THEN PSET MOUSE(0),MOUSE(1),14`, `30 GOTO 20` draws.
+- One token, under `CONFIG_MOUSE`, in `6502dos` only: a statement's, after `FILES`. `FRM_ELEMENT` (`eval.s`)
+  takes it as a function. Its test is behind `FRM_VARIABLE`, so an expression takes no more time but at a `(`.
+- `CONFIG_INPUT_HASH` (`token.s`, `input.s`), in `6502dos` only: the keyword `INPUT#` is gone, and `INPUT`
+  goes to `INPUTH` at a `#`, as `GET` does. `INPUT #1,A$` works too. The keyword table is full as before.
+- RAM: `MOUSE_ON` and `MOUSE_STEPS`, 2 bytes at `$0852`. Each `mouseget` clears the ROM's count of the wheel,
+  so the steps add up in `MOUSE_STEPS`.
+- `HELPBAS.HLP` has the topic `MOUSE`.
+- Bank 2 holds 14015 bytes, and 2369 bytes are free.

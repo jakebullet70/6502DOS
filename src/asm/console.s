@@ -34,7 +34,7 @@
 
 .export smc_fill, con_init, api_con_line, api_con_edit, api_con_screen, api_con_status, api_con_out, api_con_in, api_con_cursor
 .export api_con_getkey, api_con_keys
-.export api_con_colour, api_con_break, con_hide, con_cursor
+.export api_con_colour, api_con_break, con_hide, con_cursor, con_shape
 .export CHRIN, CHROUT, clear, vscroll, spr_zero
 .exportzp con_last_row, con_last_col
 .import screen_init, jsrfar, smc_read, mouse_packet, sft_find, bank_restore, api_read, exec_break
@@ -66,6 +66,7 @@ SCAN_HOME     = $47
 SCAN_END      = $4F
 SCAN_INSERT   = $52
 SCAN_DELETE   = $53
+HALF_BLOCK    = $DC             ; the glyph of the lower half block, the cursor of overwrite mode
 EXTENDED      = $80             ; in kbd_special_chars: the low 7 bits are a scan code
 KBD_EXTENDED  = $E0             ; in KBD_QUEUE: the scan code of an extended key comes next, as the
                                 ; IBM PC BIOS gives the grey keys; x16emu -bas pastes \XE0\X48 as Up.
@@ -103,6 +104,8 @@ con_limit:    .res 1            ; api_con_line: the buffer offset of the last ch
 
 con_key:      .res 1            ; the character con_status read, 0 when none
 con_cursor:   .res 1            ; bit 0 set while the cursor shows
+con_shape:    .res 1            ; bit 7 set for the half block as the cursor; api_con_edit sets it for a key
+con_under:    .res 1            ; the character under the half block while it shows
 con_blink:    .res 1            ; the low byte of ticks at the last blink
 con_end_key:  .res 1            ; api_con_line: $09 when Tab ends the line, $FF in api_con_screen, else $0D
 con_default:  .res 1            ; the colour Esc[0m sets: the one api_con_colour last set
@@ -479,9 +482,9 @@ ansi:
         bcc @each
         rts
 
-; cursor_flip: shows or hides the cursor by swapping the nibbles of its cell's colour. A cell
-; whose two nibbles match shows no cursor. Does nothing while bit 6 of con_hide is set.
-; Changes A, X and Y.
+; cursor_flip: shows or hides the cursor. It is a block, the nibbles of its cell's colour swapped,
+; or with bit 7 of con_shape set a half block in place of the character. A cell whose two nibbles
+; match shows no cursor. Does nothing while bit 6 of con_hide is set. Changes A, X and Y.
 cursor_flip:
         bit con_hide
         bvs @done
@@ -489,9 +492,11 @@ cursor_flip:
         ldx con_row
         ldy con_col
         jsr point
-        inc VERA_ADDR_L         ; the colour byte
         lda #^SCREEN_MAP        ; increment 0
         sta VERA_ADDR_H
+        bit con_shape
+        bmi @half
+        inc VERA_ADDR_L         ; the colour byte
         lda VERA_DATA0
         asl                     ; swap the nibbles
         adc #$80
@@ -501,6 +506,17 @@ cursor_flip:
         rol
         sta VERA_DATA0
 @done:
+        rts
+@half:
+        lda con_cursor
+        lsr
+        lda con_under           ; keeps carry
+        bcc @put
+        lda VERA_DATA0
+        sta con_under
+        lda #HALF_BLOCK
+@put:
+        sta VERA_DATA0
         rts
 
 ; con_in: waits for a key and returns its character in A. The cursor blinks while it waits.
@@ -755,8 +771,8 @@ api_con_keys:
 ; after it, or an empty line after the newest. Enter keeps the line as the newest, in place of
 ; the oldest, unless it is empty, over 127 characters or the same as the newest. Left, Right, Home
 ; and End move the cursor in the text, Del deletes the character at it, and Ins goes from insert
-; to overwrite mode and back. Every other extended key ends the line. The cursor is after the text
-; when the call returns.
+; to overwrite mode and back. The cursor is a half block in overwrite mode. Every other extended key
+; ends the line. The cursor is after the text when the call returns.
 ; With carry set, the line the last call returned is still on screen, the cursor after it: it is
 ; cleared and the buffer shown in its place, and Up goes on from the line shown then. With carry
 ; clear the buffer is shown at the cursor, in insert mode.
@@ -779,6 +795,7 @@ api_con_edit:
         bra con_read
 api_con_line:
         stz con_lines
+        stz con_over
         ldy #1
         lda #0
         sta (r0),y              ; no kept text
@@ -806,9 +823,12 @@ con_read:
         dex
         bra @show
 @key:
+        lda con_over
+        sta con_shape
         phy
         jsr CHRIN               ; changes X and Y
         ply
+        stz con_shape
         cmp #$0D
         beq @end
         cmp con_end_key

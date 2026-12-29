@@ -19,6 +19,29 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+Also on 2026-12-29, `-?` for the statements of the shell, the cursor of overwrite mode, `MOUSE` in MSBASIC and the sample
+`mmenu.prg`, built, tested on the PC, committed:
+
+- `NAME -?` of a statement runs `HELP NAME`, in `RUN_LINE` of `src/bas/CMDSHELL.UXI`. An alias of a statement does too, and `| MORE` and
+  `TO` work. `-H` does not, as `PRINT -H` prints a number. The script statements are in `SCRIPT_NAMES$` for it.
+- The cursor of the line editor is a half block, `$DC`, in overwrite mode, at the prompt and at XBASE's dot prompt. `cursor_flip` in
+  `src/asm/console.s` shows it when bit 7 of `con_shape` is set. `api_con_edit` sets `con_shape` for each key only, so `INPUT` and the
+  others have the block. 41 bytes of bank 0, which has 4747 free, and 2 bytes of KRAM, which has 21.
+- `MOUSE n` and `MOUSE(n)` in MSBASIC, with the topic `MOUSE` in `HELPBAS`. `MSBASIC/docs/changes.md` has the rest. `INPUT#` has no
+  token any more: it is `INPUT` and a `#`. 133 bytes of bank 2, which has 2369 free.
+- `card/source/xBASE/bugs/mmenu.prg` runs. XBASE's `IF` takes its command on the next line, and `MENU TO` drops the prompts, so they are
+  in the loop now.
+- `tools/build.py` puts more of the shell in bank 4: bank 3 has 11554 bytes free and bank 4 1623. A script of 4000 loops takes
+  1% more time.
+- Tests in x16emu: `-?` of all 38 statements against `HELP.HLP`, and 25 other lines; the cursor frame by frame in 12 cases; `MOUSE`
+  against a model of the pointer with 40 moves on each of 5 screens, without a mouse, with 8 wrong uses, and the example of its help;
+  each choice of `mmenu.prg`. 31 of 31 MSBASIC tests pass. HELPIDX, HELPBIDX, HELPSW, HELPSW2, HELPSW3, SHELL, SHTAB, SHREDIR, SHBIND,
+  CMDLETS, CONSLIB, TED, HELPED, DBGET and DBMENU pass, HELPBIDX and HELPSW2 with new expected outputs. The other tests were not run.
+- The Pi 4 and a real X16 are not tested.
+- **Trap.** MSBASIC's test `deek` pokes 900 to 909 and 1000 to 1009, which are call entries of the API, `con_status` too. It failed once in
+  10 runs here, and may fail with any ROM. To do: other addresses, such as 40000.
+- The build ran on a copy of the repository: 28.91 s with `--card --force`. The baseline stays 28.71 s.
+
 Also on 2026-12-29, `NETTIME`, the clock from the network, built, tested on the PC, committed:
 
 - `src/scom/NETTIME.UXB` compiles to `C:\sys\NETTIME.SCOM`, 3,224 bytes. It sets the RTC to the time of the network and prints

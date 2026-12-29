@@ -119,6 +119,13 @@ LC9B0:
 ; "INPUT" STATEMENT
 ; ----------------------------------------------------------------------------
 INPUT:
+.ifdef CONFIG_INPUT_HASH
+        cmp     #'#'
+        bne     @console
+        jsr     CHRGET
+        jmp     INPUTH
+@console:
+.endif
 .ifndef KBD
         lsr     Z14
 .endif

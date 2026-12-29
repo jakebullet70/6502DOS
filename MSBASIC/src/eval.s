@@ -462,7 +462,11 @@ L2D7C:
 L2D7D:
 .endif
         cmp     #TOKEN_SGN
+.ifdef CONFIG_MOUSE
+        bcc     L2D7E			; "bcs FRM_VARIABLE" above has no room for the test here
+.else
         bcc     PARCHK
+.endif
         jmp     UNARY
 
 ; ----------------------------------------------------------------------------
@@ -546,6 +550,12 @@ LCE53:
   .endif
 .endif
         rts
+.ifdef CONFIG_MOUSE
+L2D7E:
+        cmp     #TOKEN_MOUSE		; a statement's token, a function here
+        bne     PARCHK
+        jmp     MOUSEFN
+.endif
 L2DB1:
 .ifndef CONFIG_SMALL
         ldx     VALTYP+1

@@ -4,7 +4,7 @@
 		keyword_rts "FOR", FOR
 		keyword_rts "NEXT", NEXT, TOKEN_NEXT
 		keyword_rts "DATA", DATA
-.ifdef CONFIG_FILE
+.if .def(CONFIG_FILE) && !.def(CONFIG_INPUT_HASH)
 		keyword_rts "INPUT#", INPUTH
 .endif
 		keyword_rts "INPUT", INPUT
@@ -130,6 +130,9 @@
 		keyword_rts "KILL", KILL
 		keyword_rts "NAME", NAME
 		keyword_rts "FILES", FILES
+.endif
+.ifdef CONFIG_MOUSE
+		keyword_rts "MOUSE", MOUSE, TOKEN_MOUSE ; a function too (eval.s)
 .endif
 
 		count_tokens

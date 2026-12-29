@@ -122,10 +122,11 @@ DIM KEY_TYPED AS UWORD
 ' FIND_MATCH: the match asked for, the matches passed, and the name of the match.
 DIM MATCH_WANTED AS UBYTE, MATCH_SEEN AS UBYTE
 DIM MATCH_NAME AS STRING * 32
-' The statements of RUN_LINE for Tab, each followed by a space. A new statement goes here too,
-' unless it is a script statement, as ENDIF, ENDREP, GOSUB, GOTO, IF, INPUT, ONERROR, PAUSE, REM,
-' REPEAT, RETURN and WAIT are.
-CONST BUILTIN_NAMES$ = "BEEP BIND CALL CD CHDIR CLS COLOR COPY DEL DELETE DIR EXIT FILES LIST LOCATE MD MKDIR PRINT RD REN RENAME RMDIR RUN SETSYS TYPE VER VERSION "
+' The statements of RUN_LINE, each between two spaces. A new statement goes in one of the two, with
+' a topic in HELP.HLP: NAME -? runs HELP NAME. Tab gives the ones in BUILTIN_NAMES$ only. REM is in
+' neither, as REM -? is a comment.
+CONST SCRIPT_NAMES$ = " ENDIF ENDREP GOSUB GOTO IF INPUT ONERROR PAUSE REPEAT RETURN WAIT "
+CONST BUILTIN_NAMES$ = " BEEP BIND CALL CD CHDIR CLS COLOR COPY DEL DELETE DIR EXIT FILES LIST LOCATE MD MKDIR PRINT RD REN RENAME RMDIR RUN SETSYS TYPE VER VERSION "
 
 ' The code of the character at CURSOR, or 0 past the end of the line.
 FUNCT CURRENT_CHAR() AS UBYTE
@@ -1679,6 +1680,20 @@ SUB RUN_LINE()
       READ_NAME()
       SKIP_SPACES()
     ENDIF
+    ' DIR -? is HELP DIR, and so for each statement. In quotes -? is a file argument.
+    IF CURRENT_CHAR() = 45
+      LEFT_TEXT = MID$(LINE_TEXT, CURSOR, 3)
+      IF LEFT_TEXT = "-?" OR LEFT_TEXT = "-? "
+        LEFT_TEXT = " " + NAME_TEXT + " "
+        IF INSTR(BUILTIN_NAMES$, LEFT_TEXT) OR INSTR(SCRIPT_NAMES$, LEFT_TEXT)
+          LINE_TEXT = "HELP" + LEFT_TEXT
+          CURSOR = 1
+          ' An alias named HELP does not count.
+          BOUND = 1
+          CONTINUE
+        ENDIF
+      ENDIF
+    ENDIF
     SELECT CASE NAME_TEXT
       CASE "IF"
         IF DO_IF() THEN CONTINUE
@@ -1871,7 +1886,7 @@ FUNCT FIND_MATCH() AS UBYTE
   MATCH_SEEN = 0
   IF COMPLETE_COMMAND
     NAME_TEXT = UCASE$(COMPLETE_STEM)
-    POSITION = 1
+    POSITION = 2
     DO WHILE POSITION < LEN(BUILTIN_NAMES$)
       FINISH = INSTR(BUILTIN_NAMES$, " ", POSITION)
       MATCH_NAME = MID$(BUILTIN_NAMES$, POSITION, FINISH - POSITION)

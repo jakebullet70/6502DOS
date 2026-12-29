@@ -180,6 +180,10 @@ to the shell with exit code n, 0 to 255, or 0.
 pad n, 1 to 4, or -1 when there is no such pad. `GO TO` is not in that target (`CONFIG_NO_GO`, saves 17
 bytes): its keyword table is full, with `POINT` at $FF.
 
+`MOUSE n` and `MOUSE(n)` (`CONFIG_MOUSE`, 131 bytes) are in the `6502dos` target only, one keyword for the
+statement and the function. `MOUSE 1` turns the mouse on. `MOUSE(0)` to `MOUSE(3)` give x, y, the buttons
+and the wheel. `INPUT#` has no token in that target (`CONFIG_INPUT_HASH`): it is `INPUT` and a `#`.
+
 `HELP [topic]` (`CONFIG_HELP`, 348 bytes) is in the `6502dos` target only, in direct mode only;
 in a program it gives ?SYNTAX ERROR. It prints the topic from `basic\HELPBAS.HLP` in the folder
 of `BASIC.COM`, or with no topic the topic names.

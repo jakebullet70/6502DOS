@@ -8,7 +8,7 @@ HELP [-F file] [topic | -R]
   edited. Without a good index HELP still works, more slowly.
   A program with a topic here shows it for -H or -? first: TREE -? is
   HELP TREE.
-  BASIC and ROMSHELL do not.
+  BASIC and ROMSHELL do not. A statement of the shell takes -? alone: DIR -?.
   HELPBAS is the help of BASIC, HELPXBASE of XBASE and HELPUXC of UXCBASIC.
   DISKFREE, DISKINFO, DATE, TIME, UPTIME, MEM, NETSTAT, NETTIME, VOL, WHERE
   and REG work at the prompt and in a script.
@@ -194,6 +194,7 @@ The first word is a statement, an alias or a program. Case does not matter.
   BEEP BIND CALL CD CHDIR CLS COLOR COPY DEL DELETE DIR ENDIF ENDREP EXIT
   FILES GOSUB GOTO IF INPUT LIST LOCATE MD MKDIR ONERROR PAUSE PRINT RD REM
   REN RENAME REPEAT RETURN RMDIR RUN SETSYS TYPE VER VERSION WAIT
+  NAME -? shows the topic of a statement, as in DIR -?. REM -? is a comment.
   name = expression sets a variable. There is no LET.
   A program is a .SCOM, .COM or .CMD file. See HELP WHERE.
   See also HELP SCRIPTS, VARIABLES, EXPRESSIONS, REDIRECT and PROMPT.
@@ -472,7 +473,8 @@ The keys and the quotes at the prompt:
   Left and Right move the cursor in the line. Home goes to its start and End
   after its last character.
   A typed character goes in at the cursor. Ins changes to overwrite, where it
-  takes the place of the one there, and back. Each new line starts in insert.
+  takes the place of the one there, and back. The cursor is a half block then.
+  Each new line starts in insert.
   Del deletes the character at the cursor, and Backspace the one before it.
   Enter takes the whole line, wherever the cursor is.
   Tab completes the last word: a file or a directory, or, as the first word,

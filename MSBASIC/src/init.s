@@ -186,6 +186,9 @@ L4098D:
   .ifdef CONFIG_FILE
         sta     CURDVC
   .endif
+  .ifdef CONFIG_MOUSE
+        sta     MOUSE_ON
+  .endif
   .ifdef CONFIG_HANDLE_IO
         jsr     HIO_INIT
   .endif
