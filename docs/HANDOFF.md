@@ -19,6 +19,21 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+Also on 2026-12-29, `NETSTAT`, the state of the network, built, tested on the PC, committed:
+
+- `src/scom/NETSTAT.UXB` compiles to `C:\sys\NETSTAT.SCOM`, 1,751 bytes. It has no asm, and the ROM is the same.
+- It prints `Network on, address 192.168.1.194`, `Network on, a connection is open`, or `No network:` and why. It sets
+  `P1$` to the address. The exit code is 0 with the network on and 1 with no network. `HELP NETSTAT` has the rest.
+- It asks the modem of the network card at `$9FE0` with `ATI2`. X16BareMetal has the card with `network=on` in
+  `x16bm.txt`, and its PC build with `-serialcard`.
+- The card gives no network name and no signal strength. X16BareMetal's card gives 127.0.0.1 while it joins and when
+  the join failed, so `NETSTAT` prints the same line for both.
+- Tests, in X16BareMetal's PC build and x16emu R49: no card, a card at another address, the PC's own address, the longest
+  address, no address, a card that does not answer, and an open connection, to which `NETSTAT` sends nothing. 2, 8 and
+  14 MHz. HELPIDX, HELPSW, HELPSW2 and HELPSW3 pass, HELPIDX and HELPSW2 with new goldens. The other DOS tests
+  were not run. The Pi and a real card are not tested.
+- The build ran on a copy of the repository: 7.69 s, `NETSTAT`, `TED` and `EDIT` compiled, and 4.54 s with `--card`.
+
 Also on 2026-12-29, `JOY` in MSBASIC and the new end of `startup.cmd`, built, tested on the PC, committed:
 
 - `JOY(n)` in MSBASIC gives the buttons held on game pad n, 1 to 4, or -1 when there is no such pad. `HELP JOY`
