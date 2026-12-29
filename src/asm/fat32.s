@@ -10,13 +10,14 @@
 ; fat32_read does; create_shortname gives a name that fits 8.3 that name as its short name;
 ; find_dirent takes . and .. in the root as the root, and fails on the root in a search for files
 ; only, so fat32_walk_tree calls find_dir; cluster_count is the cluster past the last, from the
-; sectors of the partition, so find_free_cluster stops at the end of the volume; read_dirent gives
-; the short name of an entry whose long name is over 32 characters; find_dirent and
-; fat32_read_dirent_filtered call match_entry, which takes the short name too; fat32_create empties
-; a file named by its short name in place, so both names stay; stamp_entry, from fat32_close, also
-; gives a new entry its time, and read_clock in fat32glue.s sets the fat32_time variables in place
-; of fat32_set_time. Left out: the 65816 routines fat32_read_long and fat32_write_long, and their
-; MVN trampoline.
+; sectors of the partition, so find_free_cluster stops at the end of the volume;
+; unlink_cluster_chain starts the search for a free cluster at the lowest one it frees, and ends a
+; chain at cluster 0 or 1; read_dirent gives the short name of an entry whose long name is over 32
+; characters; find_dirent and fat32_read_dirent_filtered call match_entry, which takes the short
+; name too; fat32_create empties a file named by its short name in place, so both names stay;
+; stamp_entry, from fat32_close, also gives a new entry its time, and read_clock in fat32glue.s
+; sets the fat32_time variables in place of fat32_set_time. Left out: the 65816 routines
+; fat32_read_long and fat32_write_long, and their MVN trampoline.
 ; fat32glue.s holds the routines and variables the library imports.
 ;
 ; Original header:
@@ -627,7 +628,32 @@ unlink_cluster_chain:
 	sec
 	rts
 
-@next:	jsr next_cluster
+@next:	; A chain cut short ends in the 0 of a free entry. Clusters 0 and 1 do not exist.
+	lda cur_context + context::cluster + 0
+	and #$FE
+	ora cur_context + context::cluster + 1
+	ora cur_context + context::cluster + 2
+	ora cur_context + context::cluster + 3
+	beq @done
+
+	; Set this cluster as new search start point if lower than current start point.
+	; The mark at the end of the chain is not lower.
+	lda cur_context + context::cluster + 0
+	cmp cur_volume + fs::free_cluster + 0
+	lda cur_context + context::cluster + 1
+	sbc cur_volume + fs::free_cluster + 1
+	lda cur_context + context::cluster + 2
+	sbc cur_volume + fs::free_cluster + 2
+	lda cur_context + context::cluster + 3
+	sbc cur_volume + fs::free_cluster + 3
+	bcs @2
+	ldy #3
+@1:	lda cur_context + context::cluster, y
+	sta cur_volume + fs::free_cluster, y
+	dey
+	bpl @1
+@2:
+	jsr next_cluster
 	bcs @0
 	lda fat32_errno
 	beq @done
@@ -635,32 +661,6 @@ unlink_cluster_chain:
 	rts
 
 @0:
-	; Set this cluster as new search start point if lower than current start point
-	ldy #3
-	lda cur_volume + fs::free_cluster + 3
-	cmp (fat32_bufptr), y
-	bcc @2
-	dey
-	lda cur_volume + fs::free_cluster + 2
-	cmp (fat32_bufptr), y
-	bcc @2
-	dey
-	lda cur_volume + fs::free_cluster + 1
-	cmp (fat32_bufptr), y
-	bcc @2
-	dey
-	lda cur_volume + fs::free_cluster + 0
-	cmp (fat32_bufptr), y
-	bcc @2
-	beq @2
-
-	ldy #0
-@1:	lda (fat32_bufptr), y
-	sta cur_volume + fs::free_cluster, y
-	iny
-	cpy #4
-	bne @1
-@2:
 	; Set entry as free
 	lda #0
 	ldy #0

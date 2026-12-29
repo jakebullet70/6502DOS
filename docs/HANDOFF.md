@@ -97,7 +97,26 @@ Also on 2026-12-29, `JOY` in MSBASIC and the new end of `startup.cmd`, built, te
 - The build ran on a copy of the repository: 47.57 s with every program compiled, beside other programs, and 4.69 s
   for the second. The baseline stays 28.71 s.
 
-Resume here (2026-12-29), the tests of the x16 libraries, step 2, second part, built, tested on the PC,
+Resume here (2026-12-29), the free clusters after a deletion, built, tested on the PC, committed:
+
+- A deleted or emptied file gives all its clusters back at once. Before, the search for a free cluster could start
+  past them, and a card with free clusters was full until it was mounted again.
+- `unlink_cluster_chain` in `src/asm/fat32.s` compares the search start with the cluster it frees, as one 32-bit
+  number. It compared the cluster after that one, byte by byte.
+- A chain that ends in the 0 of a free entry, as a write cut short can leave it, ends at the 0. Before, deleting such a
+  file gave cluster 0 to the next file written. Cluster 0 does not exist, and its sectors are in the second FAT.
+- ROM bank 1 has 2466 bytes free, 6 less. No program in `card` changed.
+- New test: `FREED`, with a card of 299 clusters from `tests/FREED.PY`. It fails on the ROM from before.
+- 4 runs of random creates, appends and deletes on small cards, one of them around cluster 65536: the card was full 111
+  times, each time with 0 clusters free. On the ROM from before it was 162 times, 159 of them with clusters free.
+  `tools/fatcheck.py` finds no fault on the cards.
+- `DIRS`, `DUP`, `LFN`, `OPENMANY`, `SHFILES` and `WRITE` pass. `XCOPY` takes 4.8 to 5.1 s with and without the change,
+  so the 5 s limit fails it at times. The full suite was not run.
+- The stock ROM's DOS has the same two faults, and programs for x16 run on it.
+- Build on a copy of the repository: 44.60 s, outer 45.12 s, every program compiled, on a busy PC. The baseline stays
+  28.71 s. The ROM in `build` is from before the change: run `BUILD.BAT`.
+
+Before that (2026-12-29), the tests of the x16 libraries, step 2, second part, built, tested on the PC,
 committed:
 
 - `UXCBASIC/tests/x16` holds 30 tests of `KEYS`, `CONS`, `BANK`, `DOS`, `HEAP` and `ARGS` in `lib/x16`.
@@ -111,8 +130,8 @@ committed:
 - Trap: the ROM's DOS leaves the last 2048 sectors of a card unused. It takes the sectors before the partition off the
   cluster count. On a card with no more than that it writes past the end of the FAT. The test cards have 2560 clusters.
 - Trap: the ROM's DOS misses free clusters after a deletion, until the card is mounted again. `unlink_cluster_chain`
-  compares its search start with the cluster after the freed one, and byte by byte. `src/asm/fat32.s` has the same
-  code. It is not changed.
+  compares its search start with the cluster after the freed one, and byte by byte. `src/asm/fat32.s` does not have
+  this fault.
 - `DOSENDS` prints an address, so a change of the runtime or of `lib/x16/DOS.UXI` can change its golden.
 - The goldens were checked: the keys against the rules of `kbd_key` in 11 sets of modifiers, the 131 constants of
   `KEYS` against `lib/KEYS.UXI`, and the colors and places by hand.
