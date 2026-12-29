@@ -1079,7 +1079,7 @@ Short names:
     The count times 21 over 1250 is worked in two parts, so the product stays in 32 bits.
   - Trap: x16emu's RTC runs on the host's clock. A test reads the time back only straight
     after it sets it.
-- `NETSTAT [SILENT]` prints the state of the network: `Network on, address 192.168.1.194`.
+- `NETSTAT [SILENT]` prints the state of the network: `Network on, address 192.168.1.23`.
   - It asks the modem of the TexElec Serial & ESP32 Network Card at `$9FE0` with `ATI2`.
   - It sets `P1$` to the address, or to empty when the address is not known.
   - It prints `Network on, a connection is open` when the carrier line is on, and sends nothing

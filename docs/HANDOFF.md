@@ -36,7 +36,7 @@ Also on 2026-12-29, the BASIC help of the video words, built, tested on the PC, 
 Also on 2026-12-29, `NETSTAT`, the state of the network, built, tested on the PC, committed:
 
 - `src/scom/NETSTAT.UXB` compiles to `C:\sys\NETSTAT.SCOM`, 1,751 bytes. It has no asm, and the ROM is the same.
-- It prints `Network on, address 192.168.1.194`, `Network on, a connection is open`, or `No network:` and why. It sets
+- It prints `Network on, address 192.168.1.23`, `Network on, a connection is open`, or `No network:` and why. It sets
   `P1$` to the address. The exit code is 0 with the network on and 1 with no network. `HELP NETSTAT` has the rest.
 - It asks the modem of the network card at `$9FE0` with `ATI2`. X16BareMetal has the card with `network=on` in
   `x16bm.txt`, and its PC build with `-serialcard`.

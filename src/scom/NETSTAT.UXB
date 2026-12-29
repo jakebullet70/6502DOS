@@ -1,7 +1,7 @@
 '=============================================================================================
 ' -- Callable Commandlet -----> NETSTAT [SILENT]
 ' -- Prints the state of the network, one of these lines:
-' --     Network on, address 192.168.1.194
+' --     Network on, address 192.168.1.23
 ' --     Network on, a connection is open
 ' --     No network: no network card
 ' --     No network: the card does not answer
