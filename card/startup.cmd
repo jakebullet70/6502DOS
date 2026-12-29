@@ -48,7 +48,6 @@ return
 
 out:
 print
-print "Ready...  (Andy is still a slacker...)"
+print "Ready..."
 print
-
-
+VER

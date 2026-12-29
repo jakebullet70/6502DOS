@@ -122,9 +122,6 @@ GET var[,var...]                                    (Program only)
 GET# lf,var[,var...]
   Reads one character from the input, or from logical file lf.
   10 GET K$
-:GO
-GO TO line
-  The same as GOTO.
 :GOSUB
 GOSUB line or label
   Runs the subroutine at line or label. RETURN comes back after GOSUB.
@@ -171,6 +168,15 @@ INSTR([start,] a$, b$)
 INT(n)
   Returns the largest whole number not above n.
   PRINT INT(-2.5)
+:JOY
+JOY(n)
+  Returns the buttons held on game pad n, 1 to 4, added together, or -1
+  when there is no such pad.
+    1 Right   2 Left     4 Down     8 Up
+   16 Start  32 Select  64 Y      128 B
+  256 R     512 L     1024 X     2048 A
+  10 J=JOY(1): IF J<0 THEN PRINT "NO PAD": END
+  20 IF J AND 1 THEN X=X+1
 :KILL
 KILL "name"
   Deletes the file. Close it first.

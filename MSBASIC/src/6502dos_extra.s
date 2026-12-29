@@ -464,6 +464,30 @@ KEYHELD:
         jmp     GIVAYF
 .endif
 
+.ifdef CONFIG_JOY
+; ----------------------------------------------------------------------------
+; "JOY" FUNCTION: JOY(N). THE BUTTONS HELD ON GAME PAD N, 1 TO 4: 1 RIGHT,
+; 2 LEFT, 4 DOWN, 8 UP, 16 START, 32 SELECT, 64 Y, 128 B, 256 R, 512 L,
+; 1024 X, 2048 A. -1 WHEN THERE IS NO PAD N. CALL 61'S joyget READS THE PAD
+; AND GIVES R TO A IN BITS 12 TO 15.
+; ----------------------------------------------------------------------------
+JOY:
+        jsr     CONINT			; X = N
+        ldy     #VERA_JOYGET
+        jsr     API_VERA		; r0 = the buttons
+        lda     #$FF
+        tay
+        bcs     @float			; no pad: -1
+        ldy     r0
+        lda     r0+1
+        lsr
+        lsr
+        lsr
+        lsr				; bits 12 to 15 to bits 8 to 11
+@float:
+        jmp     GIVAYF
+.endif
+
 .ifdef CONFIG_QUIT
 ; ----------------------------------------------------------------------------
 ; "QUIT" STATEMENT: QUIT [N]. ENDS BASIC AND RETURNS TO THE PROGRAM THAT RAN

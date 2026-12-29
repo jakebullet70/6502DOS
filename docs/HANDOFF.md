@@ -19,6 +19,21 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+Also on 2026-12-29, `JOY` in MSBASIC and the new end of `startup.cmd`, built, tested on the PC, committed:
+
+- `JOY(n)` in MSBASIC gives the buttons held on game pad n, 1 to 4, or -1 when there is no such pad. `HELP JOY`
+  and `HELPBAS JOY` list the numbers. `MSBASIC/docs/changes.md` has the rest.
+- `GO TO` is gone from MSBASIC, and `GOTO` stays. The keyword table had no token left for `JOY`, and it is full
+  again: `POINT` has $FF.
+- `card/startup.cmd` ends with `VER`. Its joke is gone.
+- Tests: `JOY` gives the right number on 30 steps of made-up pads: all 12 buttons, pads 1 to 4, NES pads and empty
+  ports. 31 of 31 MSBASIC tests pass; `errors` has the golden `errors.rom.out`, as `print go` gives 0 now.
+  HELPBIDX, HELPSW, HELPSW2, HELPSW3 and PADS pass. The other DOS tests were not run.
+- The game pads of 0.1.5 Beta 5 work on the Pi 4 with the USB joystick of THEC64 Mini and `PADTEST`, by the
+  user's report. No SNES pad was tried.
+- The build ran on a copy of the repository: 47.57 s with every program compiled, beside other programs, and 4.69 s
+  for the second. The baseline stays 28.71 s.
+
 Resume here (2026-12-27), the game pads and the release 0.1.5 Beta 5, built, tested on the PC, committed:
 
 - `vera`, call 61, has function 14, `joyget`: X = pad 1 to 4 gives the buttons held in `r0`. It is
