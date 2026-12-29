@@ -19,6 +19,24 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+Also on 2026-12-29, the line editor at the DOS prompt and shorter lines in the help, built, tested on the PC, committed:
+
+- `api_con_edit` in `src/asm/console.s`, when it gets the lines kept: Left, Right, Home and End move the cursor in the line, Del
+  deletes at it, and Ins changes between insert and overwrite. Each new line starts in insert mode. Enter takes the whole line.
+  Tab still completes the last word. XBASE's dot prompt has it too, through the same call.
+- The routines are `con_type`, `con_close`, `con_left`, `con_right`, `con_move` and `con_to_end`. 250 bytes of bank 0, which has
+  4788 free, and 2 bytes of KRAM, which has 23.
+- Backspace goes over the end of a screen row, for `con_line` too. Before, it stopped at column 0 and left the character on screen.
+- `con_edit` without the lines kept, as TED's help row calls it, still ends on Left, Right and the others.
+- The cursor looks the same in both modes.
+- Five lines of `HELP.HLP` over 78 characters are shorter. The topic `PROMPT`, PLAN sections 4 and 8 and `API.md` have the keys.
+- Tests: 192 lines with random edits against a model, each with its output and the 30 rows of the screen; Tab, Up, Down, F1 and
+  XBASE's prompt with the cursor inside the line; 7 lines with real key presses in an emulator window. HELPIDX, SHELL, SHTAB,
+  CONSLIB, HELPED, DBGET, DBMENU, EDITSET, the FONT and 10 GUI tests pass. The other tests were not run.
+- `tests/THEMED.OUT` is out of date: it still names V0.1.1 Beta 2. The test fails with the old kernel too. Its output changes from
+  run to run. To do before the release, with `CHKDSK.OUT` and `ABSIO.OUT`.
+- The build ran on a copy of the repository: outer 28.04 s, every program compiled. The baseline stays 28.71 s.
+
 Also on 2026-12-29, the redirect symbols `>`, `>>` and `<`, and `HELP TO`, built, tested on the PC, committed:
 
 - In `src/bas/CMDSHELL.UXI`, `START_REDIRECT` takes `>` as `TO`, `>>` as `APPEND` and `<` as `FROM`, outside quotes. They need no

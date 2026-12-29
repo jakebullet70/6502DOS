@@ -60,6 +60,12 @@ SCAN_F1       = $3B             ; F1 to F10 are scan codes SCAN_F1 to SCAN_F1 + 
 SCAN_ALT_1    = $78             ; Alt+1 to Alt+= are scan codes SCAN_ALT_1 to SCAN_ALT_1 + 11
 SCAN_UP       = $48
 SCAN_DOWN     = $50
+SCAN_LEFT     = $4B
+SCAN_RIGHT    = $4D
+SCAN_HOME     = $47
+SCAN_END      = $4F
+SCAN_INSERT   = $52
+SCAN_DELETE   = $53
 EXTENDED      = $80             ; in kbd_special_chars: the low 7 bits are a scan code
 KBD_EXTENDED  = $E0             ; in KBD_QUEUE: the scan code of an extended key comes next, as the
                                 ; IBM PC BIOS gives the grey keys; x16emu -bas pastes \XE0\X48 as Up.
@@ -111,6 +117,8 @@ scr_insert:   .res 1            ; api_con_screen: bit 7 set in insert mode
 con_lines:    .res 1            ; api_con_edit: the records of the lines kept at r1, 0 for none
 con_back:     .res 1            ; api_con_edit: the lines Up went back, 0 for the line typed
 con_shown:    .res 1            ; api_con_edit: the characters of the line the last call returned
+con_tail:     .res 1            ; api_con_edit: the characters of the text from the cursor on
+con_over:     .res 1            ; api_con_edit: bit 7 set in overwrite mode
 
 .segment "CODE"
 
@@ -745,19 +753,23 @@ api_con_keys:
 ; With X nonzero, r1 holds the lines kept: X records of 128 bytes, oldest first, each a length
 ; byte, 0 for no line, then the text. Up shows the line before the one shown and Down the line
 ; after it, or an empty line after the newest. Enter keeps the line as the newest, in place of
-; the oldest, unless it is empty, over 127 characters or the same as the newest.
+; the oldest, unless it is empty, over 127 characters or the same as the newest. Left, Right, Home
+; and End move the cursor in the text, Del deletes the character at it, and Ins goes from insert
+; to overwrite mode and back. Every other extended key ends the line. The cursor is after the text
+; when the call returns.
 ; With carry set, the line the last call returned is still on screen, the cursor after it: it is
 ; cleared and the buffer shown in its place, and Up goes on from the line shown then. With carry
-; clear the buffer is shown at the cursor.
+; clear the buffer is shown at the cursor, in insert mode.
 ; api_con_line: api_con_edit of an empty line; Tab and the extended keys are dropped.
 ; When handle 0 is a file, both read the line from it without echo, from offset 2. They skip
 ; LF and drop the characters past the most; the end of the file ends the line.
 ; Trap: keys come through CHRIN, $FFCF, and the echo through CHROUT, so x16emu -bas pastes
-; and -echo shows them.
+; and -echo shows them. -echo does not show the cursor's moves.
 api_con_edit:
         stx con_lines
         bcs @again
         stz con_back
+        stz con_over
         bra @tab
 @again:
         ldx con_shown
@@ -773,6 +785,7 @@ api_con_line:
         lda #$0D                ; Enter alone: the compare with Enter comes first
 con_read:
         sta con_end_key
+        stz con_tail
         lda (r0)                ; the most characters, CR included
         sta con_limit
         inc con_limit           ; the offset of the last CR
@@ -814,6 +827,8 @@ con_read:
         beq @key                ; api_con_line drops it
         ldx con_lines
         beq @extended
+        jsr con_move
+        bcc @key
         jsr con_recall
         bcc @show
 @extended:
@@ -821,23 +836,17 @@ con_read:
         lda #0
         bra @done
 @text:
-        cpy con_limit
-        bcs @key                ; full
-        sta (r0),y
-        jsr CHROUT
-        iny
+        jsr con_type
         bra @key
 @back:
         cpy #2
         beq @key
         dey
-        jsr CHROUT
-        lda #' '
-        jsr CHROUT
-        lda #$08
-        jsr CHROUT
+        jsr con_left
+        jsr con_close
         bra @key
 @end:
+        jsr con_to_end
         jsr CHROUT              ; keeps A, X and Y
         lda #$0A
         jsr CHROUT
@@ -850,7 +859,8 @@ con_read:
         lda #$0D
 @tab:
         ldx #0                  ; no scan code
-@done:                          ; A = the key that ended the line, X = its scan code, Y = the offset after the text
+@done:                          ; A = the key that ended the line, X = its scan code, Y = the cursor's offset
+        jsr con_to_end
         sta con_limit
         lda #$0D
         sta (r0),y
@@ -906,8 +916,180 @@ con_read:
         lda #$0D
         bra @tab
 
-; con_recall: A = the scan code of an extended key, Y = the offset after the text in the buffer at
-; r0. For Up and Down returns carry clear: with the line recalled cleared from the screen and put
+; The routines of the line editor. Y = the cursor's offset in the buffer at r0, con_tail = the
+; characters of the text from there on.
+
+; con_type: puts the character in A at the cursor, in insert mode before the text there and in
+; overwrite mode in place of the character there. Does nothing when the buffer is full. Returns Y
+; one on. Changes A and X.
+con_type:
+        ldx con_tail
+        beq @append
+        bit con_over
+        bpl @insert
+        dec con_tail
+        bra @put
+@append:
+        cpy con_limit
+        bcc @put
+        rts                     ; full
+@insert:
+        pha
+        tya
+        clc
+        adc con_tail
+        tay                     ; the offset after the text
+        cpy con_limit
+        bcc @open
+        sbc con_tail            ; full; carry is set
+        tay
+        pla
+        rts
+@open:                          ; moves the con_tail characters one on
+        dey
+        lda (r0),y
+        iny
+        sta (r0),y
+        dey
+        dex
+        bne @open
+        pla
+        jsr @put
+        phy
+        ldx con_tail
+@show:
+        lda (r0),y
+        jsr CHROUT              ; keeps A, X and Y
+        iny
+        dex
+        bne @show
+        ply
+        ldx con_tail
+        jmp con_back_x
+@put:
+        sta (r0),y
+        iny
+        jmp CHROUT
+
+; con_close: moves the con_tail characters after offset Y one back, over the one there, shows them
+; at the cursor with a blank after them, and puts the cursor back. Keeps Y. Changes A and X.
+con_close:
+        phy
+        ldx con_tail
+        beq @blank
+@char:
+        iny
+        lda (r0),y
+        dey
+        sta (r0),y
+        jsr CHROUT
+        iny
+        dex
+        bne @char
+@blank:
+        lda #' '
+        jsr CHROUT
+        ply
+        ldx con_tail
+        beq con_left
+        inx
+        jmp con_back_x
+
+; con_left: moves the cursor one cell left, from column 0 to the last column of the row above.
+; Changes A and X.
+con_left:
+        ldx #1
+        lda con_col
+        bne @echo
+        jmp con_back_x
+@echo:
+        lda #$08
+        jmp CHROUT
+
+; con_move: A = the scan code of an extended key. For Left, Right, Home, End, Del and Ins does
+; what the key does and returns carry clear, with X changed. For any other key returns carry set
+; and A kept.
+con_move:
+        cmp #SCAN_LEFT
+        beq @left
+        cmp #SCAN_RIGHT
+        beq @right
+        cmp #SCAN_HOME
+        beq @home
+        cmp #SCAN_END
+        beq @end
+        cmp #SCAN_DELETE
+        beq @delete
+        cmp #SCAN_INSERT
+        beq @mode
+        sec
+        rts
+@home:
+        jsr @left
+        cpy #2
+        bne @home
+        bra @done
+@left:
+        cpy #2
+        beq @done
+        dey
+        inc con_tail
+        ldx #1
+        jsr con_back_x
+@done:
+        clc
+        rts
+@end:
+        jsr con_to_end
+        bra @done
+@right:
+        lda con_tail
+        beq @done
+        jsr con_right
+        bra @done
+@delete:
+        lda con_tail
+        beq @done
+        dec con_tail
+        jsr con_close
+        bra @done
+@mode:
+        lda con_over
+        eor #$80
+        sta con_over
+        bra @done
+
+; con_to_end: moves the cursor after the text. Returns Y = the offset there and con_tail 0. Keeps
+; A and X.
+con_to_end:
+        pha
+@next:
+        lda con_tail
+        beq @done
+        jsr con_right
+        bra @next
+@done:
+        pla
+        rts
+
+; con_right: moves the cursor over one character, from the last column to column 0 of the row
+; below, which is on screen: the text was shown up to its end. Returns Y one on and con_tail one
+; less. Changes A.
+con_right:
+        iny
+        dec con_tail
+        lda con_col
+        cmp con_last_col
+        beq @row
+        inc con_col
+        rts
+@row:
+        stz con_col
+        inc con_row
+        rts
+
+; con_recall: A = the scan code of an extended key, Y = the cursor's offset in the buffer at r0.
+; For Up and Down returns carry clear: with the line recalled cleared from the screen and put
 ; at offset 2, X = its characters and Y = 2; with no line to go to, X = 0 and Y kept. For any other
 ; key returns carry set and A kept.
 con_recall:
@@ -935,6 +1117,7 @@ con_recall:
         beq @recall             ; A = 0: the empty line after the newest
         jsr con_line_at
 @recall:                        ; A = the characters of the line at pointer
+        jsr con_to_end
         pha
         tya
         sec

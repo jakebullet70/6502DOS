@@ -425,6 +425,12 @@ PAUSE                           (Command line or Script)
     PAUSE
 :PROMPT
 The keys and the quotes at the prompt:
+  Left and Right move the cursor in the line. Home goes to its start and End
+  after its last character.
+  A typed character goes in at the cursor. Ins changes to overwrite, where it
+  takes the place of the one there, and back. Each new line starts in insert.
+  Del deletes the character at the cursor, and Backspace the one before it.
+  Enter takes the whole line, wherever the cursor is.
   Tab completes the last word: a file or a directory, or, as the first word,
   a statement or a .SCOM, .COM or .CMD program on PATH$. Each Tab gives the
   next match, and Shift+Tab the one before.
@@ -515,7 +521,7 @@ XT                              (Command line only)
   Alt: F3 reads the disk again. S picks the sort. T tags the branch and U
     untags all. R forgets a folder. P deletes a branch. J goes to a path.
     F10 picks the theme and the sort, kept in [XT] of C:\6502DOS.INI.
-  In a prompt, Up lists the last answers, and F2 points at a folder in the tree.
+  In a prompt, Up lists the last answers. F2 points at a folder in the tree.
   Q ends it. Alt-Q ends it in the selected folder.
   Example:
     XT
@@ -595,7 +601,8 @@ HELPBAS [topic | -R]            (Command line only)
   from C:\sys\basic\HELPBAS.HLP.
   With no topic it lists the topics. Small letters are the same as capitals.
   HELPBAS -R remakes the topic index, C:\sys\basic\HELPBAS.IDX,
-  after HELPBAS.HLP is edited. Without a good index HELPBAS still works, more slowly.
+  after HELPBAS.HLP is edited. Without a good index HELPBAS still works,
+  more slowly.
   Examples:
     HELPBAS PRINT
     HELPBAS str$
@@ -604,7 +611,8 @@ HELPXBASE [topic | -R]             (Command line only)
   Prints the help on the DB command topic, from C:\sys\xbase\HELPXBASE.HLP.
   With no topic it lists the topics. Small letters are the same as capitals.
   HELPXBASE -R remakes the topic index, C:\sys\xbase\HELPXBASE.IDX, after
-  HELPXBASE.HLP is edited. Without a good index HELPXBASE still works, more slowly.
+  HELPXBASE.HLP is edited. Without a good index HELPXBASE still works,
+  more slowly.
   Examples:
     HELPXBASE
     HELPXBASE replace
@@ -614,7 +622,8 @@ HELPUXC [topic | -R]               (Command line only)
   With no topic it lists the topics. Small letters are the same as capitals.
   START, LANGUAGE, COMMANDS, LIBRARIES and COMPILER list a chapter's topics.
   HELPUXC -R remakes the topic index, C:\sys\uxcbasic\HELPUXC.IDX, after
-  HELPUXC.HLP is edited. Without a good index HELPUXC still works, more slowly.
+  HELPUXC.HLP is edited. Without a good index HELPUXC still works,
+  more slowly.
   Examples:
     HELPUXC COMMANDS
     HELPUXC mid$
@@ -728,5 +737,5 @@ SHUTDOWN [-NOW]                 (Command line only)
 :RESTART
 RESTART                         (Command line only)
   Restarts the computer at once, with no question.
-  A Raspberry Pi with X16BareMetal restarts as a whole and shows its boot menu.
+  A Raspberry Pi with X16BareMetal restarts as a whole. Its boot menu shows.
   Exit code 1 is a computer that did not restart.
