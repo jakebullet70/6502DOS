@@ -1025,7 +1025,7 @@ Short names:
 ### Commandlets
 
 - These stay out of the shell, as `.SCOM` UXCBASIC programs: `EXIST`, `DISKFREE`, `DISKINFO`,
-  `DATE`, `TIME`, `UPTIME`, `WHERE`, `MEM`. There is no `FORMAT` and no `MOUNT`.
+  `DATE`, `TIME`, `UPTIME`, `WHERE`, `MEM`, `NETSTAT`. There is no `FORMAT` and no `MOUNT`.
 - `HELP` is a DOS utility, `HELP.COM`, not a commandlet.
 - Both lie in the card's folder `\DOS`. `PATH$` is empty at boot, so the shell finds them only
   after `PATH$ = "C:\sys"`.
@@ -1079,6 +1079,13 @@ Short names:
     The count times 21 over 1250 is worked in two parts, so the product stays in 32 bits.
   - Trap: x16emu's RTC runs on the host's clock. A test reads the time back only straight
     after it sets it.
+- `NETSTAT [SILENT]` prints the state of the network: `Network on, address 192.168.1.23`.
+  - It asks the modem of the TexElec Serial & ESP32 Network Card at `$9FE0` with `ATI2`.
+  - It sets `P1$` to the address, or to empty when the address is not known.
+  - It prints `Network on, a connection is open` when the carrier line is on, and sends nothing
+    to the card then: the bytes would go to the other side.
+  - The exit code is 0 for these two. It is 1 for `No network: no network card`,
+    `No network: the card does not answer` and `No network: the card has no address`.
 - `HELP [topic]` prints the help on a topic from `C:\sys\HELP.HLP`. `HELP` alone lists the
   topics on one line.
   - The topic is taken in capitals: `HELP dir` is `HELP DIR`.
