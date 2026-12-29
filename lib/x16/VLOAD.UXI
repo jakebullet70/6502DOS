@@ -1,0 +1,27 @@
+' VLOAD.UXI: VERA.VLOAD for the stock X16 ROM. Include DOS.UXI and VERA.UXI first. The 6502DOS library,
+' lib/VERA.UXI, has VLOAD itself.
+'
+' DIM HANDLE AS UWORD, COUNT AS UWORD
+' HANDLE = DOS.OPEN_FILE("PICTURE.BIN", DOS.ACCESS_READ)
+' COUNT = VERA.VLOAD(HANDLE, $00000, 38400)
+' DOS.CLOSE_FILE(HANDLE)
+
+#TARGET X16
+NAMESPACE VERA
+  ' Reads up to COUNT bytes of the open file HANDLE into VRAM from ADDRESS. Returns the bytes
+  ' read, fewer at the end of the file, and sets ERROR and DOS.ERROR.
+  FUNCTION VLOAD(HANDLE AS UWORD, ADDRESS AS ULONG, COUNT AS UWORD) AS UWORD
+    ASM
+        lda @ADDRESS
+        sta @ADDRESS_LOW
+        lda @ADDRESS + 1
+        sta @ADDRESS_MIDDLE
+        lda @ADDRESS + 2
+        ora #$10                ' increment 1
+        sta @ADDRESS_HIGH
+    END ASM
+    COUNT = DOS.READ_FILE(HANDLE, @DATA0, COUNT)
+    ERROR = DOS.ERROR
+    RETURN COUNT
+  END FUNCTION
+END NAMESPACE

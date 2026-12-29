@@ -153,7 +153,34 @@ Also on 2026-12-29, `JOY` in MSBASIC and the new end of `startup.cmd`, built, te
 - The build ran on a copy of the repository: 47.57 s with every program compiled, beside other programs, and 4.69 s
   for the second. The baseline stays 28.71 s.
 
-Resume here (2026-12-29), the regions on the x16 target, step 5, built, tested on the PC, committed:
+Resume here (2026-12-29), the VERA library for x16, part of step 4, built, tested on the PC, committed:
+
+- `lib/x16/VERA.UXI`, new, has the names of `lib/VERA.UXI`: the text screen, the saved boxes, VRAM, sprites, the palette,
+  the mouse, the game pads, and screens 0 to 3 with their drawing. It needs no other include, and `GFXDEMO` runs unchanged.
+- `lib/x16/VLOAD.UXI`, new, has `VERA.VLOAD`. It needs `DOS.UXI` and `VERA.UXI` before it.
+- The drawing is the code of `src/asm/gfx.s` as SUBs of the library, with VERA's effects where VERA has them. The bitmaps
+  have the same bytes as on 6502DOS.
+- The code goes where the `#INCLUDE` stands, in low RAM or in the region of the `#REGION_SLOT` line above it. A program with
+  every drawing SUB has 2416 bytes. `SCREEN` takes 480 bytes of RAM for a table of the rows.
+- Not as on 6502DOS: `SPRITE_HITS` sees the last frame only; `MOUSE` counts in steps of 8 pixels, up to 1016 by 504; the end
+  of a program leaves the screen, the sprites and the mouse as they are. After `SCREEN(0)` BASIC has 80 by 30.
+- `CONS.NORMAL$` on screens 1 to 3 hides the bitmap behind the text, as it sets the background color too.
+- `lib/VERA.UXI` has one comment more. No compiler file changed.
+- Tests: nine in `tests/x16`, `VERA*.UXB`. Four stand for tests in `tests/`, two of them new: `VERADRAW`, 15 checksums of
+  bitmaps drawn on, and `VERASPR`. They give the output of 6502DOS, where the four pass too.
+- Also run on R49: `VERADRAW` with the mouse on, with the library in a region, and with VERA's effects taken as missing,
+  against a model of its own in Python.
+- 55 faults put into the libraries one at a time: the tests see all of them.
+- From the main tree: 94 of 94 tests, all of `tests/x16` and 18 general ones.
+- Build on a copy of the repository, every program compiled: 27.96 s, outer 28.20 s. The baseline stays 28.71 s.
+- `CMDSHELL`, `SI` and `UPTIME` in `card/sys` are 2 to 7 bytes shorter than this build's. Release 0.1.6 was built without the
+  local commit `f87872b`, the address of a division by zero.
+- Not tested: a real X16, a real pad, a machine with no mouse.
+- Not done: `UXC-HELP.md` has the VERA library of 6502DOS only. That is part of step 6. `SPRDEMO` does not compile for x16, as
+  `lib/x16/DOS.UXI` has no `TICKS`.
+- Next: `TICKS` for x16, `GUI.UXI` for x16, or step 6, the help and the docs.
+
+Before that (2026-12-29), the regions on the x16 target, step 5, built, tested on the PC, committed:
 
 - `#REGION_SLOT` compiles for x16. `NAME.PRG` has the low code. `NAME.OVL`, new, has the regions, 8192 bytes each. The
   two files go together: the program loads `NAME.OVL` at every RUN, from the current directory of unit 8.
@@ -177,7 +204,6 @@ Resume here (2026-12-29), the regions on the x16 target, step 5, built, tested o
   five that use `BANK`.
 - Build on a copy of the repository, every program compiled: 28.17 s, outer 28.40 s. The baseline stays 28.71 s.
 - Not done: `UXC-HELP.md` has the regions of 6502DOS only, and not `REGION_BANKS`. That is part of step 6.
-- Next: `VERA` for x16, `lib/x16/VERA.UXI`, which `GFXDEMO` needs.
 
 Before that (2026-12-29), the tests of TED on the stock X16 ROM, the last part of step 2, built, tested on the PC,
 committed:

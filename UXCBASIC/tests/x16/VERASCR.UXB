@@ -1,0 +1,140 @@
+' VERASCR -- VERA.SCREEN: the KERNAL's screen, the text and layer 0 on each screen, and the colors. The second
+' RUN starts on BASIC's SCREEN 128.
+#INCLUDE "VERA.UXI"
+#INCLUDE "CHECK.UXI"
+DIM KEPT AS UBYTE, N AS UWORD, S AS UBYTE, PLACE AS ULONG
+
+' The registers of VERA that CONTROL's value C selects at $9F29 to $9F2C.
+FUNCTION REGISTER(C AS UBYTE, ADDRESS AS UWORD) AS UBYTE
+  DIM VALUE AS UBYTE
+  VERA.CONTROL = C
+  VALUE = ContentsAt(ADDRESS)
+  VERA.CONTROL = 0
+  RETURN VALUE
+END FUNCTION
+
+FUNCTION KERNAL_MODE() AS UBYTE
+  DIM VALUE AS UBYTE
+  ASM
+    phx
+    sec
+    jsr $FF5F
+    sta @VALUE
+    plx
+  END ASM
+  RETURN VALUE
+END FUNCTION
+
+' SCREEN S with ROWS by COLUMNS cells, the KERNAL's mode NUMBER, layer 0 of DEPTH_BITS and BASE, the scale and the window.
+SUB LOOK(ROWS AS UBYTE, COLUMNS AS UBYTE, NUMBER AS UBYTE, DEPTH_BITS AS UBYTE, BASE AS UBYTE, SCALE AS UBYTE, TOP_LINE AS UBYTE, END_LINE AS UBYTE, WHERE AS UWORD)
+  AT(0, 0, WHERE)
+  WANT(POS(2), ROWS, WHERE + 1)
+  WANT(POS(3), COLUMNS, WHERE + 2)
+  WANT(KERNAL_MODE(), NUMBER, WHERE + 3)
+  WANT((REGISTER(0, $9F29) AND $10) <> 0, S <> 0, WHERE + 4)
+  IF S <> 0 THEN
+    WANT(ContentsAt($9F2D), DEPTH_BITS, WHERE + 5)
+    WANT(ContentsAt($9F2F), BASE, WHERE + 6)
+    WANT(ContentsAt($9F31), 0, WHERE + 7)
+  END IF
+  WANT(REGISTER(0, $9F2A), SCALE, WHERE + 8)
+  WANT(REGISTER(0, $9F2B), 64, WHERE + 9)
+  WANT(REGISTER(2, $9F29), 0, WHERE + 10)
+  WANT(REGISTER(2, $9F2A), 160, WHERE + 11)
+  WANT(REGISTER(2, $9F2B), TOP_LINE, WHERE + 12)
+  WANT(REGISTER(2, $9F2C), END_LINE, WHERE + 13)
+END SUB
+
+KEPT = ContentsAt($0376)
+PRINT "FROM MODE"; KERNAL_MODE()
+IF ContentsAt($0400) = 0 THEN ContentsAt($0376) = $52
+' Text that has to go, and a bitmap that is not 0.
+VERA.VMEMSET($00000, $A5, $FA00)
+ContentsAt($9F31) = 7
+
+S = 1
+VERA.SCREEN(1)
+LOOK(30, 80, 1, 5, 1, 128, 0, 240, 100)
+WANT(ContentsAt($0376) >> 4, 0, 120)
+WANT(CELL(5, 5, 0), 32, 121)
+WANT(CELL(5, 5, 1), ContentsAt($0376), 122)
+FOR N = 0 TO 38399 STEP 97
+  PLACE = N
+  WANT(VERA.VPEEK(PLACE), 0, 123)
+NEXT
+WANT(VERA.VPEEK(38399), 0, 124)
+WANT(VERA.VPEEK(38400), $A5, 125)
+WANT(VERA.STACK_TOP, $9600, 126)
+
+S = 2
+ContentsAt($0376) = $C0         ' black on gray becomes white on 0
+VERA.SCREEN(2)
+LOOK(30, 40, 3, 6, 0, 64, 0, 240, 200)
+WANT(ContentsAt($0376), $01, 220)
+WANT(VERA.STACK_TOP, $9600, 221)
+
+S = 3
+VERA.VMEMSET($00000, $5A, $FA00)
+VERA.VPOKE($0FA00, $77)
+VERA.SCREEN(3)
+LOOK(25, 40, 3, 7, 0, 64, 20, 220, 300)
+WANT(VERA.VPEEK($0F9FF), 0, 320)
+WANT(VERA.VPEEK($0FA00), $77, 321)
+WANT(VERA.STACK_TOP, $FA00, 322)
+' 25 rows: the 26th line scrolls the text.
+POS(1) = 23
+POS(0) = 0
+PRINT "ROW 23"
+PRINT "ROW 24"
+WANT(ContentsAt($0388), 26, 326)
+WANT(ContentsAt($0389), 24, 327)
+SEE(22, 0, "ROW 23", $01, 323)
+SEE(23, 0, "ROW 24", $01, 324)
+AT(24, 0, 325)
+
+S = 1
+VERA.SCREEN(1)
+LOOK(30, 80, 1, 5, 1, 128, 0, 240, 400)
+S = 0
+VERA.SCREEN(0)
+LOOK(30, 80, 1, 0, 0, 128, 0, 240, 500)
+WANT(VERA.STACK_TOP, 0, 520)
+IF ContentsAt($0400) = 0 THEN
+  WANT(ContentsAt($0376), $52, 521)
+ELSE
+  WANT(ContentsAt($0376), $61, 522)
+END IF
+WANT(CELL(29, 79, 1), ContentsAt($0376), 523)
+' SCREEN 0 again keeps a color set on it.
+ContentsAt($0376) = $36
+VERA.SCREEN(0)
+WANT(ContentsAt($0376), $36, 524)
+WANT(CELL(0, 0, 1), $36, 525)
+' The map's rows go from 63 on to 0: FILL, SAVE_RECT and RESTORE_RECT. FILL of 128 cells draws nothing.
+VERA.PRINTAT(45, 7, "ROW 45", $12)
+WANT(VERA.SAVE_RECT(45, 7, 6, 1), 1, 530)
+VERA.FILL(45, 7, 6, 1, 90, $30)
+SEE(45, 7, "ZZZZZZ", $30, 531)
+VERA.RESTORE_RECT()
+SEE(45, 7, "ROW 45", $12, 532)
+VERA.FILL(62, 2, 3, 4, 89, $31)
+SEE(63, 2, "YYY", $31, 533)
+SEE(1, 2, "YYY", $31, 534)
+WANT(VERA.SAVE_RECT(62, 2, 3, 4), 1, 535)
+VERA.FILL(62, 2, 131, 4, 88, $32)
+SEE(63, 2, "YYY", $31, 536)
+VERA.FILL(62, 2, 3, 4, 88, $32)
+SEE(1, 2, "XXX", $32, 537)
+VERA.RESTORE_RECT()
+SEE(62, 2, "YYY", $31, 538)
+SEE(1, 2, "YYY", $31, 539)
+' The stack with room for the cells of a box and not for the 6 bytes after them.
+FOR N = 1 TO 13
+  WANT(VERA.SAVE_RECT(0, 0, 80, 30), 1, 540)
+NEXT
+WANT(VERA.SAVE_RECT(0, 0, 8, 191), 0, 541)
+WANT(VERA.STACK_TOP, 62478, 542)
+WANT(VERA.SAVE_RECT(0, 0, 8, 190), 1, 543)
+ContentsAt($0376) = KEPT
+VERA.SCREEN(0)
+RESULT()

@@ -17,6 +17,8 @@
 '   VERA.FILL(1, 1, 20, 5, 32, $70)
 '   VERA.RESTORE_RECT()
 ' ENDIF
+'
+' Checklist: lib/x16/VERA.UXI has the same names for the stock X16 ROM. Add a name to both.
 
 #TARGET 6502DOS
 #REGION_SLOT 3

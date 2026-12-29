@@ -34,7 +34,7 @@ A POKE1024 in NAME.IN chooses the case that the next RUN takes.
 A line ' #PROGRAM NAME of a test stands for the text of src/dos/NAME, a program with #INCLUDE lines of its
 own. The joined source is in build/uxctests/x16, and the line of a compile error counts in it. The tests of
 TED are of this kind: tests/x16/SESSION.UXI types the keys for TED and prints its screens. So are eight
-tests of the regions, whose sources are in tests/ of the 6502DOS folder.
+tests of the regions and four of VERA.UXI, whose sources are in tests/ of the 6502DOS folder.
 
 NAMEs pick tests; with none, every test runs. --update writes NAME.OUT from what the test
 gave, for a new test or a change made on purpose: read the .OUT it wrote before you keep
