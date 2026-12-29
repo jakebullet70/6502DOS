@@ -991,12 +991,14 @@ Short names:
 - `TO file` after a statement sends its output, handle 1, to a new file. `APPEND file` adds the
   output to the file's end; a missing file is created. `FROM file` takes the input, handle 0,
   from the file. `FROM` a missing file gives `File not found`.
-- They are words, so `IF A>1 FILES` is a comparison.
-- The word is found in any case, outside quotes, before a space or the end of the line. The file
-  is a file argument (Arguments, above). `PRINT 1 TO` and `PRINT 1 TO A B` are syntax errors.
-- A statement takes one redirect: `PRINT 1 TO X APPEND` is a syntax error.
-- A word `TO`, `APPEND` or `FROM` among a program's arguments is a redirect. In quotes it is an
-  argument: `TOOL "FROM" A`.
+- `>`, `>>` and `<` are the same as `TO`, `APPEND` and `FROM`. They need no space around them.
+- In the condition of `IF`, `>` and `<` compare: `IF A>1 FILES > LIST.TXT` compares, then redirects.
+- The word is found in any case, outside quotes, between spaces. At the end of the line, or before
+  `>` or `<`, it is an argument, as in `HELP TO`. The file is a file argument (Arguments, above).
+  `PRINT 1 TO`, `PRINT 1 >` and `PRINT 1 TO A B` are syntax errors.
+- A statement takes one redirect: `PRINT 1 TO X APPEND` and `GREP 8 < A > B` are syntax errors.
+- A word or a symbol of these among a program's arguments is a redirect. In quotes it is an
+  argument: `TOOL "FROM" A`, `GREP ">" A`.
 - `IF` passes its redirect to the statement after the condition: `IF A=2 PRINT "NO" TO N.TXT`
   creates no file when `A` is not 2. `BIND` keeps the redirect in the alias's command.
 - A child program gets the redirected handles, so its `INPUT` reads from a `FROM` file.
