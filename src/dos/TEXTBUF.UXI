@@ -422,7 +422,12 @@ FUNCT SHOW_ROW(ROW AS UBYTE, START AS UWORD) AS UWORD
         LOOP UNTIL COLUMN = TAB_END
       ELSE
         IF COLUMN >= LEFT_COLUMN AND COLUMN < LAST THEN
-          IF CHARACTER < KEYS.SPACE THEN CHARACTER = ASC(".")
+          ' The console obeys the codes 0 to 31, and on the stock X16 ROM 128 to 159 too.
+          IF TARGET_X16 THEN
+            IF (CHARACTER AND $60) = 0 THEN CHARACTER = ASC(".")
+          ELSE
+            IF CHARACTER < KEYS.SPACE THEN CHARACTER = ASC(".")
+          END IF
           ROW_TEXT(COUNT) = CHARACTER
           COUNT = COUNT + 1
         END IF

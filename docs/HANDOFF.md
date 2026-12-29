@@ -19,7 +19,20 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-27), TED on the whole X16 screen and its help from `/SYS`, part of step 4, built, tested on
+Resume here (2026-12-27), TED for x16 shows the characters 128 to 159 as ".", part of step 4, built, tested on the
+PC, committed:
+
+- The KERNAL obeys the codes 128 to 159 as it does 0 to 31. `SHOW_ROW` in `src/dos/TEXTBUF.UXI` writes "." for
+  both on x16. The text and the saved file keep the character. UTF-8 text shows two or three characters for each
+  accented one.
+- The part for x16 is under `IF TARGET_X16`. TED and EDIT for 6502DOS have the same bytes as before, and TED for
+  x16 the same size, 18051 bytes. The time of a page is the same.
+- Tests: 40 sessions of random keys on R48 and R49 with such characters in the text, the characters 32 to 255 on
+  the screen, and the SD card runs. A TED without the change is caught.
+- The build ran on a copy of the repository: 26.33 s, outer 26.80 s, every program recompiled. The 42 programs
+  in `card` are the same as the committed ones.
+
+Before that (2026-12-27), TED on the whole X16 screen and its help from `/SYS`, part of step 4, built, tested on
 the PC, committed:
 
 - `CONS.LAST_ROW` is the number of the screen's last row, counted from 0. It is the constant 29 in `lib/CONS.UXI`
@@ -35,8 +48,6 @@ the PC, committed:
   are caught. 32 runs of F1, Ctrl+G and Shift+F1, also with `HELP.IDX`, a help file or `/SYS` missing. An SD card
   image on R48 and R49. The program itself edits a file of 58300 bytes right, and turns down one of 70300 bytes.
 - A page of 59 rows of 70 characters takes 0.51 s to draw, one of 20 characters 0.17 s. 29 rows of 70 take 0.25 s.
-- Fault, open: `SHOW_ROW` writes the characters 128 to 159 as they are. The KERNAL obeys them: some clear the
-  screen or change the character set. UTF-8 text has such bytes. It is not new with this change.
 - The sessions ran a test copy of TED, with a test key in place of Shift. Shift on a real keyboard and real hardware
   are not tested.
 - The build ran on a copy of the repository: 40.38 s, outer 40.72 s, every program recompiled, with 11 emulators
