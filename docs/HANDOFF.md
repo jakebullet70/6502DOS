@@ -153,7 +153,23 @@ Also on 2026-12-29, `JOY` in MSBASIC and the new end of `startup.cmd`, built, te
 - The build ran on a copy of the repository: 47.57 s with every program compiled, beside other programs, and 4.69 s
   for the second. The baseline stays 28.71 s.
 
-Resume here (2026-12-29), the VERA library for x16, part of step 4, built, tested on the PC, committed:
+Resume here (2026-12-29), `DOS.TICKS` for x16, part of step 4, built, tested on the PC, committed:
+
+- `DOS.TICKS()` in `lib/x16/DOS.UXI`, new, is the low word of the KERNAL's VSYNC count, from `RDTIM`. It is the low word of
+  BASIC's `TI`, which BASIC can set. `TICKS_LONG` is not there: the KERNAL's count has 24 bits.
+- `SPRDEMO` compiles unchanged for x16, 3477 bytes. Not as on 6502DOS: after Esc the ball stays on BASIC's screen.
+  Enter hides the ball on every text background but 0. BASIC starts with blue, 6.
+- Test: `tests/x16/DOSTICKS.UXB`, new. It sets the count, and compares 90 ticks with 90 frames of VERA's scan line. It sees
+  each of 7 faults put into `TICKS`.
+- Also run on R49: `SPRDEMO` with keys put in by frame number. Its place, colors and depth were right after 121 passes and
+  120 ticks.
+- From the main tree: 22 of 22 tests, all of `DOS*`, `KEYHELD`, `VERALOAD` and `VERASPR`. No compiler file changed.
+- Build on a copy of the repository, every program compiled: 35.69 s with `--force`, outer 35.97 s, beside four
+  QEMU emulators that this work did not start. The baseline stays 28.71 s.
+- Not tested: a real X16.
+- Next: `GUI.UXI` for x16, or step 6, the help and the docs.
+
+Before that (2026-12-29), the VERA library for x16, part of step 4, built, tested on the PC, committed:
 
 - `lib/x16/VERA.UXI`, new, has the names of `lib/VERA.UXI`: the text screen, the saved boxes, VRAM, sprites, the palette,
   the mouse, the game pads, and screens 0 to 3 with their drawing. It needs no other include, and `GFXDEMO` runs unchanged.
@@ -176,9 +192,7 @@ Resume here (2026-12-29), the VERA library for x16, part of step 4, built, teste
 - `CMDSHELL`, `SI` and `UPTIME` in `card/sys` are 2 to 7 bytes shorter than this build's. Release 0.1.6 was built without the
   local commit `f87872b`, the address of a division by zero.
 - Not tested: a real X16, a real pad, a machine with no mouse.
-- Not done: `UXC-HELP.md` has the VERA library of 6502DOS only. That is part of step 6. `SPRDEMO` does not compile for x16, as
-  `lib/x16/DOS.UXI` has no `TICKS`.
-- Next: `TICKS` for x16, `GUI.UXI` for x16, or step 6, the help and the docs.
+- Not done: `UXC-HELP.md` has the VERA library of 6502DOS only. That is part of step 6.
 
 Before that (2026-12-29), the regions on the x16 target, step 5, built, tested on the PC, committed:
 

@@ -1,0 +1,88 @@
+' DOSTICKS -- TICKS is the KERNAL's count of the frames, and moves by 1 a frame
+#INCLUDE "CHECK.UXI"
+#INCLUDE "DOS.UXI"
+DIM T AS UWORD, U AS UWORD, N AS UWORD, FRAMES AS UWORD
+DIM BANK AS UBYTE, LOW AS UBYTE, MIDDLE AS UBYTE, HIGH AS UBYTE
+' Sets the KERNAL's count and stops it: the interrupts stay off.
+SUB SET_COUNT()
+  ASM
+    phx
+    sei
+    lda @LOW
+    ldx @MIDDLE
+    ldy @HIGH
+    jsr $FFDB
+    plx
+  END ASM
+END SUB
+SUB RUN_ON()
+  ASM
+    cli
+  END ASM
+END SUB
+' Waits for the scan line to pass from the lower half of the screen to the upper one, one frame.
+SUB NEXT_FRAME()
+  ASM
+down: lda $9F26
+    and #$40
+    beq down
+up:   lda $9F26
+    and #$40
+    bne up
+  END ASM
+END SUB
+' each byte in its place, and the high byte of the 24 bits left out
+LOW = $34
+MIDDLE = $12
+HIGH = $56
+DOS.ERROR = 7
+SET_COUNT()
+T = DOS.TICKS()
+U = DOS.TICKS()
+RUN_ON()
+WANT(T, $1234, 1)
+WANT(U, $1234, 2)
+WANT(DOS.ERROR, 7, 3)
+' as a part of an expression
+LOW = 200
+MIDDLE = 0
+SET_COUNT()
+T = 1000 + 3 * (DOS.TICKS() - 100)
+RUN_ON()
+WANT(T, 1300, 4)
+' the carry to the high byte, and from 65535 to 0
+LOW = $FF
+MIDDLE = $12
+SET_COUNT()
+T = DOS.TICKS()
+RUN_ON()
+DO
+  U = DOS.TICKS()
+LOOP UNTIL U <> T
+WANT(T, $12FF, 5)
+WANT(U, $1300, 6)
+MIDDLE = $FF
+SET_COUNT()
+T = DOS.TICKS()
+RUN_ON()
+DO
+  U = DOS.TICKS()
+LOOP UNTIL U <> T
+WANT(T, $FFFF, 7)
+WANT(U, 0, 8)
+' the RAM bank stays
+BANK = PEEK(0)
+POKE 0, 5
+T = DOS.TICKS()
+N = PEEK(0)
+POKE 0, BANK
+WANT(N, 5, 9)
+' 90 frames of VERA are 90 ticks
+NEXT_FRAME()
+T = DOS.TICKS()
+FOR FRAMES = 1 TO 90
+  NEXT_FRAME()
+NEXT
+U = DOS.TICKS()
+WANT(U - T, 90, 10)
+RESULT()

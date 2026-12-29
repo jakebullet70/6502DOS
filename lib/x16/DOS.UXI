@@ -1,7 +1,8 @@
 ' DOS.UXI: files on the stock X16 ROM, through CMDR-DOS on unit 8, the console color, the STOP
 ' key, the line editor, the settings and the theme files, in namespace DOS. The names are those of
-' lib/DOS.UXI, the 6502DOS library. The calls for directories and the clock, REG_SET, CON_LINE and
-' CON_PROMPT are not here. Of the API_ names only API_CON_OUT and API_CON_STATUS are.
+' lib/DOS.UXI, the 6502DOS library. The calls for directories, the date and the time, TICKS_LONG,
+' REG_SET, CON_LINE and CON_PROMPT are not here. Of the API_ names only API_CON_OUT and
+' API_CON_STATUS are.
 '
 ' Each call sets DOS.ERROR: 0 when it succeeds, else a DOS 2.0 error number.
 ' A SUB or FUNCT adds bytes only when called.
@@ -34,6 +35,7 @@
 '   mode of the STOP key. CON_EDIT obeys the mode.
 ' - API_CON_OUT and API_CON_STATUS are SUBs, so they have no value: only SYS takes them.
 ' - API_CON_OUT obeys the KERNAL's codes. LF, Tab, Backspace and Esc print nothing.
+' - TICKS is the low word of BASIC's TI, so TI = 0 in BASIC sets it to 0.
 ' - The settings store is /SYS/6502DOS.REG and the theme files are in /SYS/THEMES. Both have the
 '   form that 6502DOS writes, so its files can be copied there.
 '
@@ -681,6 +683,21 @@ out:    jsr $FFCC               ' CLRCHN
     END SELECT
     ERROR = ERR_BAD_FUNCTION
     RETURN ""
+  END FUNCT
+
+  ' ---- the tick count ----
+
+  ' The low word of the KERNAL's VSYNC count. It wraps to 0 after 65535. It leaves ERROR as it is.
+  FUNCT TICKS() AS UWORD
+    DIM COUNT AS UWORD
+    ASM
+        phx
+        jsr $FFDE               ' RDTIM: A the low byte, X the middle one, Y the high one
+        sta @COUNT
+        stx @COUNT + 1
+        plx
+    END ASM
+    RETURN COUNT
   END FUNCT
 
   ' ---- the settings store ----
