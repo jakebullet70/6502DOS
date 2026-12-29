@@ -3,6 +3,7 @@
 ' -- For scripts. Tells whether the file or directory name exists. Prints nothing.
 ' -- Sets P1$ to 1 when name exists and to 0 when it does not. P1$ stays empty with no name.
 ' -- Exit code 0 when name exists, 1 when it does not, 2 with no name.
+' -- -H or -? as the first parameter runs HELP EXIST.
 ' --
 ' --     PATH$ = "C:\sys"
 ' --     EXIST DOCS\README.TXT
@@ -17,8 +18,10 @@
 #INCLUDE "DOS.UXI"
 #INCLUDE "HEAP.UXI"
 #INCLUDE "SCOM.UXI"
+#INCLUDE "ARGS.UXI"
 DIM FILENAME_2_CHK AS STRING * 255
 
+ARGS.HELP_SWITCH("EXIST")
 FILENAME_2_CHK = HEAP.SYS_STRINGS_GET(SLOT_P1)
 IF FILENAME_2_CHK = "" THEN END 2
 DOS.FINDFIRST(FILENAME_2_CHK, DOS.ATTR_DIRECTORY OR DOS.ATTR_HIDDEN OR DOS.ATTR_SYSTEM)

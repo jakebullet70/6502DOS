@@ -51,6 +51,18 @@ APPEND [BLANK]
   added.
   APPEND BLANK adds one blank record.
   The last record added is current.
+:APPFROM
+APPFROM target source
+  Adds the records of the table source to the end of the table target. .DB is
+  added to a name with no extension. Close both tables first.
+  A field takes the field of source with its name. A text is cut to the
+  length of the field. A field with no match, or one of another type, stays
+  blank. A C field takes any type, as text.
+  The deleted records of source are left out.
+  A number too long for its field ends the copy. The records before it stay.
+  The indexes of target are not changed. Open them and run REINDEX after.
+  Trap: give each name in one form. C:\ORDERS and ORDERS are one table.
+  APPFROM ORDERS OLDORDER
 :BOF
 BOF()
   .T. when SKIP with a negative count has stopped at the first record of
@@ -398,6 +410,8 @@ INSTR(text, part)
 INT(number)
   number cut to a whole number toward 0. INT(-2.7) is -2.
 :KEYS
+The keys of the dot prompt are those of HELP PROMPT in the shell: the arrows,
+Home, End, Ins, Del, and Up for the lines before.
 READ's keys
   A typed character types over the one at the cursor when the PICTURE's
   character in that place takes it. Else it is ignored.
@@ -469,6 +483,21 @@ MODIFY COMMAND file
   The tables, indexes and command files stay open. Each takes one of the
   files the editor can open.
   MODIFY COMMAND REPORT
+:MODSTRU
+MODSTRU table
+  Changes the fields of table and keeps its records. .DB is added to a name
+  with no extension. Close the table first.
+  Up and Down pick a field. Enter edits it as name,type,length,decimals, the
+  form CREATE takes. Ins adds a field above it, and Del removes it. Enter on
+  the line past the last field adds one there.
+  Ctrl+W saves. It lists the fields that lose data and asks first. Esc quits.
+  A field with a new name keeps its data. A text is cut to the new length.
+  Any type changed to C becomes text. Another change of type leaves the field
+  blank.
+  The old table stays as name.BAK. A number too long for its field stops the
+  save, and the table stays as it was.
+  The indexes are not changed. Open them and run REINDEX after.
+  MODSTRU BUGS
 :MOVING
 GO  GOTO  SKIP  LOCATE  CONTINUE  FIND
   The commands that change the current record. Past the last record is a

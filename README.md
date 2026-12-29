@@ -10,12 +10,31 @@ No code comes from MS-DOS. MS-DOS 2.0 is x86 code, so only its design carries ov
 
 ## Status
 
-This is beta 5, version 0.1.5. The banner reads `6502DOS V0.1.5 Beta 5`. The API in
+This is beta 6, version 0.1.6. The banner reads `6502DOS V0.1.6 Beta 6`. The API in
 `docs/API.md` is frozen, save the parts that `docs/PLAN.md` section 13 marks unstable. `SYSINIT`
 and `CONFIG.SYS` are not built yet. EDIT and XBASE are betas.
 
 6502DOS runs on x16emu R49. It reads files from the SD card, or from a folder of the PC through
 the emulator's host file system.
+
+## New in beta 6
+
+- The prompt has a line editor. Left, Right, Home and End move in the line, Del and Backspace delete, and
+  Ins changes between insert and overwrite. The dot prompt of `XBASE` has the same keys.
+- `>`, `>>` and `<` redirect the output and the input, as `TO`, `APPEND` and `FROM` do.
+- Every program shows its help for `-?` or `-H`, but `BASIC` and `ROMSHELL`. `HELP` has topics for
+  `CHKDSK`, `SI`, `FONT`, `FONTEDIT`, `SPRITEEDIT`, `SPRDEMO`, `GUIDEMO`, `CONCOLOR`, `BASIC` and
+  `XBASE`, and `HELPXBASE` for `MODSTRU` and `APPFROM`. `HELPBAS` has the words for graphics, sprites
+  and video memory.
+- `NETSTAT` tells if the network is on, and the address of the computer. It needs a Serial & ESP32
+  Network Card, or X16BareMetal on a Raspberry Pi.
+- `JOY(n)` in BASIC reads a game pad.
+- `CHKDSK` prints `Busy...` while it works.
+- The space of a deleted file is free at once. In beta 5 a card could stay full until the next start.
+- A program that writes a file can read and write sectors with `absread` and `abswrite`. In beta 5 that
+  wrote over the program's memory, as in `CHKDSK TO FILE` on a card with a problem.
+
+The ROM and the folder `C:\sys` go together: take both from the release.
 
 ## New in beta 5
 
@@ -82,7 +101,7 @@ yours that reads `P1$` to `P9$` or `PATH$`.
 
 ## Running it
 
-The release is a zip for Windows, `6502DOS-0.1.5-beta5-win.zip`. It unzips to the folder
+The release is a zip for Windows, `6502DOS-0.1.6-beta6-win.zip`. It unzips to the folder
 `6502DOS`, which holds `6502DOS.ROM`, `6502DOS.IMG` (a 4 MB FAT32 card),
 `UXC-HELP.md`, `LICENSE`, `NOTICE`, `RUN.BAT`, and x16emu R49 with its DLLs and licences in the folder
 `x16emu`. `RUN.BAT` starts 6502DOS:
@@ -137,10 +156,10 @@ XBASE, and `HELPUXC` covers UXCBASIC.
 | Path | Holds |
 |---|---|
 | `C:\startup.cmd` | The start-up script |
-| `C:\sys` | `ROMSHELL.COM`, which starts the shell in ROM; `CMDSHELL.COM`, the same shell built to run from RAM; `BASIC.COM`, which starts Microsoft BASIC in ROM bank 2; `XBASE.COM`, which starts XBASE in ROM banks 6 to 8; `HDIR`, `HELPED`, `GUIDEMO`; `TED`, `VIEW`, `XT`, `MORE`, `HEAD`, `TAIL`, `GREP`, `TREE`, `XCOPY`, `DELTREE`, `SUBST`, `ZIP`, `UNZIP`, `CHKDSK`, `SI`, `FONT`, `PUSHD`, `POPD`, `HELP`, `HELPBAS`, `HELPXBASE`, `HELPUXC`, `SHUTDOWN`, `RESTART`, and the commandlets `DATE`, `TIME`, `UPTIME`, `MEM`, `NETSTAT`, `DISKFREE`, `DISKINFO`, `WHERE`, `EXIST`, `REG`, `CONCOLOR`, `VOL` |
+| `C:\sys` | `ROMSHELL.COM`, which starts the shell in ROM; `CMDSHELL.COM`, the same shell built to run from RAM; `BASIC.COM`, which starts Microsoft BASIC in ROM bank 2; `XBASE.COM`, which starts XBASE in ROM banks 6 to 8; `HDIR`, `HELPED`, `GUIDEMO`, `SPRITEEDIT`, `SPRDEMO`; `TED`, `VIEW`, `XT`, `MORE`, `HEAD`, `TAIL`, `GREP`, `TREE`, `XCOPY`, `DELTREE`, `SUBST`, `ZIP`, `UNZIP`, `CHKDSK`, `SI`, `FONT`, `PUSHD`, `POPD`, `HELP`, `HELPBAS`, `HELPXBASE`, `HELPUXC`, `SHUTDOWN`, `RESTART`, and the commandlets `DATE`, `TIME`, `UPTIME`, `MEM`, `NETSTAT`, `DISKFREE`, `DISKINFO`, `WHERE`, `EXIST`, `REG`, `CONCOLOR`, `VOL` |
 | `C:\sys\themes` | The fonts and color themes; `THEMED` |
 | `C:\sys\basic` | `HELPBAS.HLP` and `HELPBAS.IDX`, the BASIC help that `HELPBAS` reads |
-| `C:\sys\xbase` | `XBASE.STR`, the text of XBASE; `HELPXBASE.HLP` and `HELPXBASE.IDX`, the help that `HELPXBASE` reads; `MODSTRU.COM` |
+| `C:\sys\xbase` | `XBASE.STR`, the text of XBASE; `HELPXBASE.HLP` and `HELPXBASE.IDX`, the help that `HELPXBASE` reads; `MODSTRU.COM` and `APPFROM.COM` |
 | `C:\sys\uxcbasic` | `HELPUXC.HLP` and `HELPUXC.IDX`, the UXCBASIC help that `HELPUXC` reads |
 | `C:\sys\temp`, `edit`, `xt` | Data of the system and its programs |
 | `C:\source\basic` | MSBASIC sample programs |

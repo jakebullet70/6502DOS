@@ -7,6 +7,7 @@
 ' -- A drive that is not a letter, or that the kernel does not know, prints Invalid drive and
 ' -- gives exit code 1. Exit code 0 otherwise.
 ' -- The kernel's diskfree call reads the whole FAT, so a large card takes a while.
+' -- -H or -? as the first parameter runs HELP DISKFREE.
 ' --
 ' -- From a script:
 ' --     DISKFREE C: SILENT
@@ -15,6 +16,7 @@
 #INCLUDE "DOS.UXI"
 #INCLUDE "HEAP.UXI"
 #INCLUDE "SCOM.UXI"
+#INCLUDE "ARGS.UXI"
 DIM DRIVE_NAME AS STRING * 255, DRIVE AS UBYTE, FREE_KB AS ULONG, FREE_TEXT AS STRING * 10
 
 ' Clears P1$, prints Invalid drive unless SILENT, and ends with exit code 1.
@@ -24,6 +26,7 @@ SUB INVALID_DRIVE()
   END 1
 END SUB
 
+ARGS.HELP_SWITCH("DISKFREE")
 DRIVE_NAME = HEAP.SYS_STRINGS_GET(SLOT_P1)
 IF HEAP.SYS_STRINGS_GET(SLOT_P2) = "SILENT" THEN SILENT = 1
 IF DRIVE_NAME = "SILENT" THEN

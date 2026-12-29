@@ -10,6 +10,7 @@
 ' -- record and field. The records added before it stay.
 ' -- Prints the number of records added. Exit code 0, 1 for a name missing or one table named
 ' -- twice, 2 for a file error.
+' -- -H or -? as the first parameter shows the topic APPFROM of HELPXBASE.
 ' --
 ' -- From the XBASE prompt, with both tables closed:
 ' --     APPFROM ORDERS OLDORDER
@@ -22,6 +23,7 @@
 #INCLUDE "DB.UXI"
 #INCLUDE "HEAP.UXI"
 #INCLUDE "FLOAT.UXI"
+#INCLUDE "ARGS.UXI"
 
 CONST SLOT_P1 AS UBYTE = 0, SLOT_P2 AS UBYTE = 1
 
@@ -161,6 +163,7 @@ FUNCT COPY_RECORDS() AS UBYTE
   RETURN CODE
 END FUNCT
 
+ARGS.HELP_SWITCH("-F C:\sys\xbase\HELPXBASE.HLP APPFROM")
 DOS.STOP_KEY(DOS.STOP.OFF)
 READ_PATHS()
 TARGET = OPEN_OR_SAY(TARGET_PATH)

@@ -37,6 +37,7 @@
 ' --     Esc          end the program; asks first when the font is not saved: Yes saves, No
 ' --                   does not, Esc stays
 ' -- The console's font at the start goes back at the end. Exit code 0.
+' -- -H or -? as the first parameter runs HELP FONTEDIT.
 ' --
 ' -- From a prompt:
 ' --     FONTEDIT \sys\themes\CP437.F08
@@ -49,6 +50,7 @@
 #INCLUDE "VERA.UXI"
 #INCLUDE "GUI.UXI"
 #INCLUDE "PICKFILE.UXI"
+#INCLUDE "ARGS.UXI"
 
 CONST FONT_SIZE AS UWORD = 2048
 ' The grid's frame, 18 by 18 cells. Pixel row R, column C is the 2 by 2 cells from
@@ -533,6 +535,7 @@ SUB OPEN_FONT()
   ENDIF
 END SUB
 
+ARGS.HELP_SWITCH("FONTEDIT")
 START_COLOR = DOS.GET_COLOR()
 RANGE = "00-FF"
 DOS.STOP_KEY(DOS.STOP.OFF)

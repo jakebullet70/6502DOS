@@ -6,6 +6,7 @@
 ' -- SILENT, in capitals, prints nothing.
 ' -- The banks that hold the saves of the programs that ran MEM are not free.
 ' -- Exit code 0.
+' -- -H or -? as the first parameter runs HELP MEM.
 ' --
 ' -- From a script:
 ' --     MEM SILENT
@@ -14,10 +15,12 @@
 #INCLUDE "DOS.UXI"
 #INCLUDE "HEAP.UXI"
 #INCLUDE "SCOM.UXI"
+#INCLUDE "ARGS.UXI"
 ' exec saves the parent and gives each program all of $0801-$9EFF.
 CONST LOW_FREE_TEXT AS STRING = "38655"
 DIM FREE_BANKS AS UWORD, BANKS_TEXT AS STRING * 4
 
+ARGS.HELP_SWITCH("MEM")
 IF HEAP.SYS_STRINGS_GET(SLOT_P1) = "SILENT" THEN SILENT = 1
 ' bank_alloc with a size of 0 counts the free banks and hands out nothing.
 DOS.REG_A = 0

@@ -69,6 +69,7 @@
 ' -- $1D800-$1DFFF, a frame on its way between two places in the sheet $1E000-$1EFFF. Exit code
 ' -- 0, or 1 when 5 RAM banks are not free or the file does not load. The palette is put back
 ' -- as it was at the start when the program ends.
+' -- -H or -? as the first parameter runs HELP SPRITEEDIT.
 ' --
 ' -- From a prompt:
 ' --     SPRITEEDIT SHIPS
@@ -81,6 +82,7 @@
 #INCLUDE "GUI.UXI"
 #INCLUDE "BANK.UXI"
 #INCLUDE "PICKFILE.UXI"
+#INCLUDE "ARGS.UXI"
 
 ' The sprites.
 CONST SHAPE_SPRITE AS UBYTE = 1, CURSOR_SPRITE AS UBYTE = 2, COLORS_SPRITE AS UBYTE = 3
@@ -1150,6 +1152,7 @@ SUB SET_SPRITES()
   VERA.SPRITE_SET(SHAPE_SPRITE, DEPTH, BEHIND_TEXT)
 END SUB
 
+ARGS.HELP_SWITCH("SPRITEEDIT")
 CALLER_BANK = BANK.CURRENT()
 SHEET_BANK = BANK.ALLOC(SHEET_BANKS + 1)
 IF SHEET_BANK = 0 THEN

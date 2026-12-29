@@ -26,6 +26,7 @@
 ' -- 4. A card without a FAT32 volume prints Not a FAT32 volume, too few RAM banks for a bitmap
 ' -- Insufficient memory, and a read error its error message; each gives exit code 1. Exit code
 ' -- 3 after a problem, 0 otherwise.
+' -- -H or -? as the first parameter runs HELP CHKDSK.
 ' --
 ' -- From a prompt:
 ' --     CHKDSK C:
@@ -265,6 +266,7 @@ END SUB
 
 
 ' ---- the arguments ----
+ARGS.HELP_SWITCH("CHKDSK")
 DRIVE = DOS.GETDRIVE()
 DO
   ARGUMENT = ARGS.PARAMETER()
