@@ -74,7 +74,32 @@ Also on 2026-12-29, `JOY` in MSBASIC and the new end of `startup.cmd`, built, te
 - The build ran on a copy of the repository: 47.57 s with every program compiled, beside other programs, and 4.69 s
   for the second. The baseline stays 28.71 s.
 
-Resume here (2026-12-29), the address of a division by zero, on both targets, built, tested on the PC,
+Resume here (2026-12-29), the tests of the x16 libraries, step 2, second part, built, tested on the PC,
+committed:
+
+- `UXCBASIC/tests/x16` holds 30 tests of `KEYS`, `CONS`, `BANK`, `DOS`, `HEAP` and `ARGS` in `lib/x16`.
+  `tests.py --target x16` runs them after the others, and on 6502DOS they do not run.
+- Each test runs from an SD card image of its own, made from `tests/x16/card`. `tools/fatcheck.py` reads the card after
+  the run, and a fault is a line of the output.
+- A test with `NAME.IN` goes on in BASIC after its first run. The lines of `NAME.IN` are typed there, and a `POKE1024`
+  picks the case of the next `RUN`. So the end of a program by Ctrl+C, an error or `END` is tested, and what BASIC
+  finds after it.
+- Trap: x16emu fills RAM with random bytes at power-on. The runner types `POKE1024,0` before the first `RUN`.
+- Trap: the ROM's DOS leaves the last 2048 sectors of a card unused. It takes the sectors before the partition off the
+  cluster count. On a card with no more than that it writes past the end of the FAT. The test cards have 2560 clusters.
+- Trap: the ROM's DOS misses free clusters after a deletion, until the card is mounted again. `unlink_cluster_chain`
+  compares its search start with the cluster after the freed one, and byte by byte. `src/asm/fat32.s` has the same
+  code. It is not changed.
+- `DOSENDS` prints an address, so a change of the runtime or of `lib/x16/DOS.UXI` can change its golden.
+- The goldens were checked: the keys against the rules of `kbd_key` in 11 sets of modifiers, the 131 constants of
+  `KEYS` against `lib/KEYS.UXI`, and the colors and places by hand.
+- 27 faults put into the libraries one at a time: the tests see 26. The other, 256 for 255 in `CON_EDIT`, changes
+  nothing, as no key has the code 256.
+- `tests.py --target x16`: all 250 tests ok on R49 in 79 s. The 220 tests on 6502DOS are ok.
+- Build on a copy of the repository: 1.94 s, as no program changed. The baseline stays 28.71 s.
+- Next: tests of TED in the runner.
+
+Before that (2026-12-29), the address of a division by zero, on both targets, built, tested on the PC,
 committed:
 
 - `/` and `MOD` by zero print the address of the program's statement for every type. BYTE, WORD, ULONG and LONG printed
