@@ -22,7 +22,7 @@ the emulator's host file system.
 - The files and folders that 6502DOS writes have the date and time of the clock.
 - UXCBASIC programs read the mouse with `VERA.MOUSE` and `VERA.MOUSE_READ`, and up to four game pads
   with `VERA.JOY`. The API function is `joyget`, number 14 of call 61. `RUN.BAT` gives the X16 the PC's
-  game pads. The game pads are not tested with a real pad.
+  game pads. The game pads work on the Pi 4 with a USB joystick. No SNES pad is tested.
 - `RUN.BAT` gives the Ctrl keys to 6502DOS, so Ctrl+S saves in `TED`. In beta 4 x16emu kept that key.
 - `HELPUXC`, the help of UXCBASIC. The release holds the manual too, `UXC-HELP.md`.
 - `HELP` has topics for `VOL`, `SHUTDOWN` and `RESTART`.
