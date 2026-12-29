@@ -19,6 +19,17 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+Also on 2026-12-29, `SHUTDOWN -?` and `RESTART -?` show their help, built, tested on the PC, committed:
+
+- `src/dos/SHUTDOWN.UXB` and `src/dos/RESTART.UXB` call `ARGS.HELP_SWITCH` first. `-H` and `-?` run `HELP SHUTDOWN` and
+  `HELP RESTART`, and the computer runs on. There is no new asm. `HELP.HLP` is as before.
+- SHUTDOWN.COM is 2,128 bytes, +447. RESTART.COM is 1,549 bytes, +373.
+- When `HELP.COM` is missing they print File not found and give exit code 1. The power stays on.
+- Tests, in x16emu R49: 28 command lines with their text and exit code, the 30-second count to its end, `SHUTDOWN -NOW`,
+  and `RESTART`. They pass with the ROM of this step, and with the ROM of `da28b94`, which the Pi 4 has. The other tests
+  were not run.
+- The build ran on a copy of the repository: 34.40 s, outer 34.82 s, every program compiled. The baseline stays 28.71 s.
+
 Also on 2026-12-29, the BASIC help of the video words, built, tested on the PC, committed:
 
 - `card/sys/basic/HELPBAS.HLP` has 14 new topics, 111 in all: `CHAR`, `CIRCLE`, `FRAME`, `KEYHELD`, `LINE`, `MEMCPYMV`,

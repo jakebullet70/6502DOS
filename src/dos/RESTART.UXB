@@ -6,9 +6,10 @@
 ' -- The SMC is I2C device $42, and its register 1 reboots the computer when it gets a 1. The
 ' -- I2C bus is VIA 1 port A, data on bit 0 and clock on bit 1.
 ' -- A file that another program holds open is not closed first.
-' -- A parameter prints a message and gives exit code 4. When the SMC does not answer or the
-' -- computer runs on, prints The computer did not restart and gives exit code 1. It does not
-' -- return otherwise.
+' -- -H or -? as the first parameter runs HELP RESTART.
+' -- Any other parameter prints a message and gives exit code 4. When the SMC does not answer
+' -- or the computer runs on, prints The computer did not restart and gives exit code 1. It does
+' -- not return otherwise.
 ' --
 ' -- From a prompt:
 ' --     RESTART
@@ -63,6 +64,7 @@ SUB SEND_BYTE(VALUE AS UBYTE)
   PIN_LOW(CLOCK_PIN)
 END SUB
 
+ARGS.HELP_SWITCH("RESTART")
 ARGUMENT = ARGS.PARAMETER()
 IF ARGUMENT <> "" THEN
   IF ASC(ARGUMENT) = ASC("-") THEN ARGS.FAIL(BAD_PARAMETER, ARGS.INVALID_SWITCH$)
