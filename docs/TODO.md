@@ -340,10 +340,8 @@ Commands.
   drive change, no hex view, no look inside an archive.
 - F24. SPRITEEDIT: export and the mouse. FONTEDIT: the SPRITEEDIT layout. `GUI.F08` replaces
   `$DB`, which breaks block art.
-- F36. CHKDSK prints nothing while it works. On a card of 64 MB, 126,976 clusters, it stands still
-  for about 6 s on the Pi 4 at 8 MHz, by the owner's report. It needs a `Busy...` message at the
-  start. The pass over the two FATs, from `CHKDSK.UXB:352`, reads about 2,000 sectors there.
-  `tests/CHKDSK.OUT` changes with the message.
+- F36. Done. CHKDSK prints `Busy...` on handle 2 at the start. The pass over the two FATs reads about
+  2,000 sectors on a card of 64 MB.
 
 EDIT, from `docs/EDIT.PLAN.md`; only E1 is built.
 

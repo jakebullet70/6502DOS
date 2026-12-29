@@ -19,6 +19,20 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+Also on 2026-12-29, `CHKDSK` prints `Busy...` while it works, built, tested on the PC, committed:
+
+- `src/dos/CHKDSK.UXB` writes the line to handle 2 before the check starts. So it shows on the screen with `CHKDSK TO FILE`
+  and `CHKDSK | MORE` too, and the file does not hold it. There is no new asm. CHKDSK.COM is 12,247 bytes, +148.
+- On the 64 MB card of the Pi 4, in x16emu R49 at 8 MHz, `Busy...` shows 0.2 s after Enter and the result 8.2 s after that.
+- Open, a kernel bug from before: `absread` and `abswrite` in `src/asm/fat32dos.s` set `BLK_COUNT` and `BLK_UNIT` before
+  `sync_sector_buffer`. When that writes a sector, `BLK_COUNT` is 0 after it, which counts as 256 sectors, and `BLK_UNIT` is 0.
+  A program that prints to a file and then calls `absread` gets Read fault, and the memory past its buffer is overwritten.
+  CHKDSK meets it when it reports a problem before its last read and its output goes to a file.
+- Tests: CHKDSK on the screen, to a file and to `MORE`, and `CHKDSK Q:`. The test CHKDSK prints the right lines, but fails on
+  the file counts of `tests/CHKDSK.OUT`, which are out of date. It also takes 5.9 s beside other emulators, and the limit is
+  5 s. No other test was run.
+- `build.py --only CHKDSK` 0.73 s, on a copy of the repository.
+
 Also on 2026-12-29, `SHUTDOWN -?` and `RESTART -?` show their help, built, tested on the PC, committed:
 
 - `src/dos/SHUTDOWN.UXB` and `src/dos/RESTART.UXB` call `ARGS.HELP_SWITCH` first. `-H` and `-?` run `HELP SHUTDOWN` and
