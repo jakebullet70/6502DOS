@@ -19,6 +19,23 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+Also on 2026-12-29, `NETTIME`, the clock from the network, built, tested on the PC, committed:
+
+- `src/scom/NETTIME.UXB` compiles to `C:\sys\NETTIME.SCOM`, 3,224 bytes. It sets the RTC to the time of the network and prints
+  `Clock set to 2026-12-29 15:05:09`, or `No time:` and why. `HELP NETTIME` has the rest. It has no asm, and the ROM is the same.
+- It asks the modem of the network card with `ATI7`. Zimodem gives the time in its own time zone, UTC until `AT&T"EST"` or another
+  name sets it. X16BareMetal's card answers `ATI7` from its next version on, in the zone of `timezone=` in `x16bm.txt`. The version
+  before answers `ERROR`, and `NETTIME` prints `No time: the card cannot tell it`.
+- `src/scom/NETCARD.UXI` has the card's registers, the check for the card and the read of an answer. `NETSTAT` uses it too, and
+  is 2,148 bytes.
+- Tests, in X16BareMetal's PC build and x16emu R49: 22 cases of `NETTIME` and `NETSTAT` with no card, a card that sends nothing, an
+  open connection, no time yet, answers in another form, 12 am and 12 pm, 29 February, and 2, 8 and 14 MHz. In X16BareMetal's
+  kernel in QEMU, `NETTIME` sets the time of a time server. HELPIDX, HELPSW, HELPSW2, HELPSW3, CMDLETS and TED pass, four of
+  them with the new name in their expected outputs. The other tests were not run. The Pi 4 and a real card are not tested.
+- **Trap.** A clone of this repository with `core.autocrlf` on gives `TED.HLP` CRLF line ends, and TED's help then has an empty line
+  after each line. Clone with `core.autocrlf=input` to build a card or a release.
+- The build ran on a copy of the repository: 31.44 s with `--card --force`, next to another build.
+
 Also on 2026-12-29, the release 0.1.6 Beta 6, with help for every program, built, tested on the PC, committed:
 
 - `-?` and `-H` show the help of CHKDSK, FONT, EDIT, FONTEDIT, SI, SPRDEMO, SPRITEEDIT, GUIDEMO, XBASE, MODSTRU, APPFROM and the

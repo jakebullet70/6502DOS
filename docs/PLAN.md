@@ -1027,7 +1027,7 @@ Short names:
 ### Commandlets
 
 - These stay out of the shell, as `.SCOM` UXCBASIC programs: `EXIST`, `DISKFREE`, `DISKINFO`,
-  `DATE`, `TIME`, `UPTIME`, `WHERE`, `MEM`, `NETSTAT`. There is no `FORMAT` and no `MOUNT`.
+  `DATE`, `TIME`, `UPTIME`, `WHERE`, `MEM`, `NETSTAT`, `NETTIME`. There is no `FORMAT` and no `MOUNT`.
 - `HELP` is a DOS utility, `HELP.COM`, not a commandlet.
 - Both lie in the card's folder `\DOS`. `PATH$` is empty at boot, so the shell finds them only
   after `PATH$ = "C:\sys"`.
@@ -1088,6 +1088,14 @@ Short names:
     to the card then: the bytes would go to the other side.
   - The exit code is 0 for these two. It is 1 for `No network: no network card`,
     `No network: the card does not answer` and `No network: the card has no address`.
+- `NETTIME [SILENT]` sets the RTC to the time of the network: `Clock set to 2026-12-29 15:05:09`.
+  - It asks the modem of the same card with `ATI7`. The card gets the time from a time server and
+    gives it in its own time zone, as in `12/29/2026 3:05:09pm utc`. NETTIME reads this form only.
+  - It sets `P1$` to the date and `P2$` to the time, or both to empty when the clock is not set.
+  - The exit code is 0 with the clock set. It is 1 for `No time:` and why: `no network card`,
+    `the card does not answer`, `a connection is open`, `the card cannot tell it` or `the card has
+    none yet`, a year before 2026.
+  - `src/scom/NETCARD.UXI` has the card's registers and the modem's `ATI`, for both commandlets.
 - `HELP [topic]` prints the help on a topic from `C:\sys\HELP.HLP`. `HELP` alone lists the
   topics on one line.
   - The topic is taken in capitals: `HELP dir` is `HELP DIR`.

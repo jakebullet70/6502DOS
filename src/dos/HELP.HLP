@@ -10,8 +10,8 @@ HELP [-F file] [topic | -R]
   HELP TREE.
   BASIC and ROMSHELL do not.
   HELPBAS is the help of BASIC, HELPXBASE of XBASE and HELPUXC of UXCBASIC.
-  DISKFREE, DISKINFO, DATE, TIME, UPTIME, MEM, NETSTAT, VOL, WHERE and REG
-  work at the prompt and in a script.
+  DISKFREE, DISKINFO, DATE, TIME, UPTIME, MEM, NETSTAT, NETTIME, VOL, WHERE
+  and REG work at the prompt and in a script.
   EXIST is for scripts and prints nothing.
   Each puts its result in P1$ for a script to test.
   SILENT prints nothing, not even an error. An error empties P1$.
@@ -103,6 +103,25 @@ NETSTAT [SILENT]                (Command line or Script)
   In a script:
     NETSTAT SILENT
     IF P1$ <> "" PRINT "Online at " + P1$
+:NETTIME
+NETTIME [SILENT]                (Command line or Script)
+  Sets the clock to the time of the network, and prints it.
+  It needs a TexElec Serial & ESP32 Network Card at $9FE0, on a network with
+  the internet. HELP NETSTAT tells how a Raspberry Pi gives the X16 one.
+  The card has no time while it joins the network. Try again after some
+  seconds.
+  The time is in the card's time zone. On a Raspberry Pi the lines timezone=
+  and summertime= in x16bm.txt set it. The Pi also sets the clock by itself
+  once after each start. A real card takes the modem command AT&T"EST".
+  With a connection open NETTIME cannot ask for the time.
+  Sets P1$ to the date and P2$ to the time, or both to empty strings when
+  the clock is not set.
+  The exit code is 0 with the clock set, and 1 otherwise.
+  At the prompt:
+    NETTIME
+  In a script:
+    NETTIME SILENT
+    IF P1$ = "" PRINT "No time from the network"
 :SI
 SI                              (Command line or Script)
   Prints what is in the computer, a line each: the CPU and its speed, the
