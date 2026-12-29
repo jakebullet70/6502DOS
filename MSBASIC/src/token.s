@@ -237,6 +237,9 @@ UNFNC_ATN:
 .ifdef CONFIG_KEYHELD
 		keyword_addr "KEYHELD", KEYHELD
 .endif
+.ifdef CONFIG_JOY
+		keyword_addr "JOY", JOY
+.endif
 		keyword_addr "LEFT$", LEFTSTR, TOKEN_LEFTSTR
 		keyword_addr "RIGHT$", RIGHTSTR
 		keyword_addr "MID$", MIDSTR, TOKEN_MIDSTR
@@ -258,7 +261,7 @@ UNFNC_ATN:
 		keyword	"VPEEK", TOKEN_VPEEK
 		keyword	"POINT", TOKEN_POINT
 .endif
-.ifdef CONFIG_2
+.if .def(CONFIG_2) && !.def(CONFIG_NO_GO)
 		keyword	"GO", TOKEN_GO
 .endif
         .segment "KEYWORDS"

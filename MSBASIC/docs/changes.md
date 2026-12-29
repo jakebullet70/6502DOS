@@ -1140,3 +1140,19 @@ are allowed in this target only.
 - `IF` (`flow2.s`) jumps to `LABEL_THEN` in place of `EXECUTE_STATEMENT`, so `flow2.s` keeps its
   size: `ON` behind it has a branch near its limit.
 - Bank 2 holds 13870 bytes, and 2514 bytes are free.
+
+## JOY, and GO TO goes (+12 bytes in 6502dos)
+
+- `JOY(n)` gives the buttons held on game pad n, 1 to 4: 1 Right, 2 Left, 4 Down, 8 Up, 16 Start, 32
+  Select, 64 Y, 128 B, 256 R, 512 L, 1024 X, 2048 A. The first four are those of `KEYHELD(0)`. It gives -1
+  when there is no pad n, 0 and 5 to 255 too. It runs function `joyget` of call 61.
+- `J=JOY(1): IF J>0 AND (J AND 1) THEN X=X+1` moves X right while Right is held.
+- A function keyword after `KEYHELD`, under `CONFIG_JOY`, in `6502dos` only. The tokens from `LEFT$` to
+  `POINT` move up by 1.
+- `CONFIG_NO_GO` (`token.s`, `flow1.s`), in `6502dos` only: the keyword `GO` is gone, and `GO TO 10` is
+  ?SYNTAX ERROR. `GOTO 10` does the same. `GO` had the last token, $FF. `GO` is a name now.
+- **Trap.** The keyword table of `6502dos` is full: `POINT` has token $FF. One more keyword needs the token
+  of another.
+- 6502dos bytes: `6502dos_extra.s` 24, keywords 5, `GO` -17. No new RAM.
+- `HELPBAS.HLP` has the topic `JOY` and no topic `GO`.
+- Bank 2 holds 13882 bytes, and 2502 bytes are free.

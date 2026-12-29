@@ -156,7 +156,7 @@ EXECUTE_STATEMENT1:
         bcc     LET1; new: 1 cycle more on assignment
 .endif
         cmp     #NUM_TOKENS
-.ifdef CONFIG_2
+.if .def(CONFIG_2) && !.def(CONFIG_NO_GO)
         bcs     LC721
 .else
         bcs     SYNERR1
@@ -185,7 +185,7 @@ SYNERR1:
         jmp     SYNERR
 .endif
 
-.ifdef CONFIG_2; GO TO
+.if .def(CONFIG_2) && !.def(CONFIG_NO_GO) ; GO TO
 LC721:
         cmp     #TOKEN_GO-$80
         bne     SYNERR1

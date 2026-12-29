@@ -176,6 +176,10 @@ In the `6502dos` target, `CONFIG_VERA` takes 960 bytes of bank 2 and 9 bytes of 
 `QUIT [n]` (`CONFIG_QUIT`, 18 bytes) is in the `6502dos` target only. It ends BASIC and returns
 to the shell with exit code n, 0 to 255, or 0.
 
+`JOY(n)` (`CONFIG_JOY`, 29 bytes) is in the `6502dos` target only. It gives the buttons held on game
+pad n, 1 to 4, or -1 when there is no such pad. `GO TO` is not in that target (`CONFIG_NO_GO`, saves 17
+bytes): its keyword table is full, with `POINT` at $FF.
+
 `HELP [topic]` (`CONFIG_HELP`, 348 bytes) is in the `6502dos` target only, in direct mode only;
 in a program it gives ?SYNTAX ERROR. It prints the topic from `basic\HELPBAS.HLP` in the folder
 of `BASIC.COM`, or with no topic the topic names.

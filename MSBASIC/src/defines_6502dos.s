@@ -18,6 +18,7 @@ CONFIG_HANDLE_IO := 1 ; files and console through handles (handle_io.s)
 CONFIG_BLOCK := 1 ; block IF/ELSE/END IF, DO/LOOP (block.s); needs CONFIG_HANDLE_IO
 CONFIG_NO_LET := 1 ; no LET keyword (A=1 still works); keeps the keyword table small
 CONFIG_NO_SPC := 1 ; no SPC( (RPT$(32,n) does the same)
+CONFIG_NO_GO := 1 ; no GO TO (GOTO does the same); its token is needed, the last one is $FF
 CONFIG_KW16 := 1 ; tokenizer and LIST walk the keyword table with KW_PTR (any length)
 CONFIG_FAST_FIN := 1 ; FIN reads digits as an integer and floats it once
 CONFIG_SAFE_NAMENOTFOUND := 1 ; check both bytes of PTRGET's caller
@@ -35,6 +36,7 @@ CONFIG_PAUSE := 1 ; PAUSE jiffies statement, like SLEEP on the X16 (pause.s)
 CONFIG_SCREEN := 1 ; CLS and LOCATE by ANSI codes, COLOR by con_colour (textat.s)
 CONFIG_VERA := 1 ; VPEEK function and VPOKE statement (vera.s)
 CONFIG_KEYHELD := 1 ; KEYHELD(n) function, the keys held down, by con_keys (6502dos_extra.s)
+CONFIG_JOY := 1 ; JOY(n) function, the buttons held on a game pad, by joyget (6502dos_extra.s)
 CONFIG_QUIT := 1 ; QUIT [n] statement, back to the shell with exit code n (6502dos_extra.s)
 CONFIG_HELP := 1 ; HELP [topic] statement, direct mode only, from basic\HELPBAS.HLP in BASIC.COM's folder (6502dos_extra.s)
 CONFIG_POS_LINE := 1 ; POS(1) gives the cursor row from con_cursor
