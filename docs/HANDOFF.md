@@ -111,7 +111,33 @@ Also on 2026-12-29, `JOY` in MSBASIC and the new end of `startup.cmd`, built, te
 - The build ran on a copy of the repository: 47.57 s with every program compiled, beside other programs, and 4.69 s
   for the second. The baseline stays 28.71 s.
 
-Resume here (2026-12-29), the free clusters after a deletion, built, tested on the PC, committed:
+Resume here (2026-12-29), the tests of TED on the stock X16 ROM, the last part of step 2, built, tested on the PC,
+committed:
+
+- `UXCBASIC/tests/x16` has 22 tests of TED: the cursor keys, wide lines, editing, line ends, the selection, the
+  clipboard, the characters 0 to 255, the help and its index, 30 rows, the colors, the RAM banks, saving, a full card
+  and the question for the file name.
+- They run `src/dos/TED.UXB` as it is. A line `' #PROGRAM TED.UXB` in a test stands for its text, and `tests.py` joins
+  the two before it compiles.
+- `SESSION.UXI` plays the user. It hooks the KERNAL's GETIN, so a key comes when TED waits for one. It prints the
+  screen, with the colors and the place of the cursor, and the files that TED saved. Shift goes through the KERNAL's
+  keyboard code.
+- Trap: the SUBs of one level of the call graph share the memory of their locals. The compiler does not see that the
+  hook runs inside a SUB of TED, so `SESSION.UXI` has 20 SUBs that never run and put the hook below TED's 10 levels.
+- `tests/x16/card` has the folder `T` with the texts, and `HELP.HLP`, `HELP.IDX` and `TED.HLP` in `sys`.
+- The goldens were checked: 140 screens and files are those of a model of TED, written apart from it. `TEDNAME` and
+  `TEDNOMEM` were read by hand.
+- 43 faults put into TED one at a time: the tests see 42. The other changes nothing on the screen.
+- TED has no fault that these tests show. On the stock ROM a file in a folder that is not there is a new file, and the
+  save says Path not found. A save under the name of a folder says Access denied, and the text stays in `TED.$$$`.
+- A help file with CR LF ends shows an empty row after each line on the stock ROM. The ones in `card/sys` have LF.
+- All 52 tests in `tests/x16` are ok on R49, the 22 of TED in 37 s. Of the other tests 4 were run on both targets, and
+  they are ok.
+- Build on a copy of the repository, every program compiled: 29.22 s, outer 29.52 s. The programs in `card` have the same
+  bytes. The baseline stays 28.71 s.
+- Next: step 5, the regions, or step 6, the help and the docs.
+
+Before that (2026-12-29), the free clusters after a deletion, built, tested on the PC, committed:
 
 - A deleted or emptied file gives all its clusters back at once. Before, the search for a free cluster could start
   past them, and a card with free clusters was full until it was mounted again.
@@ -153,7 +179,6 @@ committed:
   nothing, as no key has the code 256.
 - `tests.py --target x16`: all 250 tests ok on R49 in 79 s. The 220 tests on 6502DOS are ok.
 - Build on a copy of the repository: 1.94 s, as no program changed. The baseline stays 28.71 s.
-- Next: tests of TED in the runner.
 
 Before that (2026-12-29), the address of a division by zero, on both targets, built, tested on the PC,
 committed:

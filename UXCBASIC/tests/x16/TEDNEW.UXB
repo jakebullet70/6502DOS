@@ -1,0 +1,17 @@
+' TEDNEW -- a new file, and the answers to Save changes
+#INCLUDE "SESSION.UXI"
+USER.SEES("an empty text")
+USER.PRESSES(USER.KEY_DOWN$ + USER.KEY_RIGHT$ + USER.KEY_DELETE$ + USER.BACKSPACE$ + !"\24\3\22", 1)
+USER.SEES("nothing to do in it")
+USER.TYPES("one" + USER.ENTER$ + "two")
+USER.TYPES(!"\17")
+USER.TYPES("x")
+USER.SEES("x goes back to the text")
+USER.FINDS("T/NEW")
+USER.TYPES(!"\17\27")
+USER.SEES("Esc too")
+USER.QUITS(!"\17Y")
+USER.FINDS("T/NEW")
+USER.FINDS("T/TED.$$$")
+USER.OPENS("T/NEW")
+' #PROGRAM TED.UXB

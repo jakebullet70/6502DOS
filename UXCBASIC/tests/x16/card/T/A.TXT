@@ -1,0 +1,4 @@
+First line of the text.
+Second line, with "quotes" and a	tab.
+
+Fourth line.

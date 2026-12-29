@@ -1,0 +1,21 @@
+The topics:
+
+:TYPE
+TYPE file
+  Prints a file.
+:LINE
+LINE n
+  Goes to a line. This topic has
+
+  an empty row in it.
+:LINES
+LINES
+  Counts lines.
+:A
+A
+  One letter.
+:ABCDEFGHIJKLMNOPQRS
+The longest name, 19 letters.
+:LAST
+LAST
+  The last topic, with no line end

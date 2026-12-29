@@ -30,6 +30,10 @@ POWEROFF, and the output is what the program and BASIC print until then. A progr
 takes some of the text: empty lines in front of a command are for it. The byte at $0400 is 0 at the first RUN.
 A POKE1024 in NAME.IN chooses the case that the next RUN takes.
 
+A line ' #PROGRAM NAME of a test stands for the text of src/dos/NAME, a program with #INCLUDE lines of its
+own. The joined source is in build/uxctests/x16, and the line of a compile error counts in it. The tests of
+TED are of this kind: tests/x16/SESSION.UXI types the keys for TED and prints its screens.
+
 NAMEs pick tests; with none, every test runs. --update writes NAME.OUT from what the test
 gave, for a new test or a change made on purpose: read the .OUT it wrote before you keep
 it. With --target x16 it writes NAME.X16.OUT, and only for an output that is not that of
@@ -72,7 +76,9 @@ X16_CARD = os.path.join(X16_TESTS, "card")
 # The clusters of a test's card. The ROM's DOS leaves the last 2048 unused, and does not find the
 # end of a card that has no more than that.
 X16_CLUSTERS = 2560
-X16_FOLDERS = [X16_TESTS, os.path.join(DOS_REPO, "lib", "x16"), os.path.join(DOS_REPO, "lib")]
+X16_PROGRAMS = os.path.join(DOS_REPO, "src", "dos")
+X16_FOLDERS = [X16_TESTS, os.path.join(DOS_REPO, "lib", "x16"), os.path.join(DOS_REPO, "lib"), X16_PROGRAMS]
+PROGRAM_LINE = "' #PROGRAM "
 X16_LIMIT = 20.0
 X16_AT_ONCE = 4
 # x16emu prints these itself: when the ROM has no stock KERNAL symbols, and at -sdcard.
@@ -244,6 +250,22 @@ def outcomes(sources):
         yield outcome(source), time.time() - began
 
 
+def with_program(source):
+    """The file to compile for the test source: source itself, or a copy in X16_DRIVE with the text
+    of X16_PROGRAMS/NAME in place of the line ' #PROGRAM NAME."""
+    lines = open(source, encoding="latin-1").read().split("\n")
+    named = [n for n, line in enumerate(lines) if line.startswith(PROGRAM_LINE)]
+    if not named:
+        return source
+    for n in named:
+        program = os.path.join(X16_PROGRAMS, lines[n][len(PROGRAM_LINE):].strip())
+        lines[n] = open(program, encoding="latin-1").read()
+    joined = os.path.join(X16_DRIVE, os.path.basename(source))
+    with open(joined, "w", encoding="latin-1", newline="\n") as out:
+        out.write("\n".join(lines))
+    return joined
+
+
 def outcomes_x16(sources):
     """Yield what each test gave on the stock ROM, and its seconds. pyuxc compiles one source at
     a time, so all are compiled first."""
@@ -252,7 +274,7 @@ def outcomes_x16(sources):
     for source in sources:
         began = time.time()
         folders = X16_FOLDERS if of_library(source) else INCLUDE_FOLDERS
-        result, _ = pyuxc.compile_file(source, folders, X16_DRIVE, "x16")
+        result, _ = pyuxc.compile_file(with_program(source), folders, X16_DRIVE, "x16")
         compiled.append((source, result, time.time() - began))
 
     def one(job):

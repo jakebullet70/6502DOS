@@ -1,0 +1,10 @@
+' TEDDIR -- the name of a folder: a save fails, and the text is in TED.$$$
+#INCLUDE "SESSION.UXI"
+USER.TYPES("x")
+USER.TYPES(!"\19")
+USER.SEES("not saved")
+USER.QUITS(!"\17n")
+USER.FINDS("TED.$$$")
+USER.FINDS("T/A.TXT")
+USER.OPENS("T")
+' #PROGRAM TED.UXB

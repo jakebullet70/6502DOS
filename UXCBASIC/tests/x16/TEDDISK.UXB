@@ -1,0 +1,23 @@
+' TEDDISK -- a save to a full card keeps the file, and the text can be saved after a deletion
+#INCLUDE "SESSION.UXI"
+DIM REST AS UWORD, PARTS AS UBYTE
+USER.ECHO_MODE = 0
+REST = OPEN("REST.BIN", O.WRITE)
+FOR PARTS = 1 TO 12
+  WRITE REST, $0801, 8192
+NEXT
+CLOSE REST
+USER.TYPES(!"new\19")
+USER.SEES("no room")
+USER.FINDS("T/A.TXT")
+USER.FINDS("T/TED.$$$")
+USER.TYPES(!"\17y")
+USER.SEES("still in TED")
+USER.DRIVES("S:PAT.BIN")
+USER.TYPES(!"\19")
+USER.SEES("saved")
+USER.QUITS(!"\17")
+USER.FINDS("T/A.TXT")
+USER.FINDS("T/TED.$$$")
+USER.OPENS("T/A.TXT")
+' #PROGRAM TED.UXB

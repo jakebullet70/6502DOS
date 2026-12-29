@@ -1,0 +1,10 @@
+' TEDENDS -- a file with CR LF keeps it, and a last line without an end stays so
+#INCLUDE "SESSION.UXI"
+USER.SEES("the file")
+USER.PRESSES(USER.KEY_PGDN$, 1)
+USER.TYPES(USER.KEY_END$ + "." + USER.KEY_UP$ + "a" + USER.ENTER$)
+USER.SEES("edited")
+USER.QUITS(!"\17y")
+USER.FINDS("T/DOS.TXT")
+USER.OPENS("T/DOS.TXT")
+' #PROGRAM TED.UXB
