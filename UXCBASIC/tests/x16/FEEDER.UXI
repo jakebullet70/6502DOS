@@ -1,0 +1,81 @@
+' FEEDER.UXI -- types into the KERNAL's queue while a program waits for keys. Include CHECK.UXI first.
+'
+' FEED(!"abc\13") types abc and Enter, a key each PAUSE frames. The code before a scan code is \143.
+' FEED_OFF has to come before the end of the program.
+
+DIM QUEUED(256) AS UBYTE, FED AS UBYTE, TO_FEED AS UBYTE, WAITS AS UBYTE, PAUSE AS UBYTE, OLD_IRQ AS UWORD
+PAUSE = 1
+
+' Gives the bytes of TEXT$ to the KERNAL's queue, one each PAUSE frames.
+SUB FEED(TEXT$ AS CONST)
+  DIM N AS UBYTE
+  TO_FEED = 0
+  FOR N = 1 TO LEN(TEXT$)
+    QUEUED(N - 1) = ContentsAt(@TEXT$ + 1 + N)
+  NEXT
+  FED = 0
+  WAITS = PAUSE
+  TO_FEED = LEN(TEXT$)
+END SUB
+
+' All keys have to be fed and taken.
+SUB EMPTY(WHERE AS UWORD)
+  WANT(FED, TO_FEED, WHERE)
+  WANT(GETEXTKEY(), 0, WHERE)
+END SUB
+
+' Gives the interrupt back.
+SUB FEED_OFF()
+  ASM
+      sei
+      lda @OLD_IRQ
+      sta $0314
+      lda @OLD_IRQ + 1
+      sta $0315
+      cli
+  END ASM
+END SUB
+
+' The interrupt goes through ticker from here on.
+ASM
+    sei
+    lda $0314
+    sta @OLD_IRQ
+    lda $0315
+    sta @OLD_IRQ + 1
+    jsr hooked
+ticker:
+    lda @FED
+    cmp @TO_FEED
+    bcs away
+    dec @WAITS
+    bne away
+    lda @PAUSE
+    sta @WAITS
+    jsr $FEBD
+    cpx #8
+    bcs away
+    ldx @FED
+    inc @FED
+    lda @QUEUED,x
+    pha
+    jsr $FEC3
+    pla
+    cmp #$8F
+    bne away
+    ldx @FED
+    inc @FED
+    lda @QUEUED,x
+    jsr $FEC3
+away:
+    jmp (@OLD_IRQ)
+hooked:
+    pla
+    clc
+    adc #1
+    sta $0314
+    pla
+    adc #0
+    sta $0315
+    cli
+END ASM

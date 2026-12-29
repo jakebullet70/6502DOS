@@ -22,6 +22,14 @@ A test whose output is not that of 6502DOS has it in NAME.X16.OUT. x16emu report
 to the KERNAL's CHROUT. So the output holds the bytes a program writes to a file, and not the
 lines typed.
 
+The tests in tests/x16 are those of the libraries in lib/x16. They run with --target x16 only, after
+the others. #INCLUDE looks in tests/x16, lib/x16 and lib. The disk is an SD card image with the files
+of tests/x16/card and TEST.PRG, new for each test. tools/fatcheck.py reads it after the run, and a
+fault it finds is a line of the output. When NAME.IN exists, its lines are typed after RUN and then
+POWEROFF, and the output is what the program and BASIC print until then. A program that reads keys
+takes some of the text: empty lines in front of a command are for it. The byte at $0400 is 0 at the first RUN.
+A POKE1024 in NAME.IN chooses the case that the next RUN takes.
+
 NAMEs pick tests; with none, every test runs. --update writes NAME.OUT from what the test
 gave, for a new test or a change made on purpose: read the .OUT it wrote before you keep
 it. With --target x16 it writes NAME.X16.OUT, and only for an output that is not that of
@@ -58,6 +66,13 @@ SETTLE = 0.1
 X16_ROM = os.environ.get("X16ROM", os.path.join(os.path.dirname(EMU), "rom.bin"))
 X16_DRIVE = os.path.join(DRIVE, "x16")
 X16_READY = "\nREADY.\n"
+X16_OFF = "SMC Power Off."      # x16emu prints it at POWEROFF
+X16_TESTS = os.path.join(TESTS, "x16")
+X16_CARD = os.path.join(X16_TESTS, "card")
+# The clusters of a test's card. The ROM's DOS leaves the last 2048 unused, and does not find the
+# end of a card that has no more than that.
+X16_CLUSTERS = 2560
+X16_FOLDERS = [X16_TESTS, os.path.join(DOS_REPO, "lib", "x16"), os.path.join(DOS_REPO, "lib")]
 X16_LIMIT = 20.0
 X16_AT_ONCE = 4
 # x16emu prints these itself: when the ROM has no stock KERNAL symbols, and at -sdcard.
@@ -105,12 +120,47 @@ def monitor_output(text):
     return got[:-len(PROMPT)] if got is not None and got.endswith(PROMPT) else None
 
 
-def basic_output(text):
+def basic_output(text, over=False):
     """What the program printed once BASIC's prompt is back, or None before. BASIC prints READY.
     at the start, after LOAD and after the program. The first thing a program prints is code 15,
-    ISO mode on."""
+    ISO mode on. With over, return all that came after the program's start."""
     parts = text.split(X16_READY)
+    if over:
+        return X16_READY.join(parts[2:]).partition("\x0f")[2]
     return parts[2].partition("\x0f")[2] if len(parts) > 3 else None
+
+
+def session_output(text):
+    """What the program and then BASIC printed, once the machine is off, or None before."""
+    return basic_output(text.partition(X16_OFF)[0], True) if X16_OFF in text else None
+
+
+def card_faults(image):
+    """What tools/fatcheck.py has to say about the file system of image, "" when it is sound."""
+    result = subprocess.run([sys.executable, os.path.join(DOS_REPO, "tools", "fatcheck.py"), image],
+                            capture_output=True, text=True)
+    sound = ("FATs equal: True", "lost clusters: [] 0", "problems: none")
+    return "".join("CARD " + line + "\n" for line in (result.stdout + result.stderr).split("\n")
+                   if line.strip() and not line.startswith(sound))
+
+
+def run_library(name, typed):
+    """Run X16_DRIVE/NAME.PRG, a test of tests/x16, on the stock ROM from an SD card image. Return
+    what it printed and the faults of the card, or None as run_x16."""
+    folder = os.path.join(X16_DRIVE, name)
+    shutil.rmtree(folder, ignore_errors=True)
+    os.makedirs(folder)
+    program = os.path.join(folder, "TEST.PRG")
+    shutil.copyfile(os.path.join(X16_DRIVE, name + ".PRG"), program)
+    image = os.path.join(folder, "SD.IMG")
+    mksd.make(X16_CARD, image, clusters=X16_CLUSTERS, date=datetime.date(2026, 10, 13), extra=[program])
+    keys = os.path.join(folder, "KEYS")
+    with open(keys, "w", encoding="latin-1", newline="") as out:
+        out.write('POKE1024,0:LOAD"TEST.PRG"\nRUN\n' + (typed + "POWEROFF\n" if typed else ""))
+    command = [EMU, "-rom", X16_ROM, "-warp", "-sound", "none", "-sdcard", image, "-echo", "raw",
+               "-bas", keys]
+    out = watch(command, X16_LIMIT, session_output if typed else basic_output)
+    return None if out is None else out.rstrip("\n") + "\n" + card_faults(image)
 
 
 def run_x16(name, typed):
@@ -163,6 +213,11 @@ def watch(command, limit, output_of):
     return out
 
 
+def of_library(source):
+    """True for a test of tests/x16."""
+    return os.path.dirname(source) == X16_TESTS
+
+
 def typed_lines(source):
     """The text of the test's .IN file, or None without one."""
     keys = os.path.splitext(source)[0] + ".IN"
@@ -196,7 +251,8 @@ def outcomes_x16(sources):
     compiled = []
     for source in sources:
         began = time.time()
-        result, _ = pyuxc.compile_file(source, INCLUDE_FOLDERS, X16_DRIVE, "x16")
+        folders = X16_FOLDERS if of_library(source) else INCLUDE_FOLDERS
+        result, _ = pyuxc.compile_file(source, folders, X16_DRIVE, "x16")
         compiled.append((source, result, time.time() - began))
 
     def one(job):
@@ -205,7 +261,8 @@ def outcomes_x16(sources):
         if fields[0] != "OK":
             return result, took
         began = time.time()
-        out = run_x16(os.path.splitext(fields[1])[0], typed_lines(source))
+        run_one = run_library if of_library(source) else run_x16
+        out = run_one(os.path.splitext(fields[1])[0], typed_lines(source))
         out = "NO READY. WITHIN %d S" % X16_LIMIT if out is None else out
         return out, took + time.time() - began
 
@@ -221,6 +278,12 @@ def expected(path):
         return None
     text = open(path, encoding="latin-1").read()
     return text.replace("\r\n", "\n").replace("\r", "\n").rstrip("\n")
+
+
+def show(text):
+    """Print the lines of text indented, with a control character as \\xNN."""
+    for line in text.split("\n"):
+        print("      | " + "".join(c if c.isprintable() and ord(c) < 127 else "\\x%02x" % ord(c) for c in line))
 
 
 def main():
@@ -240,6 +303,8 @@ def main():
         sys.exit("tests: no %s; run tools/build.py first" % ROM)
     os.makedirs(DRIVE, exist_ok=True)
     sources = sorted(glob.glob(os.path.join(TESTS, "*.UXB")))
+    if x16:
+        sources += sorted(glob.glob(os.path.join(X16_TESTS, "*.UXB")))
     if names:
         sources = [s for s in sources if os.path.splitext(os.path.basename(s))[0].upper() in names]
         if len(sources) != len(names):
@@ -252,7 +317,7 @@ def main():
         out_path = os.path.splitext(source)[0] + ".OUT"
         got = got.rstrip("\n")
         want = expected(out_path)
-        if x16:
+        if x16 and not of_library(source):
             own_path = os.path.splitext(source)[0] + ".X16.OUT"
             if update and got == want:
                 if os.path.exists(own_path):
@@ -274,15 +339,12 @@ def main():
         print("FAIL  %-12s %4.1f s" % (name, took))
         if want is None:
             print("      no %s.OUT; it gave:" % name)
-            for line in got.split("\n"):
-                print("      | " + line)
+            show(got)
             continue
         print("      expected:")
-        for line in want.split("\n"):
-            print("      | " + line)
+        show(want)
         print("      got:")
-        for line in got.split("\n"):
-            print("      | " + line)
+        show(got)
     print("%d tests, %d failed, %d s" % (len(sources), len(failed), time.time() - started))
     if failed:
         print("failed: " + " ".join(failed))

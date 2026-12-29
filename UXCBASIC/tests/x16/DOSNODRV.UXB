@@ -1,0 +1,24 @@
+' DOSNODRV -- the file calls with no drive 8
+#INCLUDE "CHECK.UXI"
+#INCLUDE "DOS.UXI"
+#INCLUDE "FILECHECK.UXI"
+' the drive is unit 9 from here on, and its command channel is closed
+DOS.OPEN_COMMANDS()
+DOS.DRIVE_TEXT = "S-9"
+DOS.SEND_COMMAND()
+ASM
+    phx
+    lda #15
+    jsr $FFC3
+    plx
+END ASM
+WANT(DOS.OPEN_FILE("A.TXT", DOS.ACCESS_READ), NOFILE, 1)
+WANT(DOS.ERROR, 21, 2)
+WANT(DOS.CREATE_FILE("A.TXT", 0), NOFILE, 3)
+WANT(DOS.ERROR, 21, 4)
+DOS.DELETE("A.TXT")
+WANT(DOS.ERROR, 21, 5)
+DOS.RENAME("A.TXT", "B.TXT")
+WANT(DOS.ERROR, 21, 6)
+WANT(OPEN("A.TXT", O.READ), NOFILE, 7)
+RESULT()

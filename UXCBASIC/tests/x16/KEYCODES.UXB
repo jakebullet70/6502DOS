@@ -1,0 +1,61 @@
+' KEYCODES -- every keycode, with no modifier and with each set of them
+#INCLUDE "CHECK.UXI"
+#INCLUDE "KEYS.UXI"
+DIM K AS UWORD, S AS UBYTE, N AS UBYTE, A AS UBYTE, B AS UBYTE, J AS UWORD, M AS UBYTE
+' Shift, Ctrl, Alt, Shift+Ctrl, Shift+Alt, Caps, Caps+Shift, Caps+Ctrl, the right Alt, Ctrl+Alt
+FOR S = 0 TO 10
+  PRINT S
+  A = 0
+  B = 0
+  SELECT CASE S
+    CASE 1
+      A = $2C
+    CASE 2
+      A = $3A
+    CASE 3
+      A = $3C
+    CASE 4
+      A = $2C
+      B = $3A
+    CASE 5
+      A = $2C
+      B = $3C
+    CASE 6
+      A = $1E
+    CASE 7
+      A = $1E
+      B = $2C
+    CASE 8
+      A = $1E
+      B = $3A
+    CASE 9
+      A = $3E
+    CASE 10
+      A = $3A
+      B = $3C
+  END SELECT
+  IF A <> 0 THEN PRESS(A)
+  IF B <> 0 THEN PRESS(B)
+  M = 0
+  FOR N = 1 TO $7E
+    SELECT CASE N
+      CASE $1E, $2C, $39, $3A, $3B, $3C, $3E, $3F, $40, $5A, $7D
+      CASE ELSE
+        PRESS(N)
+        K = KEYS.GETEXTKEY()
+        PRESS(N OR $80)
+        IF K <> 0 THEN PRINT K;
+        IF K <> 0 THEN M = M OR KEYS.KEYMODS()
+        J = KEYS.GETEXTKEY()
+        IF J <> 0 THEN PRINT "EXTRA"; S; N; J
+    END SELECT
+  NEXT
+  PRINT
+  PRINT "MODS"; M
+  IF A <> 0 THEN PRESS(A OR $80)
+  IF B <> 0 THEN PRESS(B OR $80)
+  ' the second press of Caps Lock turns it off
+  IF A = $1E THEN PRESS($1E)
+  IF A = $1E THEN PRESS($9E)
+NEXT
+PRINT "END"
