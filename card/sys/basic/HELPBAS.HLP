@@ -19,10 +19,22 @@ BIN$(n)
   Returns n in binary: 8 digits below 256, else 16. n is -65535 to 65535;
   a negative n is taken mod 65536.
   PRINT BIN$(5)
+:CHAR
+CHAR x,y,a$,c
+CHAR x,y,code,c
+  Draws a$, or CHR$(code), on the bitmap in color c, 8 by 8 pixels a
+  character, with the top left of the first one at x,y. The pixels around
+  the letters stay. See SCREEN.
+  SCREEN 2: CHAR 8,40,"HELLO",15
 :CHR$
 CHR$(code)
   Returns the character of code, 0 to 255.
   PRINT CHR$(65)
+:CIRCLE
+CIRCLE x,y,r,c
+  Draws a circle of radius r, 0 to 255, around x,y in color c. All of it
+  must be on the bitmap. See SCREEN.
+  SCREEN 2: CIRCLE 160,120,50,14
 :CLEAR
 CLEAR
   Clears all variables, arrays and strings, and closes the open files.
@@ -114,6 +126,11 @@ FOR var = first TO last [STEP n] ... NEXT [var]
   Runs the lines between FOR and NEXT once for each value of var.
   STEP sets the change after each pass; it is 1 without STEP.
   FOR I=10 TO 1 STEP -1: PRINT I: NEXT
+:FRAME
+FRAME x1,y1,x2,y2,c
+  Draws the edge of a box in color c. x1,y1 is its top left, x2,y2 its
+  bottom right. RECT fills a box. See SCREEN.
+  SCREEN 2: FRAME 100,50,200,150,7
 :FRE
 FRE(0)
   Returns the free bytes of memory. Over 32767 it is negative; add 65536.
@@ -177,6 +194,15 @@ JOY(n)
   256 R     512 L     1024 X     2048 A
   10 J=JOY(1): IF J<0 THEN PRINT "NO PAD": END
   20 IF J AND 1 THEN X=X+1
+:KEYHELD
+KEYHELD(n)
+  Returns the keys held down now, added together. KEYHELD(0) gives
+    1 Right   2 Left    4 Down    8 Up
+   16 Space  32 Enter  64 Esc   128 Ctrl
+  Any other n gives
+    1 Shift   4 Caps Lock on   64 Alt   128 Ctrl
+  10 K=KEYHELD(0): IF K AND 1 THEN X=X+1
+  20 IF K AND 64 THEN END
 :KILL
 KILL "name"
   Deletes the file. Close it first.
@@ -197,6 +223,11 @@ LEFT$(a$,n)
 :LEN
 LEN(a$)
   Returns the number of characters in a$.
+:LINE
+LINE x1,y1,x2,y2,c
+  Draws a line from x1,y1 to x2,y2 in color c, both ends included.
+  See SCREEN.
+  SCREEN 2: LINE 0,239,319,0,5
 :LIST
 LIST [first][-[last]]
   Lists the program, or the lines from first to last.
@@ -216,6 +247,16 @@ LOG(n)
 :LOOP
 LOOP
   Ends a DO loop. See DO.
+:MEMCPYMV
+MEMCPYMV ram,addr,len
+  Copies len bytes from memory at ram to video memory at addr, 0 to $1FFFF.
+  $0400 to $06FF is memory that BASIC does not use.
+  MEMCPYMV $0400,$14000,64
+:MEMCPYVM
+MEMCPYVM addr,ram,len
+  Copies len bytes from video memory at addr, 0 to $1FFFF, to memory at ram.
+  $0400 to $06FF is memory that BASIC does not use.
+  MEMCPYVM $14000,$0400,64
 :MID$
 MID$(a$,start[,n])
   Returns n characters of a$ from start on, or all of the rest.
@@ -261,6 +302,10 @@ PEEK(addr)
 :PI
 PI
   The number pi, 3.14159265.
+:POINT
+POINT(x,y)
+  Returns the color of the pixel at x,y. See SCREEN.
+  PRINT POINT(10,50)
 :POKE
 POKE addr,n
   Stores the byte n at addr.
@@ -276,12 +321,21 @@ PRINT [items]
 PRINT# lf[,items]
   Prints to logical file lf.
   PRINT# 1,"LINE"
+:PSET
+PSET x,y,c
+  Sets the pixel at x,y to color c. See SCREEN.
+  SCREEN 2: PSET 160,120,1
 :QUIT
 QUIT [n]
   Ends BASIC and returns to the shell, with exit code n, 0 to 255, or 0.
 :READ
 READ var[,var...]
   Reads the next values from the DATA lines.
+:RECT
+RECT x1,y1,x2,y2,c
+  Fills a box with color c. x1,y1 is its top left, x2,y2 its bottom right.
+  FRAME draws the edge only. See SCREEN.
+  SCREEN 2: RECT 100,50,200,150,6
 :REM
 REM text
   A comment. The rest of the line is skipped.
@@ -314,7 +368,17 @@ SAVE "name"
   SAVE "HELLO.BAS"
 :SCREEN
 SCREEN mode
-  Does nothing. The screen stays 80 by 30 text.
+  Shows a screen, and clears its text and its bitmap.
+    0  text 80 by 30, no bitmap
+    1  text 80 by 30, bitmap 640 by 240, colors 0 to 3
+    2  text 40 by 30, bitmap 320 by 240, colors 0 to 15
+    3  text 40 by 25, bitmap 320 by 200, colors 0 to 255
+  PSET, LINE, FRAME, RECT, CIRCLE and CHAR draw on the bitmap, under the
+  text. Pixel 0,0 is the top left. They do not check x, y or the color: keep
+  them on the bitmap, and draw on screens 1 to 3 only. A text background
+  other than 0 hides the bitmap, so run COLOR 1,0 before SCREEN. On screens
+  2 and 3 a line that you type holds 39 characters.
+  COLOR 1,0: SCREEN 2
 :SGN
 SGN(n)
   Returns 1 for a positive n, -1 for a negative n, 0 for 0.
@@ -328,6 +392,28 @@ SHR(a,n)
 :SIN
 SIN(n)
   Returns the sine of n, n in radians.
+:SPRITE
+SPRITE n clause [clause...]
+SPRITE CLEAR HIT
+  Sets sprite n, 0 to 127, by one or more clauses, in any order:
+    ON, OFF        shows it in front of all, hides it
+    AT x,y         puts its top left at pixel x,y
+    SHAPE s        takes its picture from video address s*32
+    XYSIZE w,h     its size, 8, 16, 32 or 64 pixels each
+    LOWCOL, HICOL  16 or 256 colors, 4 or 8 bits a pixel
+    COLOR c        its palette offset, 0 to 15
+    XYFLIP x,y     1 flips it across, down; 0 does not
+    ZDEPTH z       0 off, 1 behind the bitmap, 2 behind the text, 3 in front
+    MASK m         its collision groups, 0 to 15. See SPRITEHIT.
+  SPRITE CLEAR HIT forgets the collisions. C:\source\basic\SPRDEMO.bas is an
+  example.
+  VMEMSET $14000,$11,32: SPRITE 1 SHAPE $A00 LOWCOL XYSIZE 8,8 AT 300,99 ON
+:SPRITEHIT
+SPRITEHIT(g)
+  Returns -1 if two sprites of collision group g, 0 to 3, have touched since
+  the last SPRITE CLEAR HIT, else 0. MASK puts a sprite in groups: add 1 for
+  group 0, 2 for group 1, 4 for group 2, 8 for group 3.
+  10 IF SPRITEHIT(0) THEN PRINT "HIT": SPRITE CLEAR HIT
 :SQR
 SQR(n)
   Returns the square root of n.
@@ -373,12 +459,22 @@ UCASE$(a$)
 VAL(a$)
   Returns the number in a$, or 0.
   PRINT VAL("12")+1
+:VLOAD
+VLOAD "name",addr
+  Copies the whole file to video memory from addr, 0 to $1FFFF.
+  VLOAD "BALL.BIN",$14000
+:VMEMSET
+VMEMSET addr,n,len
+  Fills len bytes of video memory from addr, 0 to $1FFFF, with the byte n.
+  VMEMSET $14000,0,64
 :VPEEK
-VPEEK(bank,addr)
-  Returns the byte at addr in video memory bank, 0 or 1.
+VPEEK(addr)
+  Returns the byte at addr in video memory, 0 to $1FFFF.
+  PRINT VPEEK($10000)
 :VPOKE
-VPOKE bank,addr,n
-  Stores the byte n at addr in video memory bank, 0 or 1.
+VPOKE addr,n
+  Stores the byte n at addr in video memory, 0 to $1FFFF.
+  VPOKE $14000,255
 :WAIT
 WAIT addr,and[,xor]
   Waits until (PEEK(addr) XOR xor) AND and is not 0.
