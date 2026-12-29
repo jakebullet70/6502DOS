@@ -1,0 +1,6 @@
+' RUNDIVUL -- a ULONG MOD 0 names the address of the statement
+DIM N AS ULONG, Z AS ULONG
+N = 100000
+PRINT N / 7; N MOD 7
+PRINT N MOD Z
+PRINT "AFTER"

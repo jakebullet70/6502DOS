@@ -49,7 +49,27 @@ Also on 2026-12-29, `JOY` in MSBASIC and the new end of `startup.cmd`, built, te
 - The build ran on a copy of the repository: 47.57 s with every program compiled, beside other programs, and 4.69 s
   for the second. The baseline stays 28.71 s.
 
-Resume here (2026-12-29), the address of a `READ` or `WRITE` error on x16, built, tested on the PC,
+Resume here (2026-12-29), the address of a division by zero, on both targets, built, tested on the PC,
+committed:
+
+- `/` and `MOD` by zero print the address of the program's statement for every type. BYTE, WORD, ULONG and LONG printed
+  an address inside the runtime. In a region the bank is there too: `$01:A018`.
+- `UXCBASIC/tpl/R-MATH.ASM`: `R_DIVS` and `R_SDIVL` test the divisor before they push. `R_UDIVL` and `R_SDIVL` drop their
+  caller's address before the jump to `R_EDIVZ`, so a new caller of them has to be a routine that user code called,
+  with nothing pushed.
+- `R_DIVS` is 7 bytes longer, `R_UDIVL` 2 and `R_SDIVL` 15. Only a program that divides these types grows.
+- In `card/sys`, `CMDSHELL.COM` is 7 bytes longer, and `HDIR.COM`, `SI.COM`, `UPTIME.SCOM` and `ZIP.COM` 2. The shell in the
+  ROM changed as well: bank 3 has 14 bytes free, 1 less, and bank 4 13976, 51 more.
+- New tests: `RUNDIVS`, `RUNDIVUL` and `RUNDIVL`.
+- Compiler suite: all 220 tests ok on 6502DOS and on R49. 34 more programs name the right address, and 422 quotients and
+  remainders of 6 types are right on both targets.
+- DOS tests of the shell and of the changed programs: 26 of 27 ok. `CMDLETS`, a stopped test, has the word list of `HELP`
+  from before `NETSTAT`, `REG` and `VOL`. The full DOS suite was not run.
+- No test runs on R48 any more.
+- Build on a copy of the repository, every program compiled: 29.41 s, outer 29.64 s, and later 47.81 s on a busy PC. The
+  baseline stays 28.71 s.
+
+Before that (2026-12-29), the address of a `READ` or `WRITE` error on x16, built, tested on the PC,
 committed:
 
 - `READ` and `WRITE` on a handle that is not open print the address of the program's statement on the stock ROM.
@@ -61,9 +81,6 @@ committed:
   `MKTPL.PY` wrote the file anew.
 - `tests.py --target x16`: all 217 tests ok on R48 and R49, `FILEBERR` too. 26 more programs ok on both ROMs, 5 of
   them on an SD card image too.
-- Open, the same fault in division by zero, on both targets: signed `/` and `MOD`, and all of ULONG and LONG, print
-  an address inside the runtime. `R_DIVS`, `R_DIVL`, `R_MODL`, `R_DIVLS` and `R_MODLS` call the routine that finds the 0.
-  UWORD is right.
 - Build on a copy of the repository: 32.72 s, outer 33.05 s, every program compiled, beside other programs. The 42
   programs in `card` have the same bytes. The baseline stays 28.71 s.
 

@@ -71,12 +71,16 @@ next    dey
         .endblock
 
 ; A/Y = the WORD on the stack divided by A/Y, signed, rounded toward 0, and ZP_PTR = the
-; remainder, which has the sign of the dividend. Pops the stack.
+; remainder, which has the sign of the dividend. Pops the stack. A divisor of 0 stops the
+; program with ?DIVISION BY ZERO ERROR.
 R_DIVS  .block
         #tpl
         sta ZP_TMP              ; the divisor
         sty ZP_TMP+1
-        tya
+        ora ZP_TMP+1
+        bne ok
+        #rec jmp, R_EDIVZ       ; here and not in R_DIVW: the site has to be on top of the stack
+ok      tya
         eor ESTK-1,x
         pha                     ; bit 7: the quotient is negative
         lda ESTK-1,x
@@ -269,7 +273,8 @@ next    dey
         .endblock
 
 ; ZP_LL = ZP_LL / ZP_LR, unsigned, and ZP_LX = the remainder. A divisor of 0 stops the
-; program with ?DIVISION BY ZERO ERROR.
+; program with ?DIVISION BY ZERO ERROR. For that, the caller is a routine that user code
+; called, with nothing pushed.
 R_UDIVL .block
         #tpl
         lda ZP_LR
@@ -277,6 +282,8 @@ R_UDIVL .block
         ora ZP_LR+2
         ora ZP_LR+3
         bne ok
+        pla                     ; the caller's address, to have the site on top of the stack
+        pla
         #rec jmp, R_EDIVZ
 ok      stz ZP_LX
         stz ZP_LX+1
@@ -339,11 +346,20 @@ R_MODL  .block
         .endblock
 
 ; ZP_LL = the LONG on the stack divided by A/Y/ZP_HI, signed, rounded toward 0, and ZP_LX =
-; the remainder, which has the sign of the dividend. Pops the stack.
+; the remainder, which has the sign of the dividend. Pops the stack. A divisor of 0 is as in
+; R_UDIVL.
 R_SDIVL .block
         #tpl
         #rec jsr, R_LARGS
-        lda ZP_LL+3
+        lda ZP_LR
+        ora ZP_LR+1
+        ora ZP_LR+2
+        ora ZP_LR+3
+        bne ok
+        pla                     ; the caller's address, to have the site on top of the stack
+        pla
+        #rec jmp, R_EDIVZ
+ok      lda ZP_LL+3
         eor ZP_LR+3
         pha                     ; bit 7: the quotient is negative
         lda ZP_LL+3

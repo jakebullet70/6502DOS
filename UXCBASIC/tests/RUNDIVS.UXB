@@ -1,0 +1,6 @@
+' RUNDIVS -- a signed WORD divided by 0 names the address of the statement
+DIM N AS WORD, Z AS WORD
+N = -7
+PRINT N / 2; N MOD 2
+PRINT N / Z
+PRINT "AFTER"

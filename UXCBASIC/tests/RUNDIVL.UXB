@@ -1,0 +1,6 @@
+' RUNDIVL -- a signed LONG divided by 0 names the address of the statement
+DIM N AS LONG, Z AS LONG
+N = -100000
+PRINT N / 7; N MOD 7
+PRINT N / Z
+PRINT "AFTER"
