@@ -249,8 +249,13 @@ R_FREAD .block
         dex                     ; the handle
         dex
         lda ESTK,x
-        #rec jsr, R_FIN, R_FIN.chkin - R_FIN.rec_code
         phx
+        sta ZP_FILE             ; R_FIN.chkin, here so that the site stays on top of the stack
+        cmp #15
+        bcs bad
+        tax
+        #rec jsr, S_CHKIN       ; C set: not open
+        bcs bad
         stz ZP_DST              ; the count
         stz ZP_DST+1
 next    lda ZP_DST
@@ -274,6 +279,8 @@ done    #rec jsr, S_CLRCHN
         lda ZP_DST
         ldy ZP_DST+1
         rts
+bad     plx
+        #rec jmp, R_EFILE
         #endtpl
         .endblock
 
@@ -293,8 +300,12 @@ R_FWRITE .block
         dex                     ; the handle
         dex
         lda ESTK,x
-        #rec jsr, R_FILE, R_FILE.chkout - R_FILE.rec_code
         phx
+        cmp #3                  ; R_FILE.chkout, here so that the site stays on top of the stack
+        bcc next
+        tax
+        #rec jsr, S_CHKOUT      ; C set: not open
+        bcs bad
 next    lda ZP_TMP
         ora ZP_TMP+1
         beq done
@@ -311,5 +322,7 @@ next    lda ZP_TMP
 done    #rec jsr, S_CLRCHN
         plx
         rts
+bad     plx
+        #rec jmp, R_EFILE
         #endtpl
         .endblock

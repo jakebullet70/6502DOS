@@ -34,7 +34,25 @@ Also on 2026-12-29, `JOY` in MSBASIC and the new end of `startup.cmd`, built, te
 - The build ran on a copy of the repository: 47.57 s with every program compiled, beside other programs, and 4.69 s
   for the second. The baseline stays 28.71 s.
 
-Resume here (2026-12-29), the test runner on the stock X16 ROM, step 2, first part, built, tested on the PC,
+Resume here (2026-12-29), the address of a `READ` or `WRITE` error on x16, built, tested on the PC,
+committed:
+
+- `READ` and `WRITE` on a handle that is not open print the address of the program's statement on the stock ROM.
+- `R_FREAD` and `R_FWRITE` in `UXCBASIC/tpl/R-FILE.ASM` test the handle themselves, as the 6502DOS ones do. They
+  called `R_FIN.chkin` and `R_FILE.chkout`, and the error stub took that call for the site.
+- `R_FREAD` is 16 bytes longer and `R_FWRITE` 14. A program with `WRITE` and no `OPEN` no longer holds `R_FILE` and
+  is 175 bytes shorter. TED for x16 has the same bytes.
+- The 6502DOS table `tpl/UXDOS/UXC.TPL.BIN` has the same bytes. The next build compiles every program again, as
+  `MKTPL.PY` wrote the file anew.
+- `tests.py --target x16`: all 217 tests ok on R48 and R49, `FILEBERR` too. 26 more programs ok on both ROMs, 5 of
+  them on an SD card image too.
+- Open, the same fault in division by zero, on both targets: signed `/` and `MOD`, and all of ULONG and LONG, print
+  an address inside the runtime. `R_DIVS`, `R_DIVL`, `R_MODL`, `R_DIVLS` and `R_MODLS` call the routine that finds the 0.
+  UWORD is right.
+- Build on a copy of the repository: 32.72 s, outer 33.05 s, every program compiled, beside other programs. The 42
+  programs in `card` have the same bytes. The baseline stays 28.71 s.
+
+Before that (2026-12-29), the test runner on the stock X16 ROM, step 2, first part, built, tested on the PC,
 committed:
 
 - `UXCBASIC/tests.py --target x16` compiles the tests for x16 and runs them on the stock ROM, four emulators at a
@@ -45,10 +63,7 @@ committed:
   the lines typed.
 - `ASMBYTES`, `ASMOPS`, `DIMADDR` and `SYSREGS` call `CHROUT` on x16 in place of `con_out`. For 6502DOS they
   compile to the same bytes.
-- All 217 tests run on R48 and R49: 216 ok, 42 s on R49. `FILEBERR` fails and is right to.
-- Open, a fault of the x16 runtime: `READ` and `WRITE` on a handle that is not open print the address of a call
-  inside `R_FREAD` or `R_FWRITE`, and not of the program's statement. `R_FIN.chkin` and `R_FILE.chkout` find the
-  error one call deeper there. `PRINT #`, `INPUT #` and `LINPUT #` print the right address.
+- All 217 tests run on R48 and R49, 42 s on R49. `FILEBERR` failed on a fault of the x16 runtime, corrected above.
 - 6502DOS: all 217 tests ok.
 - The change is in no file the build reads. Build on a copy of the repository: 2.88 s, outer 3.16 s, nothing to recompile.
 - Left of step 2: tests of the x16 libraries and of TED.
