@@ -19,15 +19,24 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+Also on 2026-12-29, `absread` and `abswrite` with a file's bytes waiting to be written, a kernel bug, built, tested on the PC,
+committed:
+
+- `abs_io` in `src/asm/fat32dos.s` calls `sync_sector_buffer` before it sets `BLK_COUNT` and `BLK_UNIT`. 4 bytes of bank 1.
+- Before, the sync left 0 in both. A count of 0 is 256 sectors, so the call went on past its buffer to the I/O registers.
+  A program met it when it printed to a file and then read a sector: `CHKDSK TO FILE` on a card with a problem.
+- `CHKDSK TO FILE` on a card with a problem lists the file itself too, as the file is still open.
+- Tests, on the ROM before and after: a program that writes to a file, then calls `absread` and `abswrite`, with the 512 bytes
+  after its buffer checked; and `CHKDSK` with its output in a file, on a card with a wrong file size. Both fail before and
+  pass after. FREED, WRITE and the first of them pass on a ROM that has the change of `src/asm/fat32.s` too.
+- `tests/ABSIO.OUT` is out of date: it has 0 for `A` after a call without an error. ABSIO prints the same on both ROMs.
+- The build ran on a copy of the repository: 3.36 s, with SHUTDOWN, RESTART and CHKDSK compiled.
+
 Also on 2026-12-29, `CHKDSK` prints `Busy...` while it works, built, tested on the PC, committed:
 
 - `src/dos/CHKDSK.UXB` writes the line to handle 2 before the check starts. So it shows on the screen with `CHKDSK TO FILE`
   and `CHKDSK | MORE` too, and the file does not hold it. There is no new asm. CHKDSK.COM is 12,247 bytes, +148.
 - On the 64 MB card of the Pi 4, in x16emu R49 at 8 MHz, `Busy...` shows 0.2 s after Enter and the result 8.2 s after that.
-- Open, a kernel bug from before: `absread` and `abswrite` in `src/asm/fat32dos.s` set `BLK_COUNT` and `BLK_UNIT` before
-  `sync_sector_buffer`. When that writes a sector, `BLK_COUNT` is 0 after it, which counts as 256 sectors, and `BLK_UNIT` is 0.
-  A program that prints to a file and then calls `absread` gets Read fault, and the memory past its buffer is overwritten.
-  CHKDSK meets it when it reports a problem before its last read and its output goes to a file.
 - Tests: CHKDSK on the screen, to a file and to `MORE`, and `CHKDSK Q:`. The test CHKDSK prints the right lines, but fails on
   the file counts of `tests/CHKDSK.OUT`, which are out of date. It also takes 5.9 s beside other emulators, and the limit is
   5 s. No other test was run.

@@ -625,14 +625,18 @@ abs_io:
         ror abs_write           ; carry to bit 7
         cpx #1                  ; a count of 0 moves nothing; carry clear
         bcc @bank
+        pha                     ; the drive
+        phx                     ; the count
+        jsr sync_sector_buffer  ; its request takes the BLK_ variables, so theirs are set after it
+        plx                     ; keeps carry
+        pla
+        bcc @write_fault
         stx BLK_COUNT
         tax                     ; the drive
         sbc #FIRST_DRIVE        ; carry set
         sta BLK_UNIT            ; the unit once drive_check passes: C: is unit 0
         jsr drive_check
         bcs @bank
-        jsr sync_sector_buffer
-        bcc @write_fault
         ldx #3
 @sector:
         lda r1,x                ; r1 and r2
