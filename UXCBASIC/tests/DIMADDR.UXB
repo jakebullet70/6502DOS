@@ -2,6 +2,7 @@
 DIM REG_A AS UBYTE AT $030C, REG_X AS UBYTE AT $030D, REG_Y AS UBYTE AT $030E, REG_P AS UBYTE AT $030F
 DIM PAIR AS UWORD AT $9E00, LOW AS UBYTE AT $9E00
 DIM HIGH AS UBYTE AT $9E00 + 1, I AS UBYTE AT $9E02
+CONST CON_OUT AS UWORD = $03B8 + TARGET_X16 * ($FFD2 - $03B8)    ' con_out, or CHROUT on the stock ROM
 PAIR = $1234
 PRINT LOW; HIGH; PEEK($9E01)
 LOW = 7
@@ -10,7 +11,7 @@ PRINT @REG_P
 ' SYS with the registers by name
 REG_P = 0
 REG_A = 65
-SYS $03B8                    ' con_out
+SYS CON_OUT
 PRINT
 ' sec and rts at $9E10: the carry comes back in REG_P
 POKE $9E10, $38

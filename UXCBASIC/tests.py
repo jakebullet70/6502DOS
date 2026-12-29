@@ -1,6 +1,6 @@
-"""Run the UXCBASIC tests: compile each tests/*.UXB with pyuxc, run it on 6502DOS, and compare.
+"""Run the UXCBASIC tests: compile each tests/*.UXB with pyuxc, run it, and compare.
 
-    python tests.py [NAME ...] [--update]
+    python tests.py [NAME ...] [--update] [--target x16]
 
 Each test is a source NAME.UXB and its expected output NAME.OUT, both in tests/. pyuxc
 compiles the source into build/uxctests of the 6502DOS folder, with #INCLUDE looking in tests/. A source that
@@ -15,11 +15,20 @@ error test's NAME.OUT is one line:
 A run fails when the monitor's prompt is not back within 5 s. The ROM is build/6502DOS.ROM of
 the 6502DOS folder, the folder above this one: build it first with tools/build.py.
 
+--target x16 compiles for the stock X16 ROM and runs each program on it, four at a time.
+TEST.PRG is in a folder of its own under build/uxctests/x16, which x16emu serves as the disk, and
+LOAD and RUN are typed at BASIC's prompt. A run fails when BASIC's READY. is not back within 20 s.
+A test whose output is not that of 6502DOS has it in NAME.X16.OUT. x16emu reports each byte sent
+to the KERNAL's CHROUT. So the output holds the bytes a program writes to a file, and not the
+lines typed.
+
 NAMEs pick tests; with none, every test runs. --update writes NAME.OUT from what the test
 gave, for a new test or a change made on purpose: read the .OUT it wrote before you keep
-it. Exit status 1 when a test failed.
+it. With --target x16 it writes NAME.X16.OUT, and only for an output that is not that of
+NAME.OUT; it removes a NAME.X16.OUT that is no longer needed. Exit status 1 when a test failed.
 """
 
+import concurrent.futures
 import datetime
 import glob
 import os
@@ -45,6 +54,12 @@ PROMPT = ">>"
 RUN_LINE = PROMPT + "RUN TEST.COM"
 LIMIT = 5.0
 SETTLE = 0.1
+# The stock ROM: the environment variable X16ROM is its path, rom.bin beside x16emu.exe if not set.
+X16_ROM = os.environ.get("X16ROM", os.path.join(os.path.dirname(EMU), "rom.bin"))
+X16_DRIVE = os.path.join(DRIVE, "x16")
+X16_READY = "\nREADY.\n"
+X16_LIMIT = 20.0
+X16_AT_ONCE = 4
 # x16emu prints these itself: when the ROM has no stock KERNAL symbols, and at -sdcard.
 EMULATOR_LINES = ("Unable to find KERNAL ", "SD card attached.")
 sys.path.insert(0, os.path.join(HERE, "pyuxc"))
@@ -78,9 +93,45 @@ def run(typed):
               date=datetime.date(2026, 10, 13), extra=[PROGRAM])
     with open(KEYS, "w", encoding="latin-1", newline="") as out:
         out.write(("RUN TEST.COM\n" + (typed or "")).replace("\n", "\r"))
-    env = dict(os.environ, SDL_VIDEODRIVER="dummy")
     command = [EMU, "-rom", ROM, "-warp", "-sound", "none", "-nohostfs", "-echo", "raw",
                "-sdcard", IMAGE, "-bas", KEYS]
+    return watch(command, LIMIT, monitor_output)
+
+
+def monitor_output(text):
+    """What the program printed once the monitor's prompt is back, or None before."""
+    got = program_output(text)
+    # The monitor prints CR LF after the program, then the prompt. main strips the line ends.
+    return got[:-len(PROMPT)] if got is not None and got.endswith(PROMPT) else None
+
+
+def basic_output(text):
+    """What the program printed once BASIC's prompt is back, or None before. BASIC prints READY.
+    at the start, after LOAD and after the program. The first thing a program prints is code 15,
+    ISO mode on."""
+    parts = text.split(X16_READY)
+    return parts[2].partition("\x0f")[2] if len(parts) > 3 else None
+
+
+def run_x16(name, typed):
+    """Run X16_DRIVE/NAME.PRG on the stock ROM and return what it printed, or None when READY.
+    did not come back within X16_LIMIT seconds. typed is as for run."""
+    folder = os.path.join(X16_DRIVE, name)
+    shutil.rmtree(folder, ignore_errors=True)
+    os.makedirs(folder)
+    shutil.copyfile(os.path.join(X16_DRIVE, name + ".PRG"), os.path.join(folder, "TEST.PRG"))
+    keys = os.path.join(X16_DRIVE, name + ".KEYS")
+    with open(keys, "w", encoding="latin-1", newline="") as out:
+        out.write('LOAD"TEST.PRG"\nRUN\n' + (typed or ""))
+    command = [EMU, "-rom", X16_ROM, "-warp", "-sound", "none", "-fsroot", folder, "-echo", "raw",
+               "-bas", keys]
+    return watch(command, X16_LIMIT, basic_output)
+
+
+def watch(command, limit, output_of):
+    """Run the emulator until output_of, given the text so far, returns the program's output and
+    nothing more comes. Return the output, or None after limit seconds."""
+    env = dict(os.environ, SDL_VIDEODRIVER="dummy")
     emu = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env)
     chunks = []
 
@@ -93,25 +144,31 @@ def run(typed):
 
     thread = threading.Thread(target=reader, daemon=True)
     thread.start()
-    deadline = time.time() + LIMIT
+    deadline = time.time() + limit
     out = None
     while time.time() < deadline:
         time.sleep(0.02)
-        got = program_output(clean(b"".join(chunks)))
-        if got is None or not got.endswith(PROMPT):
+        raw = b"".join(chunks)
+        got = output_of(clean(raw))
+        if got is None:
             continue
-        # The monitor prints CR LF after the program, then the prompt. The prompt ends the
-        # run when nothing more comes; main strips the line ends before it.
-        size = len(b"".join(chunks))
         time.sleep(SETTLE)
-        if len(b"".join(chunks)) == size:
-            out = got[:-len(PROMPT)]
+        if len(b"".join(chunks)) == len(raw):
+            out = got
             break
     # Kill by this handle only: never by image name, other emulators may be running.
     emu.kill()
     emu.wait(timeout=5)
     thread.join(timeout=5)
     return out
+
+
+def typed_lines(source):
+    """The text of the test's .IN file, or None without one."""
+    keys = os.path.splitext(source)[0] + ".IN"
+    if not os.path.exists(keys):
+        return None
+    return open(keys, encoding="latin-1").read().replace("\r\n", "\n")
 
 
 def outcome(source):
@@ -121,12 +178,42 @@ def outcome(source):
     if fields[0] != "OK":
         return result
     shutil.copyfile(os.path.join(DRIVE, fields[1]), PROGRAM)
-    keys = os.path.splitext(source)[0] + ".IN"
-    typed = None
-    if os.path.exists(keys):
-        typed = open(keys, encoding="latin-1").read().replace("\r\n", "\n")
-    out = run(typed)
+    out = run(typed_lines(source))
     return "NO PROMPT WITHIN %d S" % LIMIT if out is None else out
+
+
+def outcomes(sources):
+    """Yield what each test gave on 6502DOS, and its seconds."""
+    for source in sources:
+        began = time.time()
+        yield outcome(source), time.time() - began
+
+
+def outcomes_x16(sources):
+    """Yield what each test gave on the stock ROM, and its seconds. pyuxc compiles one source at
+    a time, so all are compiled first."""
+    os.makedirs(X16_DRIVE, exist_ok=True)
+    compiled = []
+    for source in sources:
+        began = time.time()
+        result, _ = pyuxc.compile_file(source, INCLUDE_FOLDERS, X16_DRIVE, "x16")
+        compiled.append((source, result, time.time() - began))
+
+    def one(job):
+        source, result, took = job
+        fields = result.split(",")
+        if fields[0] != "OK":
+            return result, took
+        began = time.time()
+        out = run_x16(os.path.splitext(fields[1])[0], typed_lines(source))
+        out = "NO READY. WITHIN %d S" % X16_LIMIT if out is None else out
+        return out, took + time.time() - began
+
+    pool = concurrent.futures.ThreadPoolExecutor(X16_AT_ONCE)
+    try:
+        yield from pool.map(one, compiled)
+    finally:
+        pool.shutdown(cancel_futures=True)
 
 
 def expected(path):
@@ -138,9 +225,18 @@ def expected(path):
 
 def main():
     args = sys.argv[1:]
+    x16 = False
+    if "--target" in args:
+        at = args.index("--target")
+        if args[at + 1:at + 2] not in (["x16"], ["6502dos"]):
+            sys.exit("tests: --target takes x16 or 6502dos")
+        x16 = args[at + 1] == "x16"
+        del args[at:at + 2]
     update = "--update" in args
     names = [a.upper() for a in args if not a.startswith("--")]
-    if not os.path.exists(ROM):
+    if x16 and not os.path.exists(X16_ROM):
+        sys.exit("tests: no %s; set X16ROM to the stock ROM" % X16_ROM)
+    if not x16 and not os.path.exists(ROM):
         sys.exit("tests: no %s; run tools/build.py first" % ROM)
     os.makedirs(DRIVE, exist_ok=True)
     sources = sorted(glob.glob(os.path.join(TESTS, "*.UXB")))
@@ -150,13 +246,22 @@ def main():
             sys.exit("tests: no such test among %s" % " ".join(names))
     failed = []
     started = time.time()
-    for source in sources:
+    results = outcomes_x16(sources) if x16 else outcomes(sources)
+    for source, (got, took) in zip(sources, results):
         name = os.path.splitext(os.path.basename(source))[0]
         out_path = os.path.splitext(source)[0] + ".OUT"
-        took = time.time()
-        got = outcome(source).rstrip("\n")
-        took = time.time() - took
+        got = got.rstrip("\n")
         want = expected(out_path)
+        if x16:
+            own_path = os.path.splitext(source)[0] + ".X16.OUT"
+            if update and got == want:
+                if os.path.exists(own_path):
+                    os.remove(own_path)
+                print("SAME  %-12s %4.1f s" % (name, took))
+                continue
+            out_path = own_path
+            if os.path.exists(own_path):
+                want = expected(own_path)
         if update:
             with open(out_path, "w", encoding="latin-1", newline="\n") as out:
                 out.write(got + "\n")

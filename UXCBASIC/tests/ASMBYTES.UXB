@@ -1,6 +1,10 @@
 ' ASMBYTES -- bytes into the code, on one line and in a block
 DIM N AS UBYTE, W AS UWORD
-ASM $DA, $A9, 65, $20, $03B8, $FA    ' phx : lda #65 : jsr con_out : plx
+IF TARGET_X16 THEN
+    ASM $DA, $A9, 65, $20, $FFD2, $FA    ' phx : lda #65 : jsr CHROUT : plx
+ELSE
+    ASM $DA, $A9, 65, $20, $03B8, $FA    ' phx : lda #65 : jsr con_out : plx
+END IF
 PRINT
 ASM
     $A9, 66          ' lda #66

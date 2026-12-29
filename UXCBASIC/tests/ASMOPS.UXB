@@ -11,7 +11,8 @@ ASM
 next: lda (@ZW),y      ' (zp),Y, and a branch back
     phx
     phy
-    jsr $03B8           ' con_out, which changes X and Y
+    ' con_out, which changes X and Y, or CHROUT on the stock ROM
+    jsr $03B8 + TARGET_X16 * ($FFD2 - $03B8)
     ply
     plx
     iny

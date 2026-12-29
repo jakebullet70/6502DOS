@@ -1,11 +1,12 @@
 ' SYSREGS -- SYS with A, X, Y and P in $030C-$030F
+CONST CON_OUT AS UWORD = $03B8 + TARGET_X16 * ($FFD2 - $03B8)    ' con_out, or CHROUT on the stock ROM
 DIM W AS UWORD, I AS UBYTE
 POKE $030F, 0
 POKE $030C, 65
-SYS $03B8                    ' con_out "A"
+SYS CON_OUT                  ' "A"
 POKE $030C, 66
-W = $03B8
-SYS W                       ' con_out "B"
+W = CON_OUT
+SYS W                       ' "B"
 PRINT
 ' A routine at $9E00: inc a, inx, iny, sec, rts
 POKE $9E00, $1A

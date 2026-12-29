@@ -17,7 +17,7 @@ uses it.
 | `pyuxc/` | The compiler. `pyuxc.py` is the command line; `README.md` maps each module to its GPC source. |
 | `tpl/` | The runtime templates in 64tass asm; `tpl/UXDOS/` holds the 6502DOS versions of `API.ASM`, `R-FILE.ASM` and `SYS.ASM`. |
 | `help/` | `UXC-HELP.md` and `MKHELP.PY` |
-| `tests/` | Each test is `NAME.UXB` and `NAME.OUT`, with `NAME.IN` for typed input. |
+| `tests/` | Each test is `NAME.UXB` and `NAME.OUT`, with `NAME.IN` for typed input. `NAME.X16.OUT` is the output on the stock X16 ROM where it is not that of `NAME.OUT`. |
 | `samples/` | Sample programs |
 | `docs/` | The plan, the handoff, the history, and the 65C02 and X16 references in `asm/` and `x16/` |
 
@@ -29,6 +29,7 @@ Run each from the 6502DOS folder.
 |---|---|
 | `UXCBASIC/tests.py NAME` | Compiles one test with pyuxc, runs it on `build/6502DOS.ROM` in the emulator, and compares it with `tests/NAME.OUT`. Build the ROM first. |
 | `UXCBASIC/tests.py` | Runs the whole suite. `RUNUXCTESTS.BAT` wraps it. |
+| `UXCBASIC/tests.py --target x16` | Compiles for the stock X16 ROM and runs the suite on it, or the tests named. It needs no build. |
 | `UXCBASIC/pyuxc/pyuxc.py FILE.UXB` | Compiles one source. |
 | `UXCBASIC/tpl/MKTPL.PY` | Assembles `tpl/*.ASM` into the template tables with `tools/64tass`. `tools/build.py` runs it when a template is newer than `tpl/UXDOS/UXC.TPL.BIN`. |
 | `UXCBASIC/help/MKHELP.PY` | Builds the help pages in `help/HELP-TXT/` from `help/UXC-HELP.md`. |

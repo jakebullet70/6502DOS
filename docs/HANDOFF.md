@@ -34,7 +34,26 @@ Also on 2026-12-29, `JOY` in MSBASIC and the new end of `startup.cmd`, built, te
 - The build ran on a copy of the repository: 47.57 s with every program compiled, beside other programs, and 4.69 s
   for the second. The baseline stays 28.71 s.
 
-Resume here (2026-12-29), TED for x16 shows the letters 128 to 159, part of step 4, built, tested on the PC,
+Resume here (2026-12-29), the test runner on the stock X16 ROM, step 2, first part, built, tested on the PC,
+committed:
+
+- `UXCBASIC/tests.py --target x16` compiles the tests for x16 and runs them on the stock ROM, four emulators at a
+  time. It takes `NAME` and `--update` as before. The environment variable `X16ROM` names another ROM.
+- A test whose output is not that of `NAME.OUT` has `NAME.X16.OUT`, local as the other goldens. 10 tests have one.
+  `--update --target x16` writes only these.
+- x16emu's `-echo` reports the bytes sent to `CHROUT`. The output holds what a program writes to a file, and not
+  the lines typed.
+- `ASMBYTES`, `ASMOPS`, `DIMADDR` and `SYSREGS` call `CHROUT` on x16 in place of `con_out`. For 6502DOS they
+  compile to the same bytes.
+- All 217 tests run on R48 and R49: 216 ok, 42 s on R49. `FILEBERR` fails and is right to.
+- Open, a fault of the x16 runtime: `READ` and `WRITE` on a handle that is not open print the address of a call
+  inside `R_FREAD` or `R_FWRITE`, and not of the program's statement. `R_FIN.chkin` and `R_FILE.chkout` find the
+  error one call deeper there. `PRINT #`, `INPUT #` and `LINPUT #` print the right address.
+- 6502DOS: all 217 tests ok.
+- The change is in no file the build reads. Build on a copy of the repository: 2.88 s, outer 3.16 s, nothing to recompile.
+- Left of step 2: tests of the x16 libraries and of TED.
+
+Before that (2026-12-29), TED for x16 shows the letters 128 to 159, part of step 4, built, tested on the PC,
 committed:
 
 - The KERNAL obeys the codes 128 to 159 as it does 0 to 31. After code 128 it prints the next byte as a character.
