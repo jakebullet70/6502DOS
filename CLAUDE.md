@@ -26,8 +26,7 @@ them that apply here are below.
   A build well past its baseline is locked: stop it, kill the emulator by PID, and say so.
 - Run one test at a time, time it, and report it before the next: the name, pass or fail, and
   the time. A test past 5 s is a failure to investigate at once.
-- Run the full suite every 7th step only, and only when single tests pass. `docs/HANDOFF.md`
-  counts the steps since the last full suite.
+- After a fix, run only the tests of what was fixed. Run the full suite just before a release.
 - Kill the emulator by its PID or handle only, never by image name.
 - No `git init` until the user says so.
 - Bash heredocs with complex quoting fail. Use Write/Edit, or a Python script in the scratchpad.
