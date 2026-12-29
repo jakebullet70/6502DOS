@@ -7,6 +7,7 @@
 ' -- The SMC is I2C device $42, and its register 1 turns the power off when it gets a 0. The I2C
 ' -- bus is VIA 1 port A, data on bit 0 and clock on bit 1.
 ' -- A file that another program holds open is not closed first.
+' -- -H or -? as the first parameter runs HELP SHUTDOWN.
 ' -- A bad command line prints a message and gives exit code 4. When the SMC does not answer
 ' -- or the power stays on, prints The power did not go off and gives exit code 1. It does not
 ' -- return otherwise.
@@ -91,6 +92,7 @@ SUB SEND_BYTE(VALUE AS UBYTE)
   PIN_LOW(CLOCK_PIN)
 END SUB
 
+ARGS.HELP_SWITCH("SHUTDOWN")
 ARGUMENT = UCASE$(ARGS.PARAMETER())
 IF ARGUMENT = "" THEN
   COUNT_DOWN()
