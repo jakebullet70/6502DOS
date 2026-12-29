@@ -19,6 +19,30 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+Also on 2026-12-29, the release 0.1.6 Beta 6, with help for every program, built, tested on the PC, committed:
+
+- `-?` and `-H` show the help of CHKDSK, FONT, EDIT, FONTEDIT, SI, SPRDEMO, SPRITEEDIT, GUIDEMO, XBASE, MODSTRU, APPFROM and the
+  12 commandlets, through `ARGS.HELP_SWITCH`. It adds about 300 to 500 bytes to each program. BASIC.COM and ROMSHELL.COM do not
+  take the switch. There is no new asm.
+- `HELP.HLP` has 12 new topics, 97 in all: `CHKDSK`, `SI`, `CONCOLOR`, `FONT`, `FONTEDIT`, `SPRITEEDIT`, `SPRDEMO`, `GUIDEMO`, `BASIC`,
+  `XBASE`, `ROMSHELL` and `CMDSHELL`. `HELPXBASE.HLP` has `MODSTRU` and `APPFROM`, and names the keys of the dot prompt in `KEYS`.
+  `HELP HELPED` and `HELP VERSION` had a wrong line each.
+- The version is in `tools/api.py`, `src/bas/CMDSHELL.UXI`, `card/startup.cmd` and `README.md`.
+- `release/6502DOS-0.1.6-beta6-win.zip`, 14 files, is built from `origin/main` (`1ea4bbc`), the change of `src/asm/fat32.s` of
+  `b304532` and this change. The x16 target is not in it. The ROM's md5 is `ffbf7f377a552dc9368ccc26fc84e61e`. The programs
+  in `card` are the ones of the release.
+- Tests: all 117 DOS, 31 MSBASIC and 217 compiler tests pass, and the 52 tests that the full run leaves out, with 38
+  expected outputs renewed. Most of them had only the old version line or list of topics. `ABSIO`, `CHKDSK`, `CMDLETS`, `DISK`,
+  `DOSAPI`, `EDIT2`, `ENDCODE`, `HELPSW3`, `RGRUN`, `TARGET`, `TEDBIG`, `THEMED` and `VIEW` were out of date. Each gives the same on
+  the build before this change, but for the help texts, the version and the file sizes. EDIT2 takes 4.8 to 5.0 s, and the limit is 5 s.
+- `NAME -?` prints its topic, line for line, for each of the programs above. The zip's `RUN.BAT` was driven with keys: SPRDEMO,
+  SPRITEEDIT, GUIDEMO, the help, the line editor and SHUTDOWN.
+- `card/source/xbase/bugs/mmenu.prg`, a sample, stops at its line 11 with Syntax error: XBASE's `IF` takes
+  no statement on its line.
+- Not run on the Pi 4 or on a real X16. The build on the Pi before it has the same ROM code but for the version and `XBASE -?`.
+- The build ran on a copy of the repository: 31.34 s with the release, 28.62 s without, every program compiled. The baseline stays
+  28.71 s.
+
 Also on 2026-12-29, the line editor at the DOS prompt and shorter lines in the help, built, tested on the PC, committed:
 
 - `api_con_edit` in `src/asm/console.s`, when it gets the lines kept: Left, Right, Home and End move the cursor in the line, Del

@@ -4,14 +4,18 @@
 ' -- The registry key THEME names the theme file: THEME = DARK reads C:\sys\themes\DARK.GTH.
 ' -- Exit code 0 when the color is set. The color stays as it is otherwise.
 ' -- Exit code 1 when the key is missing, 2 when the file is missing or has no CONSOLE byte.
+' -- -H or -? as the first parameter runs HELP CONCOLOR.
 ' --
 ' -- From a script:
 ' --     REG THEME = DARK
 ' --     CONCOLOR
 '=============================================================================================
 #INCLUDE "DOS.UXI"
+#INCLUDE "HEAP.UXI"
+#INCLUDE "ARGS.UXI"
 DIM THEME_NAME AS STRING * 128, THEME_COLORS(DOS.THEME_SIZE) AS UBYTE
 
+ARGS.HELP_SWITCH("CONCOLOR")
 THEME_NAME = DOS.REG_GET("THEME", "")
 IF DOS.ERROR THEN END 1
 IF DOS.READ_THEME(DOS.THEME_PATH(THEME_NAME), @THEME_COLORS) <= DOS.THEME_CONSOLE THEN END 2

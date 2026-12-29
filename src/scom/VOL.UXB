@@ -9,6 +9,7 @@
 ' -- A level that is not a number from 0 to 63 prints Invalid parameter, and a third parameter
 ' -- prints Too many parameters; each gives exit code 4. A registry error prints its message
 ' -- and gives exit code 1. Exit code 0 otherwise.
+' -- -H or -? as the first parameter runs HELP VOL.
 ' --
 ' -- From a script:
 ' --     VOL 20
@@ -31,6 +32,7 @@ SUB BAD_LINE(MESSAGE$ AS CONST)
   END ARGS.EXIT_CODE.BAD_PARAMETER
 END SUB
 
+ARGS.HELP_SWITCH("VOL")
 ARGUMENT = ARGS.PARAMETER()
 DO WHILE ARGUMENT <> ""
   IF ARGUMENT = "SILENT" THEN

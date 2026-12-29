@@ -13,6 +13,7 @@
 ' -- A key not found prints Key not found and gives exit code 1. No key prints Required
 ' -- parameter missing and gives exit code 2. Any other error prints its message and gives
 ' -- exit code 3. Exit code 0 otherwise.
+' -- -H or -? as the first parameter runs HELP REG.
 ' --
 ' -- From a script:
 ' --     REG THEME = DARK
@@ -22,9 +23,11 @@
 #INCLUDE "DOS.UXI"
 #INCLUDE "HEAP.UXI"
 #INCLUDE "SCOM.UXI"
+#INCLUDE "ARGS.UXI"
 DIM ARGUMENTS AS STRING * 255, REG_KEY AS STRING * 255, REG_VALUE AS STRING * 255
 DIM SLOT AS UBYTE, EQUALS_AT AS UBYTE, ERROR_CODE AS UBYTE
 
+ARGS.HELP_SWITCH("REG")
 FOR SLOT = SLOT_P1 TO SLOT_P9
   ARGUMENTS = ARGUMENTS + HEAP.SYS_STRINGS_GET(SLOT) + " "
 NEXT

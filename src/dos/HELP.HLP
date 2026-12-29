@@ -8,8 +8,10 @@ HELP [-F file] [topic | -R]
   edited. Without a good index HELP still works, more slowly.
   A program with a topic here shows it for -H or -? first: TREE -? is
   HELP TREE.
-  DISKFREE, DISKINFO, DATE, TIME, UPTIME, MEM, NETSTAT, WHERE and REG work at
-  the prompt and in a script.
+  BASIC and ROMSHELL do not.
+  HELPBAS is the help of BASIC, HELPXBASE of XBASE and HELPUXC of UXCBASIC.
+  DISKFREE, DISKINFO, DATE, TIME, UPTIME, MEM, NETSTAT, VOL, WHERE and REG
+  work at the prompt and in a script.
   EXIST is for scripts and prints nothing.
   Each puts its result in P1$ for a script to test.
   SILENT prints nothing, not even an error. An error empties P1$.
@@ -101,6 +103,24 @@ NETSTAT [SILENT]                (Command line or Script)
   In a script:
     NETSTAT SILENT
     IF P1$ <> "" PRINT "Online at " + P1$
+:SI
+SI                              (Command line or Script)
+  Prints what is in the computer, a line each: the CPU and its speed, the
+  version of 6502DOS, the version of VERA, the RAM and its free banks, the
+  size of the card, and the date and time.
+  The speed test takes about a second.
+  Example:
+    SI
+:CONCOLOR
+CONCOLOR                        (Command line or Script)
+  Sets the color of the screen's text to the one of the theme. Prints
+  nothing. The key THEME of the settings names the theme, a file of
+  C:\sys\themes: DARK, LIGHT or GRAY. C:\startup.cmd runs CONCOLOR.
+  Exit code 1 is a key THEME that is missing, and 2 a theme file that is
+  missing or has no such color. The color then stays.
+  Example:
+    REG THEME = LIGHT
+    CONCOLOR
 :WHERE
 WHERE name [SILENT]             (Command line or Script)
   Tells the path of the program the shell runs for name.
@@ -165,6 +185,11 @@ The first word is a statement, an alias or a program. Case does not matter.
        then ends.
   Example:
     RUN C:\sys\ROMSHELL.COM -C DIR
+:ROMSHELL
+ROMSHELL starts the shell again, over this one. EXIT comes back. HELP SHELL
+tells its switches.
+:CMDSHELL
+CMDSHELL is the same shell as ROMSHELL, run from RAM. See HELP SHELL.
 :SCRIPTS
 A script is a text file NAME.CMD of shell lines. Typing NAME runs it.
   The words after NAME go in P1$ to P9$, one each.
@@ -360,7 +385,7 @@ RENAME old new  or  REN old new (Command line or Script)
 REN is short for RENAME. See HELP RENAME.
 :VERSION
 VERSION   or   VER              (Command line or Script)
-  Prints the version of 6502DOS, such as 6502DOS V0.1.0 Beta 1.
+  Prints the version of 6502DOS, such as 6502DOS V0.1.6 Beta 6.
   Example:
     VERSION
 :VER
@@ -595,6 +620,47 @@ SUBST [drive: path | drive: -d]  (Command line only)
   Examples:
     SUBST E: C:\DOCS
     SUBST E: -d
+:CHKDSK
+CHKDSK [d:]                     (Command line or Script)
+  Checks the FAT32 volume of drive d, or of the current drive. It only
+  reads: it changes nothing on the card, whatever a message says.
+  It prints Busy... and then works for some seconds.
+  A problem prints the path of its file or directory, in 8.3 names, and:
+    Is cross linked on cluster n         two files share that cluster
+    Has invalid cluster, file truncated  its chain of clusters is broken
+    Allocation error, size adjusted      its size does not fit its clusters
+    Invalid sub-directory entry          a directory with no good cluster
+    Too deep, not checked                more than 32 directories down
+  Lost clusters are in use, but in no file.
+  The last lines give the KB on the card, in files and free.
+  Exit code 0 is no problem, 1 a card it cannot check, 3 a problem and 4 a
+  bad command line.
+  Examples:
+    CHKDSK
+    CHKDSK C: > REPORT.TXT
+:BASIC
+BASIC [file]                    (Command line only)
+  Starts Microsoft BASIC, with words for the X16's screen, sprites and pads.
+  With file it loads that program and runs it. Give the name with its .BAS.
+  In BASIC, LOAD "NAME.BAS" loads a program, RUN runs it, and QUIT goes back
+  to the shell.
+  HELP in BASIC, or HELPBAS here, gives its help.
+  C:\source\basic holds samples.
+  Examples:
+    BASIC
+    BASIC C:\source\basic\GFXDEMO.bas
+:XBASE
+XBASE [file]                    (Command line only)
+  Starts the database, with a dot as its prompt. It keeps tables of records,
+  finds and sorts them, shows forms and runs programs.
+  With file it runs that command file first. A name with no extension takes
+  .PRG.
+  HELP at the dot, or HELPXBASE here, gives its help. QUIT ends it.
+  Its prompt has the keys of the shell's prompt. See HELP PROMPT.
+  C:\source\xbase\bugs holds a sample.
+  Examples:
+    XBASE
+    XBASE REPORT
 :HELPBAS
 HELPBAS [topic | -R]            (Command line only)
   Prints the help on the MSBASIC keyword topic,
@@ -648,7 +714,7 @@ HDIR [d:][path] [-1..-9] [-l] [-n -e -d -s] [-t] [-a] [-c] (Command line only)
 HELPED [name]                   (Command line only)
   Edits the text file name, or README.TXT, in a form. The text is 2047
   bytes at most. A longer file loads cut, and Save then writes nothing.
-  Folder picks the current directory, C:\sys or C:\sys.
+  Folder picks the current directory or C:\sys.
   With Backup checked, Save first renames the old file to NAME.BAK.
   Theme picks Dark, Light or Gray. It takes effect at the next button.
   Tab and Shift+Tab move between the controls.
@@ -674,6 +740,69 @@ THEMED [name]                   (Command line only)
   THEMED is in C:\sys.
   Example:
     THEMED BLUE.GTH
+:FONT
+FONT file                       (Command line or Script)
+  Loads the font file, and the text on the screen shows in it.
+  file is 2048 bytes: 256 characters of 8 bytes, a byte for each row.
+  C:\sys\themes holds two: GUI.F08 and CP437.F08. FONTEDIT makes others.
+  The font stays until the next reset, or until a program ends that changed
+  the text screen itself.
+  Exit code 1 is a bad command line or a file of another size, and 2 a file
+  that does not open.
+  Example:
+    FONT C:\sys\themes\CP437.F08
+:FONTEDIT
+FONTEDIT [file]                 (Command line only)
+  Edits a font for FONT, 256 characters of 8 by 8 pixels. A name with no
+  extension takes .F08. Without a name it starts with the screen's font.
+  The grid at the left is one character. The map at the right has them all.
+  Tab goes from one to the other.
+  Grid: the arrows move and Space turns the pixel on or off. I inverts,
+    H mirrors, V flips and C clears the character. U undoes the last change,
+    and R brings back the character of the file.
+  Map: the arrows or a typed character pick one, and Enter goes to the grid.
+  PgUp and PgDn go to the character before and after. Ctrl and an arrow roll
+  the pixels. Ctrl+C copies the character and Ctrl+V pastes it.
+  F2 saves, F3 opens, F4 saves under a new name. F5 shows the font on the
+  whole screen while you edit. F6 takes characters from another font, and F7
+  writes the font as ca65 source. Esc ends it.
+  FONTEDIT is in C:\source\xcbasic\FONTEDIT, which is not on the path.
+  Example:
+    C:\source\xcbasic\FONTEDIT\FONTEDIT C:\sys\themes\CP437.F08
+:SPRITEEDIT
+SPRITEEDIT [file]               (Command line only)
+  Edits a sheet of sprite frames, 8 to 64 pixels across and down, in 16 or
+  256 colors. A name with no extension takes .SPR. Without a name the sheet is
+  UNTITLED.SPR, with one empty frame.
+  The arrows move in the grid. Space paints, and held with an arrow it draws a
+  line. F fills an area.
+  [ and ] pick the color, and - and + the 16 colors of the palette in use.
+  P edits the color: Up and Down pick red, green or blue, and Left and Right
+  change it.
+  W and H change the width and the height of all frames, and M the number of
+  colors.
+  PgUp and PgDn show the frame before and after. A adds a copy of the frame,
+  and D deletes it.
+  F2 saves, F3 opens, F4 saves under a new name. F5 saves the 16 colors as a
+  .PAL file, and F6 loads one.
+  F10, or Alt with a menu's letter, opens a menu. Esc ends it.
+  Example:
+    SPRITEEDIT SHIPS
+:SPRDEMO
+SPRDEMO                         (Command line only)
+  Moves a ball, a sprite, over the text. The arrows move it, and with Ctrl
+  held they move it fast. Space changes its colors. Enter puts it behind the
+  text or in front of it. Esc ends it.
+  Example:
+    SPRDEMO
+:GUIDEMO
+GUIDEMO                         (Command line only)
+  Shows the forms, menus, lists and dialogs a UXCBASIC program can have.
+  F10, or Alt with a menu's letter, opens a menu. Alt with a button's letter
+  presses the button. Program, Memory shows how the RAM is used.
+  Esc ends it. The source is C:\source\xcbasic\GUIDEMO\GUIDEMO.UXB.
+  Example:
+    GUIDEMO
 :ZIP
 ZIP [-r] archive files          (Command line only)
   Adds files to the ZIP archive, and makes the archive when it is missing.

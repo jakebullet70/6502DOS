@@ -12,6 +12,7 @@
 ' -- A drive that is not a letter, or that the kernel does not know, prints Invalid drive and
 ' -- gives exit code 1. Exit code 0 otherwise.
 ' -- The kernel's diskfree call reads the whole FAT, so a large card takes a while.
+' -- -H or -? as the first parameter runs HELP DISKINFO.
 ' --
 ' -- From a script:
 ' --     DISKINFO C: SILENT
@@ -20,6 +21,7 @@
 #INCLUDE "DOS.UXI"
 #INCLUDE "HEAP.UXI"
 #INCLUDE "SCOM.UXI"
+#INCLUDE "ARGS.UXI"
 DIM DRIVE_NAME AS STRING * 255, DRIVE AS UBYTE
 DIM CLUSTER_BYTES AS ULONG, TOTAL_CLUSTERS AS ULONG, FREE_CLUSTERS AS ULONG
 
@@ -43,6 +45,7 @@ FUNCT CLUSTERS_KB(CLUSTERS AS ULONG) AS ULONG
   RETURN (CLUSTERS * DOS.CLUSTER_SECTORS * (DOS.SECTOR_BYTES >> 9)) >> 1
 END FUNCT
 
+ARGS.HELP_SWITCH("DISKINFO")
 DRIVE_NAME = HEAP.SYS_STRINGS_GET(SLOT_P1)
 IF HEAP.SYS_STRINGS_GET(SLOT_P2) = "SILENT" THEN SILENT = 1
 IF DRIVE_NAME = "SILENT" THEN

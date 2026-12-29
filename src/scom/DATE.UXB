@@ -8,6 +8,7 @@
 ' -- SILENT, in capitals, prints nothing. It is P1$ with no date, else P2$.
 ' -- A date that is not like that, or does not exist, prints Invalid date and gives exit
 ' -- code 1. Exit code 0 otherwise.
+' -- -H or -? as the first parameter runs HELP DATE.
 ' --
 ' -- From a script:
 ' --     DATE SILENT
@@ -16,6 +17,7 @@
 #INCLUDE "DOS.UXI"
 #INCLUDE "HEAP.UXI"
 #INCLUDE "SCOM.UXI"
+#INCLUDE "ARGS.UXI"
 CONST WEEKDAY_NAMES$ = "SunMonTueWedThuFriSat"
 
 DIM ARGUMENT AS STRING * 255
@@ -68,6 +70,7 @@ FUNCT SPLIT_NUMBERS(SEPARATOR AS UBYTE) AS UBYTE
   RETURN COUNT + 1
 END FUNCT
 
+ARGS.HELP_SWITCH("DATE")
 ARGUMENT = HEAP.SYS_STRINGS_GET(SLOT_P1)
 IF HEAP.SYS_STRINGS_GET(SLOT_P2) = "SILENT" THEN SILENT = 1
 IF ARGUMENT = "SILENT" THEN

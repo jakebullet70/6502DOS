@@ -13,6 +13,7 @@
 ' -- SILENT, in capitals, prints nothing.
 ' -- Exit code 0 with the network on, and 1 with no network.
 ' -- NETSTAT sets the card to 115200 baud, 8 bits, no parity and 1 stop bit.
+' -- -H or -? as the first parameter runs HELP NETSTAT.
 ' --
 ' -- From a script:
 ' --     NETSTAT SILENT
@@ -21,6 +22,7 @@
 #INCLUDE "DOS.UXI"
 #INCLUDE "HEAP.UXI"
 #INCLUDE "SCOM.UXI"
+#INCLUDE "ARGS.UXI"
 ' The card's UART for the network, a TL16C2550.
 CONST UART_DATA AS UWORD = $9FE0, UART_FIFO AS UWORD = $9FE2, UART_LINE AS UWORD = $9FE3
 CONST UART_MODEM AS UWORD = $9FE4, UART_STATUS AS UWORD = $9FE5
@@ -89,6 +91,7 @@ SUB ASK_ADDRESS()
   LOOP UNTIL DOS.TICKS() - LAST_TICK > WAIT_TICKS
 END SUB
 
+ARGS.HELP_SWITCH("NETSTAT")
 IF HEAP.SYS_STRINGS_GET(SLOT_P1) = "SILENT" THEN SILENT = 1
 IF CARD_THERE() = 0 THEN FINISH(1, "No network: no network card")
 IF ContentsAt(UART_CARRIER) AND CARRIER_ON THEN FINISH(0, "Network on, a connection is open")

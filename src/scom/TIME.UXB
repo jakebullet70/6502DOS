@@ -8,6 +8,7 @@
 ' -- SILENT, in capitals, prints nothing. It is P1$ with no time, else P2$.
 ' -- A time that is not like that, or out of range, prints Invalid time and gives exit code 1.
 ' -- Exit code 0 otherwise.
+' -- -H or -? as the first parameter runs HELP TIME.
 ' --
 ' -- From a script:
 ' --     TIME SILENT
@@ -16,6 +17,7 @@
 #INCLUDE "DOS.UXI"
 #INCLUDE "HEAP.UXI"
 #INCLUDE "SCOM.UXI"
+#INCLUDE "ARGS.UXI"
 
 DIM ARGUMENT AS STRING * 255
 DIM FIELDS(3) AS UWORD, FIELD_COUNT AS UBYTE
@@ -67,6 +69,7 @@ FUNCT SPLIT_NUMBERS(SEPARATOR AS UBYTE) AS UBYTE
   RETURN COUNT + 1
 END FUNCT
 
+ARGS.HELP_SWITCH("TIME")
 ARGUMENT = HEAP.SYS_STRINGS_GET(SLOT_P1)
 IF HEAP.SYS_STRINGS_GET(SLOT_P2) = "SILENT" THEN SILENT = 1
 IF ARGUMENT = "SILENT" THEN

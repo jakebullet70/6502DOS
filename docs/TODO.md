@@ -327,10 +327,8 @@ Shell.
 
 Commands.
 
-- F19. No help switch in CHKDSK, EDIT, FONT, SI, FONTEDIT, GUIDEMO, SPRITEEDIT, SPRDEMO,
-  MODSTRU, APPFROM or any `.SCOM`. No `HELP.HLP` topic for CHKDSK, SI, FONT, FONTEDIT,
-  CONCOLOR, VOL, GUIDEMO, SPRITEEDIT, SPRDEMO, BASIC, XBASE. No `HELPXBASE.HLP` topic for
-  MODSTRU or APPFROM.
+- F19. Done. Every program and commandlet takes `-H` and `-?`, but BASIC.COM and ROMSHELL.COM.
+  Each has a topic in `HELP.HLP`, and MODSTRU and APPFROM in `HELPXBASE.HLP`.
 - F20. MS-DOS 2.0 commands with no counterpart: SORT, FC or COMP, LABEL, ATTRIB, FORMAT, PRINT,
   DEBUG. `DEBUG.COM` is in `PLAN.md` section 2.
 - F21. Switches: GREP takes one file and no wildcard. XCOPY has no `-d`. MORE has no line step
@@ -410,8 +408,7 @@ MSBASIC, from `MSBASIC/TODO.md`.
 - W3. `PLAN.md` has no entry for REG, CONCOLOR, ZIP, UNZIP, PUSHD, POPD, SI, FONT, FONTEDIT,
   SPRITEEDIT, SPRDEMO, MODSTRU, APPFROM, VOL or `lib/ARGS.UXI`.
 - W4. `README.md:157` says `tools/api.py` generates `API.md`; `tools/genapi.py` does. Line 121
-  says "Runs every test". Line 43 promises `-H` for every program (F19). The card table leaves
-  out SPRITEEDIT, SPRDEMO, APPFROM and VOL.
+  says "Runs every test".
 - W5. `DB.PLAN.md:660` (steps 3 and 4 are built), `:788` (`.IDX`; the code uses `.NDX`).
   `XFMGR.PLAN.md:117,99`. `EDIT.PLAN.md:136`.
 - W6. `CLAUDE.md` says HANDOFF counts the steps since the last full suite; HANDOFF's working
@@ -420,7 +417,7 @@ MSBASIC, from `MSBASIC/TODO.md`.
   removal is built), 943 (records are built), 1647 (the exit code is 255).
   `UXCBASIC/docs/HANDOFF.md` and `MSBASIC/docs/handoff.md` are dated October.
   `MSBASIC/CLAUDE.md` says not to name the X16 as the target.
-- W8. VOL has no help topic, no README entry and no PLAN entry, and is not committed.
+- W8. VOL has no PLAN entry.
 
 ## Q: decisions for the owner
 

@@ -10,13 +10,16 @@
 ' -- screen is 640 by 240 pixels, each twice as tall as wide, so the ball shows round. Sprite 0
 ' -- stays free for a mouse pointer.
 ' -- Exit code 0.
+' -- -H or -? as the first parameter runs HELP SPRDEMO.
 ' --
 ' -- From a prompt:
 ' --     C:\sys\SPRDEMO
 '=============================================================================================
 #INCLUDE "DOS.UXI"
+#INCLUDE "HEAP.UXI"
 #INCLUDE "KEYS.UXI"
 #INCLUDE "VERA.UXI"
+#INCLUDE "ARGS.UXI"
 
 CONST BALL_SPRITE AS UBYTE = 1
 CONST SHAPE_ADDRESS AS ULONG = $14000
@@ -51,6 +54,7 @@ SUB PUT_ROW(ROW AS UBYTE, PIXELS$ AS CONST)
   NEXT
 END SUB
 
+ARGS.HELP_SWITCH("SPRDEMO")
 VERA.SCREEN(0)
 PRINT "SPRDEMO: the arrows move the ball, and with Ctrl held they move it fast."
 PRINT "Space changes its colors, Enter puts it behind this text or in front, Esc ends."
