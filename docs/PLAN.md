@@ -346,7 +346,7 @@ Calls, with the MS-DOS 2.0 function each matches:
 | `mkdir`, `rmdir`, `chdir`, `getcwd` | 39h, 3Ah, 3Bh, 47h | directories |
 | `getdrive`, `setdrive`, `diskfree` | 19h, 0Eh, 36h | the current drive and its free space |
 | `con_line` | 0Ah | reads a line from the console with editing; Tab does nothing |
-| `con_edit` | none; 0Ah with a template | edits the line kept in the buffer, recalls the lines kept at r1 with Up and Down, and ends on Enter, Tab or an extended key |
+| `con_edit` | none; 0Ah with a template | edits the line kept in the buffer, recalls the lines kept at r1 with Up and Down, moves the cursor in the line, and ends on Enter, Tab or an extended key |
 | `con_status` | 0Bh | whether a key is waiting |
 | `con_screen` | none | reads a line with the full-screen editor |
 | `con_out`, `con_in` | 02h, 08h | write a character; wait for a key, with no echo |
@@ -1402,6 +1402,16 @@ Tab completion:
 - A match with a space goes in quotes. A directory's closing quote is left off, so a name can
   follow it: `CD Z` and Tab gives `CD "Z DIR\`.
 - A word that ends in a quote finds no match.
+
+Line editing, in `con_edit` when it gets the lines kept:
+
+- Left and Right move the cursor one character, Home to the start of the line and End after its
+  last character. Del deletes the character at the cursor, Backspace the one before it.
+- A typed character goes in at the cursor. Ins changes to overwrite mode, where it takes the
+  place of the character there, and back. Each new line starts in insert mode.
+- Enter takes the whole line, wherever the cursor is. Tab completes the last word and leaves the
+  cursor after it. Up and Down show another line with the cursor after its text.
+- XBASE's dot prompt has the same keys.
 
 Command history:
 

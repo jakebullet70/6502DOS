@@ -387,12 +387,15 @@ CALLS = [
           "registers come back as `con_getkey` gives them. With X nonzero, r1 holds the lines "
           "kept: X records of 128 bytes, oldest first, each a length byte, 0 for no line, then "
           "the text. Up shows the line before the one shown and Down the line after it, or an "
-          "empty line after the newest; neither ends the line. Enter keeps the line as the "
+          "empty line after the newest. Left, Right, Home and End move the cursor in the text. "
+          "Del deletes the character at the cursor. A typed character goes in at the cursor; "
+          "Ins changes to overwrite mode, where it takes the place of the one there, and back. "
+          "None of these keys ends the line. Enter keeps the line as the "
           "newest, in place of the oldest, unless it is empty, over 127 characters or the same "
           "as the newest. With carry set, the line the last call returned is still on screen, "
           "the cursor after it: the call clears it and shows the buffer in its place, and Up "
           "goes on from the line shown then. With carry clear the call shows the buffer at the "
-          "cursor."),
+          "cursor, in insert mode."),
          in_=[("r0", "buffer"),
               ("r1", "the lines kept, when X is nonzero"),
               ("X", "the records at r1, 0 for none"),

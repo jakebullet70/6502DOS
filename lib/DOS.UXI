@@ -387,9 +387,10 @@ NAMESPACE DOS
 
   ' CON_EDIT with the lines kept at KEPT: COUNT records of 128 bytes, oldest first, each a length
   ' byte, 0 for no line, then the text. Up and Down recall them, and Enter keeps the line as the
-  ' newest unless it is empty, over 127 characters or the same as the newest. AGAIN is 1 when the
-  ' line the last call returned is still on screen, the cursor after it: LINE is shown in its
-  ' place. Tab and the other extended keys end the line.
+  ' newest unless it is empty, over 127 characters or the same as the newest. Left, Right, Home,
+  ' End, Del and Ins edit the line. AGAIN is 1 when the line the last call returned is still on
+  ' screen, the cursor after it: LINE is shown in its place. Tab and the other extended keys end
+  ' the line.
   FUNCT CON_PROMPT(LINE AS STRING, KEPT AS UWORD, COUNT AS UBYTE, AGAIN AS UBYTE) AS UWORD
     R0 = @LINE
     R1 = KEPT
