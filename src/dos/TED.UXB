@@ -36,8 +36,7 @@
 ' -- the text has changed. Insufficient memory shows there when the text holds 65535 bytes or
 ' -- no RAM bank is free.
 ' -- A line ends at CR, LF or CR LF; the text keeps LF. A tab goes to the next column that is
-' -- a multiple of 8. Another character below 32 shows as ".", and on the stock X16 ROM one from
-' -- 128 to 159 does too. The file keeps it as it is.
+' -- a multiple of 8. Another character below 32 shows as ".".
 ' -- The text takes up to 8 RAM banks and holds 65535 bytes; the clipboard takes $9700 to $9EFF.
 ' -- -H or -? as the first parameter runs HELP TED.
 ' -- A larger file prints File too large, and one with no RAM bank left Insufficient memory;

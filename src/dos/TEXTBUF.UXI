@@ -369,9 +369,29 @@ END SUB
 
 
 
-' Writes ROW_TEXT from index FIRST up to LAST.
+' Writes ROW_TEXT from index FIRST up to LAST. Each byte is a character, 32 or above.
 SUB PUT_RUN(FIRST AS UBYTE, LAST AS UBYTE)
-  IF LAST > FIRST THEN WRITE 1, @ROW_TEXT + FIRST, LAST - FIRST
+  IF TARGET_X16 THEN
+    ' The stock ROM obeys the codes 128 to 159. After code 128 it prints the next byte as a
+    ' character, and that byte can be 128 too. CHROUT keeps X and Y.
+    ASM
+        ldy @FIRST
+next:   cpy @LAST
+        bcs done
+        lda @ROW_TEXT,y
+        and #$e0
+        cmp #$80
+        bne show
+        jsr $ffd2
+show:   lda @ROW_TEXT,y
+        jsr $ffd2
+        iny
+        bra next
+done:
+    END ASM
+  ELSE
+    IF LAST > FIRST THEN WRITE 1, @ROW_TEXT + FIRST, LAST - FIRST
+  END IF
 END SUB
 
 
@@ -422,12 +442,7 @@ FUNCT SHOW_ROW(ROW AS UBYTE, START AS UWORD) AS UWORD
         LOOP UNTIL COLUMN = TAB_END
       ELSE
         IF COLUMN >= LEFT_COLUMN AND COLUMN < LAST THEN
-          ' The console obeys the codes 0 to 31, and on the stock X16 ROM 128 to 159 too.
-          IF TARGET_X16 THEN
-            IF (CHARACTER AND $60) = 0 THEN CHARACTER = ASC(".")
-          ELSE
-            IF CHARACTER < KEYS.SPACE THEN CHARACTER = ASC(".")
-          END IF
+          IF CHARACTER < KEYS.SPACE THEN CHARACTER = ASC(".")
           ROW_TEXT(COUNT) = CHARACTER
           COUNT = COUNT + 1
         END IF

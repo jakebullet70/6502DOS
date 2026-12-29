@@ -19,18 +19,24 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-Resume here (2026-12-27), TED for x16 shows the characters 128 to 159 as ".", part of step 4, built, tested on the
-PC, committed:
+Resume here (2026-12-29), TED for x16 shows the letters 128 to 159, part of step 4, built, tested on the PC,
+committed:
 
-- The KERNAL obeys the codes 128 to 159 as it does 0 to 31. `SHOW_ROW` in `src/dos/TEXTBUF.UXI` writes "." for
-  both on x16. The text and the saved file keep the character. UTF-8 text shows two or three characters for each
-  accented one.
-- The part for x16 is under `IF TARGET_X16`. TED and EDIT for 6502DOS have the same bytes as before, and TED for
-  x16 the same size, 18051 bytes. The time of a page is the same.
+- The KERNAL obeys the codes 128 to 159 as it does 0 to 31. After code 128 it prints the next byte as a character.
+  In `src/dos/TEXTBUF.UXI`, `PUT_RUN` sends code 128 before each such byte. That part is asm, under
+  `IF TARGET_X16`.
+- The characters 32 to 255 show as on 6502DOS, in the CP437 font. A character below 32 shows as "." on both.
+- UTF-8 text shows two or three characters for each accented one, on both.
+- TED for x16 is 17758 bytes, -293. TED and EDIT for 6502DOS have the same bytes as before.
+- A page of 59 rows of 70 characters takes 0.50 s to draw, and 0.64 s when nearly all are from 128 to 159.
 - Tests: 40 sessions of random keys on R48 and R49 with such characters in the text, the characters 32 to 255 on
-  the screen, and the SD card runs. A TED without the change is caught.
-- The build ran on a copy of the repository: 26.33 s, outer 26.80 s, every program recompiled. The 42 programs
+  the screen, the SD card runs, and files of 58300 and 70300 bytes. Six deliberate faults are caught. Real hardware
+  is not tested.
+- The build ran on a copy of the repository: 27.01 s, outer 27.20 s, every program recompiled. The 42 programs
   in `card` are the same as the committed ones.
+
+Before that (2026-12-27), TED for x16 showed the characters 128 to 159 as ".", committed. The change above takes
+its place.
 
 Before that (2026-12-27), TED on the whole X16 screen and its help from `/SYS`, part of step 4, built, tested on
 the PC, committed:
