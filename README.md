@@ -10,12 +10,24 @@ No code comes from MS-DOS. MS-DOS 2.0 is x86 code, so only its design carries ov
 
 ## Status
 
-This is beta 6, version 0.1.6. The banner reads `6502DOS V0.1.6 Beta 6`. The API in
+This is beta 7, version 0.1.7. The banner reads `6502DOS V0.1.7 Beta 7`. The API in
 `docs/API.md` is frozen, save the parts that `docs/PLAN.md` section 13 marks unstable. `SYSINIT`
 and `CONFIG.SYS` are not built yet. EDIT and XBASE are betas.
 
 6502DOS runs on x16emu R49. It reads files from the SD card, or from a folder of the PC through
 the emulator's host file system.
+
+## New in beta 7
+
+- `NETTIME` sets the clock from the network. It needs a Serial & ESP32 Network Card, or a Raspberry Pi with
+  X16BareMetal newer than 0.1.0 Beta 2. No real network card is tested.
+- The commands of the shell show their help for `-?`, as in `COPY -?`. `-H` is for the programs only.
+- `MOUSE` in BASIC turns the mouse on, and gives its place, its buttons and its wheel. `HELPBAS MOUSE` has an
+  example.
+- The cursor of the prompt is a half block in overwrite mode.
+- `mmenu.prg` in `C:\source\xbase\bugs`, a sample menu for `XBASE`, runs. In beta 6 it stopped with a syntax error.
+
+The ROM and the folder `C:\sys` go together: take both from the release.
 
 ## New in beta 6
 
@@ -101,7 +113,7 @@ yours that reads `P1$` to `P9$` or `PATH$`.
 
 ## Running it
 
-The release is a zip for Windows, `6502DOS-0.1.6-beta6-win.zip`. It unzips to the folder
+The release is a zip for Windows, `6502DOS-0.1.7-beta7-win.zip`. It unzips to the folder
 `6502DOS`, which holds `6502DOS.ROM`, `6502DOS.IMG` (a 4 MB FAT32 card),
 `UXC-HELP.md`, `LICENSE`, `NOTICE`, `RUN.BAT`, and x16emu R49 with its DLLs and licences in the folder
 `x16emu`. `RUN.BAT` starts 6502DOS:

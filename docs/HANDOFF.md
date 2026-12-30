@@ -19,6 +19,25 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+Also on 2026-12-29, the release 0.1.7 Beta 7, built, tested on the PC, committed:
+
+- It has the changes since Beta 6: `NETTIME`, `-?` for the statements of the shell, `MOUSE` in MSBASIC, the cursor of overwrite mode
+  and the sample `mmenu.prg`. They pass on the Pi 4, by the user's report. The ROM of the release differs from the one there
+  in the 4 bytes of the version.
+- The version is in `tools/api.py`, `src/bas/CMDSHELL.UXI`, `src/dos/HELP.HLP`, `card/startup.cmd` and `README.md`.
+- `release/6502DOS-0.1.7-beta7-win.zip`, 14 files, is built from `7d7ac60` and this change. The ROM's md5 is
+  `78e9298a4d8e13ffbc8721c6407a1cb0`. The programs in `card` are the ones of the release.
+- Tests: all 171 DOS tests pass, with the 52 that the full run leaves out, all 31 MSBASIC and all 220 compiler tests. 38 expected outputs
+  have the new version, and `CHKDSK` has three more files on the test card. DBIXEDIT, EDIT, EDIT2, EDITBIG, GUIPICK and GREP went
+  past the limit of 5 s with eight emulators at work, and pass alone. EDIT2 takes 4.9 s.
+  All 297 tests of the x16 target pass on R49.
+- The unpacked zip was started with the command line of its `RUN.BAT`: `VER`, `-?`, `NETTIME` without a network card, `HELPBAS MOUSE`,
+  `MOUSE` in MSBASIC, XBASE and `CHKDSK`.
+- **Trap.** A clone with `core.autocrlf=input` gives `tools/release/RUN.BAT` LF line ends, and the zip gets them. Change them to CR LF
+  before `--release`. `tools/release/RUN.BAT text eol=crlf` in `.gitattributes` would do it; it is not there.
+- A real X16 and a real network card are not tested.
+- The build ran on a copy of the repository: 33.22 s with `--release --card --force`, next to nothing else. The baseline stays 28.71 s.
+
 Also on 2026-12-29, `-?` for the statements of the shell, the cursor of overwrite mode, `MOUSE` in MSBASIC and the sample
 `mmenu.prg`, built, tested on the PC, committed:
 
