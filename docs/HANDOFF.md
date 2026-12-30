@@ -19,6 +19,17 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2026-12-30, the User's Guide:
+
+- `docs/GUIDE.md` has the DOS, BASIC, XBASE, the user's own settings and tables of all commands. `docs/pics` has its six pictures,
+  from x16emu R49.
+- `docs/REFERENCE.md` has the 310 topics of `HELP`, `HELPBAS` and `HELPXBASE`. `tools/mkref.py` makes it from the help files. Run it
+  after a change to one of them. It stops when the guide does not name a command.
+- The examples in gray boxes ran in x16emu R49 with the ROM and the card of 0.1.7 Beta 7. The keys of `XT`, `BROWSE` and
+  `MODSTRU`, and F5 and F8 at power on, are from the help and the source. The ball and the mouse program ran without a held
+  key, a joystick or a moved mouse.
+- Neither book is in the release zip.
+
 Also on 2026-12-29, the release 0.1.7 Beta 7, built, tested on the PC, committed:
 
 - It has the changes since Beta 6: `NETTIME`, `-?` for the statements of the shell, `MOUSE` in MSBASIC, the cursor of overwrite mode
