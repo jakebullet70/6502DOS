@@ -337,6 +337,11 @@ Commands.
 - F22. ZIP and UNZIP: no date restore, no `-t` test, no delete or update, one compression form.
 - F23. XT: no attributes, a copy takes today's date, move is files only, no folder copy, no
   drive change, no hex view, no look inside an archive.
+- F45. The network programs on X16MetalCircle, the new emulator for the Pi. `NETTIME` does not set
+  the clock there: `ATI7` gives `Dec 29 15:05:09.12`, with no year, and `NETTIME` reads only
+  `12/29/2026 3:05:09pm`. The fix is a second form in `READ_TIME` of `src/scom/NETTIME.UXB`, with the
+  year from the RTC, or a change of `ATI7` in X16MetalCircle. `NETSTAT` asks with `ATI2`, which
+  gives the address there. It is not tested there.
 - F24. SPRITEEDIT: export and the mouse. FONTEDIT: the SPRITEEDIT layout. `GUI.F08` replaces
   `$DB`, which breaks block art.
 - F36. Done. CHKDSK prints `Busy...` on handle 2 at the start. The pass over the two FATs reads about
