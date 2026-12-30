@@ -227,7 +227,9 @@ Programs.
 
 Compiler. The site counts are from a regex scan of `src/` and `lib/`.
 
-- S14. `V = 0` as `STZ`: 2 bytes a byte store, 4 a word store, 618 sites.
+- S14. Done. `V = 0` is an `STZ` a byte: `sm_zero` in `UXCBASIC/pyuxc/uxc_stmt.py`. 3095 bytes in
+  the 54 programs, 496 of them in the shell's ROM banks and 457 in XBASE's. A LONG and the start of
+  a `FOR` are as before.
 - S15. Run-time index checks are on in every program but `GUI.UXI` and `PICKFILE.UXI`: 7 or 12
   bytes at about 700 sites. A release switch takes them out.
 - S16. `DIM ... AT ZP` with zero-page addressing: 1 byte and 1 cycle an access.

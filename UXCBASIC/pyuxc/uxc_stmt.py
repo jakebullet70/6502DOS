@@ -420,6 +420,9 @@ def sm_store():
         g.sl_v[0] = g.sm_ad
         emit(T.T_STL_V)
         return
+    sm_zero()
+    if g.sm_done == 1:
+        return
     if g.sm_ty == K_TY_BYTE:
         uxc_expr.ex_tob()
         g.sm_st = T.T_STB_V
@@ -442,6 +445,25 @@ def sm_store():
     if g.sm_done == 1:
         return
     emit(g.sm_st)
+
+
+def sm_zero():
+    """SM.ZERO. The constant 0 into the BYTE or WORD at g.sm_sec g.sm_ad is a T_STZ a byte, the low
+    byte first, and g.sm_done = 1. A and Y keep what they held."""
+    g.sm_done = 0
+    g.ex_i = g.ex_vn - 1
+    if g.ex_i != 0 or g.ex_vk[g.ex_i] != K_EK_CONST or g.ex_vs[g.ex_i] != K_SEC_CONST:
+        return
+    if g.ex_vt[g.ex_i] == K_TY_STR or g.ex_vv[g.ex_i] != 0:
+        return
+    g.ex_vn = g.ex_vn - 1
+    g.sl_s[0] = g.sm_sec
+    g.sl_v[0] = g.sm_ad
+    emit(T.T_STZ)
+    if g.sm_ty == K_TY_WORD:
+        g.sl_v[0] = g.sm_ad + 1
+        emit(T.T_STZ)
+    g.sm_done = 1
 
 
 def sm_step():

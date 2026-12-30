@@ -19,7 +19,15 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-On 2026-12-30, the User's Guide:
+On 2026-12-30, smaller code from the compiler, on the branch `compiler-size-speed`, not pushed, no test run:
+
+- The user asked for S14, S16, S17 and S18 of `docs/TODO.md`, one commit each.
+- S14: the constant 0 into a BYTE or a WORD is an `STZ` a byte, by `sm_zero` in `UXCBASIC/pyuxc/uxc_stmt.py`. It uses the record `T_STZ`,
+  so there is no new asm. `POKE`, `ContentsAt`, a `DIM ... AT` and an array element at a constant index have it too. 3095 bytes in
+  the 54 programs: 496 in the shell's ROM banks, 457 in XBASE's, 323 in EDIT and 253 in XT. No program grew.
+- The build with `--card`, every program compiled: 28.30 s, outer 28.48 s, beside nothing else. It is the new baseline.
+
+Also on 2026-12-30, the User's Guide:
 
 - `docs/GUIDE.md` has the DOS, BASIC, XBASE, the user's own settings and tables of all commands. `docs/pics` has its six pictures,
   from x16emu R49.
