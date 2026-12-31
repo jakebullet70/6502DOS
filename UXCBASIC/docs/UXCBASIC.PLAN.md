@@ -1648,8 +1648,8 @@ To do, not designed yet:
     code from `exec`.
   - A constant code is 5 bytes. A string code stops the compile with TYPE MISMATCH.
   - A run-time error exits with code 0 (user, 2026-10-15).
-  - To do after the port: a final `END` is followed by the program's own `T_END`, 5 bytes that
-    never run.
+  - The program's own `T_END` follows the last line, unless that line is an `END` and no jump goes
+    to the place after it: `finish` in `uxc_once.py`.
 - **String `CONST`s** (user, 2026-10-17; for 6502DOS; pyuxc only). Step 1 of 3, then
   6502DOS's VIEW uses them. QuickBASIC's form: a `$` mark or `AS STRING`.
 

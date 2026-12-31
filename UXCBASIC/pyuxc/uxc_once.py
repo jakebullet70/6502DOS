@@ -93,7 +93,9 @@ def finish():
     uxc_name.nm_open()
     uxc_asm.as_open()
     uxc_dead.dd_open()
-    emit(T.T_END)
+    # A final END with no jump to the place after it needs no second one.
+    if g.em_end != g.cb_n or (g.em_id != T.T_END and g.em_id != T.T_ENDCODE):
+        emit(T.T_END)
     g.lx_no = 0
     uxc_link.lk_link()
     uxc_link.lk_write()

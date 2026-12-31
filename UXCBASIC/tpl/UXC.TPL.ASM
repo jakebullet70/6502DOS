@@ -646,7 +646,8 @@ call    jmp (API_R0)
         #endtpl
         .endblock
 
-; A = the BYTE array S0, element A/Y: T_IDXB and T_PEEK in one.
+; A = the BYTE array S0, element A/Y: T_IDXB and T_PEEK in one. The BYTE at A/Y plus the constant S0
+; is the same: T_ADDW_C and T_PEEK in one.
 T_PEEK_AW .block
         #tpl
         clc

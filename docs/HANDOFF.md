@@ -38,7 +38,7 @@ On 2026-12-30, smaller code from the compiler, on the branch `compiler-size-spee
 - The build with `--card`, every program compiled: 28.30 s, outer 28.48 s, beside nothing else, with S14. With S16 and `--force`:
   28.21 s, outer 28.36 s. The baseline is 28.30 s.
 - S14 and S16 pass, by the user's report of 2026-12-31.
-- S17, the asm part, no test run: on 6502DOS `T_START` sets `ZP_OUT` and `T_END` is `lda #0`, `jmp API_EXIT`. `S_INIT` and `S_EXIT` are a
+- S17, the asm part, passes by the user's report: on 6502DOS `T_START` sets `ZP_OUT` and `T_END` is `lda #0`, `jmp API_EXIT`. `S_INIT` and `S_EXIT` are a
   bare RTS there. Both are as before in the stock table.
 - S17: the cursor calls are `jsr SYS_PLOT`, a constant in both `SYS.ASM` files. The record `S_PLOT` is gone from both tables, so the ids
   after it are 1 lower.
@@ -46,6 +46,12 @@ On 2026-12-30, smaller code from the compiler, on the branch `compiler-size-spee
   `T_IDXB` and `T_PEEK`. 567 bytes in the 52 programs on the card, 5 to 46 each. The shell in ROM is 364 bytes smaller, and 3 of
   them are in its SUBs. The rest is another split.
 - S17: the build with `--card --force` is 30.62 s, outer 30.85 s. The programs and the ROM banks are the ones of the size check.
+- After S17, no test run, no new asm: `ContentsAt(P + 5)`, a WORD plus a constant, is one `T_PEEK_AW`, by `ex_peek` in `uxc_index.py`.
+  190 places. The program's own `T_END` is left out after a final `END`, by `finish` in `uxc_once.py`, in 40 programs. 725 bytes in the 52
+  programs on the card, and 45 in XBASE's SUBs. XBASE as a whole is 35 larger, by another split.
+- **Trap.** `finish` leaves `T_END` out when `g.em_end` is `g.cb_n`. Every place that makes a jump go to `g.cb_n` sets `g.em_end` to -1, as `em_rts`
+  needs too. One that does not would let the program run on past its end.
+- The build with `--card --force`: 30.39 s, outer 30.60 s.
 - The SUBs with one caller, the rest of S17, wait for the user's word. The user skipped S18.
 
 Also on 2026-12-30, the User's Guide:
