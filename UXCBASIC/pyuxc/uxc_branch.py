@@ -4,7 +4,8 @@
     br_short()    in jp_br and jp_fwd, after a short branch: log its offset byte, at g.cb_n - 1
     br_rewind()   after the code buffer goes back: drop what the log holds past g.cb_n
     br_moved()    in dd_strip, after the cut's tables are set: drop what was cut, move the rest
-    br_relax()    in the link step, after ds_strip. Out: g.br_bytes, the bytes saved
+    br_reach()    which logged jumps go short, in g.br_go, with the cut's tables set for them
+    br_relax()    in the link step, after il_subs. Out: g.br_bytes, the bytes saved
     br_around()   in the link step, after br_relax: cut the JMP around each SUB straight after a SUB
 
 jp_br's long form is 5 bytes: a branch over the jump on the opposite flag, then a JMP. The short
@@ -29,6 +30,7 @@ region, so a program with #REGION_SLOT keeps those JMPs.
 from uxc_code import cb_get, cb_put, fx_put, fx_read
 from uxc_defs import K_BR_MAX, K_F_ABS, K_SEC_CODE, K_SEC_LABEL, K_SK_LABEL, K_SK_SUB
 import uxc_dead
+import uxc_inline
 import uxc_ramreg
 import uxc_sym
 from uxc_state import g
@@ -56,6 +58,7 @@ def br_rewind():
         g.br_n = g.br_n - 1
     while g.br_byte_n > 0 and g.br_byte[g.br_byte_n - 1] >= g.cb_n:
         g.br_byte_n = g.br_byte_n - 1
+    uxc_inline.il_rewind()
 
 
 def br_moved():
@@ -75,12 +78,10 @@ def br_moved():
             g.br_byte[g.br_kept] = g.dd_at
             g.br_kept = g.br_kept + 1
     g.br_byte_n = g.br_kept
+    uxc_inline.il_moved()
 
 
-def br_relax():
-    g.br_bytes = 0
-    if g.br_full != 0:
-        return
+def br_reach():
     br_subs()
     br_targets()
     g.dd_n = 0
@@ -91,6 +92,13 @@ def br_relax():
             if g.br_to[g.br_i] >= 0 and g.br_go[g.br_i] == 0:
                 br_try()
         br_cuts()
+
+
+def br_relax():
+    g.br_bytes = 0
+    if g.br_full != 0:
+        return
+    br_reach()
     if g.dd_n == 0:
         return
     br_write()

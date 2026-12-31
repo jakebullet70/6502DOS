@@ -15,6 +15,7 @@ import os
 import uxc_branch
 import uxc_code
 import uxc_dead
+import uxc_inline
 import uxc_ramreg
 import uxc_rombank
 from uxc_code import cb_add, cb_get, cb_put, emit
@@ -54,11 +55,12 @@ def lk_link():
     PSP_TOP. For x16 it starts with the key handler of a program that uses R_KEY or R_GETKEY, and
     the clear covers the variables too: a second RUN from BASIC does not load the file again.
     The SUBs nothing calls are left out first, then the global variables nothing names, then
-    the string literals nothing names. Then the long jumps in reach go short, and the JMP
-    around each SUB straight after a SUB goes."""
+    the string literals nothing names. Then the SUBs with one call go to the place of the call,
+    the long jumps in reach go short, and the JMP around each SUB straight after a SUB goes."""
     uxc_dead.dd_strip()
     uxc_dead.dv_strip()
     uxc_dead.ds_strip()
+    uxc_inline.il_subs()
     uxc_branch.br_relax()
     uxc_branch.br_around()
     uxc_ramreg.rg_ranges()

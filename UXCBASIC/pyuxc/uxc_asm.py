@@ -27,6 +27,7 @@ from uxc_defs import K_ASM_BRANCH, K_ASM_LABELS, K_ASM_WORD, K_EK_ADDR, K_EK_CON
     K_TY_STR, K_TY_WORD
 import uxc_expr
 import uxc_fold
+import uxc_inline
 import uxc_lex
 import uxc_name
 import uxc_ramreg
@@ -154,6 +155,7 @@ def as_end():
 def as_items():
     """AS.ITEMS. A list of bytes, with the token at the first. A constant of 0-255 is one
     byte. A constant of 256-65535 is two, low byte first. @name is two, fixed up at link."""
+    uxc_inline.il_asm("")
     while True:
         as_value()
         if g.as_k == K_EK_CONST:
@@ -321,6 +323,7 @@ def as_hex_digit():
 
 def as_instruction():
     """AS.INSTRUCTION. An instruction, with the token at its mnemonic."""
+    uxc_inline.il_asm(g.as_mnemonic)
     g.as_operand_p = g.lx_p
     uxc_lex.lx_next()
     g.as_mode = "O"

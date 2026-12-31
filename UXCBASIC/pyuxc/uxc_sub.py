@@ -527,6 +527,7 @@ def sb_call():
         g.sl_s[0] = K_SEC_LABEL
         g.sl_v[0] = g.sb_call_record[d]
         emit(T.T_JSR)
+        g.il_calls.append(g.em_start)
     g.sb_call_signed = g.sb_call_result[d] // 256
     g.sb_call_type = g.sb_call_result[d] - 256 * g.sb_call_signed
     sb_unnest()

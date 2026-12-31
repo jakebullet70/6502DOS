@@ -1776,17 +1776,19 @@ To do, not designed yet:
   With 1 and 3, `REST = TRIM$(REST)` is 9 bytes. It needs new asm.
 - **Cheaper `SUB` calls** (user, 2026-10-29; pyuxc only). Every `SUB` call is a `JSR`, 3 bytes
   and 6 cycles, and the body ends in an `RTS`, 1 byte and 6 cycles. pyuxc removes a `SUB` that
-  is never called, and inlines none. Three changes, each its own step:
+  is never called. Three changes, each its own step:
   1. **Tail calls.** A `JSR` followed by an `RTS` becomes a `JMP`. It saves 1 byte and 6
      cycles at each place. It is a pass over the emitted code, with no change to the language.
      - Trap: when a label sits on the `RTS`, the `RTS` stays, and only the 6 cycles are saved.
      - A `JSR` through the bank trampoline stays as it is.
-  2. **A `SUB` with one caller is inlined.** The body replaces the `JSR`, and the `RTS` is
-     left out. It saves 4 bytes and 12 cycles a `SUB`, more when the arguments are constants.
-     `REPORT_DOS` in `src/bas/XBASE.UXB`, inlined by hand on 2026-10-29, saved 7 bytes.
-     - A `RETURN` inside the body becomes a `JMP` to the end of the body.
-     - A `SUB` that calls itself, a `SUB` entered by register, and a `SUB` taken by address
-       are not inlined.
+  2. **A `SUB` with one caller is inlined.** Done, in `uxc_inline.py`, but not in a program with
+     `#ROMBANKS`. The body replaces the `JSR`, and the last `RTS` and the `JMP` around the `SUB`
+     are left out. It saves up to 7 bytes, and 12 cycles a call. The arguments are stored as before.
+     - A `RETURN` inside the body becomes a `BRA` to the end of the body, or a `JMP` out of reach.
+       `IF c THEN RETURN` becomes one branch.
+     - A `SUB` stays when the program would not get smaller.
+     - A `SUB` taken by address, one called from ASM or by `SYS`, one with `RTS`, `JMP` or bytes in
+       its ASM, one in another `#REGION_SLOT` than its caller, and one that `#KEEP` names stay.
   3. **`INLINE SUB`.** The body is copied in at each call. It saves 12 cycles a call, and costs
      the size of the body less 3 bytes at each call past the first. Example:
 

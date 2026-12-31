@@ -19,7 +19,7 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-On 2026-12-30, smaller code from the compiler, on the branch `compiler-size-speed`, not pushed, no test run:
+On 2026-12-30, smaller code from the compiler, on the branch `compiler-size-speed`, not pushed:
 
 - The user asked for S14, S16, S17 and S18 of `docs/TODO.md`, one commit each.
 - S14: the constant 0 into a BYTE or a WORD is an `STZ` a byte, by `sm_zero` in `UXCBASIC/pyuxc/uxc_stmt.py`. It uses the record `T_STZ`,
@@ -57,7 +57,23 @@ On 2026-12-30, smaller code from the compiler, on the branch `compiler-size-spee
   larger constant stays `T_PEEK_AW`. 701 bytes in the 52 programs on the card, and 63 in XBASE's SUBs. XBASE as a whole is 167
   smaller.
 - The build with `--card --force`: 31.26 s, outer 31.46 s.
-- The SUBs with one caller, the rest of S17, wait for the user's word. The user skipped S18.
+- The SUBs with one caller, tested on the PC: the code of the SUB goes to the place of the call, by the new
+  `UXCBASIC/pyuxc/uxc_inline.py`. `lk_link` calls `il_subs` after `ds_strip` and before `br_relax`. No new asm. 619 SUBs in the 52
+  programs on the card, 218 of them into the main code, 2137 bytes and 12 cycles a call. No program grew.
+- The module's docstring has the rules. A `RETURN` in the middle becomes a branch to the end, and `IF c THEN RETURN` is one branch. A SUB
+  stays when the program would not get smaller, which 102 of the 739 that fit do. `#KEEP NAME` keeps one out of line.
+- The ROM programs, `ROMSHELL` and `XBASE`, are as before: `il_subs` leaves a program with `#ROMBANKS` alone. 48 and 84 of their SUBs fit.
+  Code that goes into the main code is tied to the first bank, so they are a step of their own, which waits for the user's word.
+- **Trap.** `il_write` moves every code offset that the compiler keeps past the first pass. A new table of code offsets needs a line there.
+- A walk of the old and the new code side by side, through every branch and call, found the same instructions and operands in the
+  programs on the card and in the compiler's test sources, 344 compiles. The walk is a script outside the repository.
+- The build with `--card --force`: 30.69 s, outer 30.89 s.
+- Tests, on the build of the SUBs with one caller: 210 of 220 compiler tests, 295 of 297 on the x16 target and 168 of 171 DOS tests pass.
+  The 31 MSBASIC tests were not run, as UXCBASIC does not compile MSBASIC.
+- The expected outputs of the other 15 are out of date, and `b69eb5b` fails the same 15. 14 print the address of a run-time error, which moves
+  with the size of the code: ARRAYW, FILEBERR, FILEERR, FILEINCLOSED, RUNDIV0, RUNDIVL, RUNDIVS, RUNDIVUL, RUNRECSUB, RUNSUB, ENDCODE,
+  TARGET, and on x16 DOSENDS and RGROOM. CHKDSK prints the bytes and the number of the files on the test card. The rest of each output is right.
+- The user skipped S18.
 
 Also on 2026-12-30, the User's Guide:
 

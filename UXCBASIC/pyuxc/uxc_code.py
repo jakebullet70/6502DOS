@@ -242,7 +242,7 @@ def em_plain():
 def em_rts():
     """EM.RTS. A SUB's return. A T_JSR that ended at g.cb_n, with no jump landing there, becomes a
     JMP and no RTS follows: 1 byte and 9 cycles less. rb_label and rg_label take that JMP to a
-    veneer as they take a JSR.
+    veneer as they take a JSR. g.il_returns logs the offset of the RTS or the JMP for uxc_inline.
 
     Trap: every place that sets a jump's target to g.cb_n must set g.em_end to -1. A return left
     out there would make the jump land on the code after it."""
@@ -251,8 +251,10 @@ def em_rts():
         g.cb_b = 0x4C
         cb_put()
         g.em_end = -1
+        g.il_returns.append(g.cb_n - 3)
         return
     emit(T.T_RTS)
+    g.il_returns.append(g.em_start)
 
 
 def em_fix():

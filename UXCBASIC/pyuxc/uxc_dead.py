@@ -72,6 +72,7 @@ from uxc_defs import K_DD_MAX, K_DS_MAX, K_DV_MAX, K_FRAME_BASE, K_RT_LIST, K_SE
     K_SK_VAR, K_SY_BLOCK, K_SY_FIXED, K_SY_LIVE, K_SY_TEMP, K_TT_EOL, K_TT_NAME, \
     K_TP_DATA, K_TT_NUM, K_TT_OP, K_TT_STR, K_TY_STR
 import uxc_branch
+import uxc_inline
 import uxc_lex
 import uxc_name
 import uxc_ramreg
@@ -86,6 +87,7 @@ def dd_strip():
     g.dd_branch_bytes = 0
     dd_branch_sort()
     if g.dd_keep_subs == 0:
+        uxc_inline.il_keep()
         dd_live()
     dd_ranges()
     if g.dd_n == 0:
