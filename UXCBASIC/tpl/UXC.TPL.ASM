@@ -647,7 +647,7 @@ call    jmp (API_R0)
         .endblock
 
 ; A = the BYTE array S0, element A/Y: T_IDXB and T_PEEK in one. The BYTE at A/Y plus the constant S0
-; is the same: T_ADDW_C and T_PEEK in one.
+; is the same: T_ADDW_C and T_PEEK in one. T_PEEK_WC is shorter for a constant below 256.
 T_PEEK_AW .block
         #tpl
         clc
@@ -657,6 +657,16 @@ T_PEEK_AW .block
         #hi adc, S0
         sta ZP_PTR+1
         lda (ZP_PTR)
+        #endtpl
+        .endblock
+
+; A = the BYTE at the address in A/Y, plus the constant S0, which is below 256: ContentsAt(P + 5).
+T_PEEK_WC .block
+        #tpl
+        sta ZP_PTR
+        sty ZP_PTR+1
+        #lo ldy, S0
+        lda (ZP_PTR),y
         #endtpl
         .endblock
 

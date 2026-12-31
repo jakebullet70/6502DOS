@@ -42,16 +42,21 @@ On 2026-12-30, smaller code from the compiler, on the branch `compiler-size-spee
   bare RTS there. Both are as before in the stock table.
 - S17: the cursor calls are `jsr SYS_PLOT`, a constant in both `SYS.ASM` files. The record `S_PLOT` is gone from both tables, so the ids
   after it are 1 lower.
-- S17: `T_PEEK_AW` at the end of `UXC.TPL.ASM` reads a BYTE array element at a WORD index, 12 bytes and 19 cycles for the 15 and 28 of
+- S17: `T_PEEK_AW` in `UXC.TPL.ASM` reads a BYTE array element at a WORD index, 12 bytes and 19 cycles for the 15 and 28 of
   `T_IDXB` and `T_PEEK`. 567 bytes in the 52 programs on the card, 5 to 46 each. The shell in ROM is 364 bytes smaller, and 3 of
   them are in its SUBs. The rest is another split.
 - S17: the build with `--card --force` is 30.62 s, outer 30.85 s. The programs and the ROM banks are the ones of the size check.
-- After S17, no test run, no new asm: `ContentsAt(P + 5)`, a WORD plus a constant, is one `T_PEEK_AW`, by `ex_peek` in `uxc_index.py`.
+- After S17, passes by the user's report, no new asm: `ContentsAt(P + 5)`, a WORD plus a constant, is one `T_PEEK_AW`, by `ex_peek` in `uxc_index.py`.
   190 places. The program's own `T_END` is left out after a final `END`, by `finish` in `uxc_once.py`, in 40 programs. 725 bytes in the 52
   programs on the card, and 45 in XBASE's SUBs. XBASE as a whole is 35 larger, by another split.
 - **Trap.** `finish` leaves `T_END` out when `g.em_end` is `g.cb_n`. Every place that makes a jump go to `g.cb_n` sets `g.em_end` to -1, as `em_rts`
   needs too. One that does not would let the program run on past its end.
 - The build with `--card --force`: 30.39 s, outer 30.60 s.
+- `T_PEEK_WC`, passes by the user's report: the read of `ContentsAt(P + 5)` with the constant in Y, 8 bytes and 13 cycles for the 12 and 19 of `T_PEEK_AW`.
+  It is the last record of `UXC.TPL.ASM`. `ex_peek` takes it for a constant below 256, which all 190 places have. An address or a
+  larger constant stays `T_PEEK_AW`. 701 bytes in the 52 programs on the card, and 63 in XBASE's SUBs. XBASE as a whole is 167
+  smaller.
+- The build with `--card --force`: 31.26 s, outer 31.46 s.
 - The SUBs with one caller, the rest of S17, wait for the user's word. The user skipped S18.
 
 Also on 2026-12-30, the User's Guide:

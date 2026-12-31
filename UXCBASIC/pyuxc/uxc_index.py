@@ -24,7 +24,8 @@ from uxc_state import er_mismatch, er_stop, g
 
 def ex_peek():
     """EX.PEEK. A constant or @name is a load from that address. A BYTE at an address that T_ADDW_C
-    just made, as in ContentsAt(P + 5), is T_PEEK_AW in its place."""
+    just made, as in ContentsAt(P + 5), is T_PEEK_WC in its place, or T_PEEK_AW when the constant is
+    an address or above 255."""
     g.ex_peek_type = K_TY_BYTE
     if g.ex_op[g.ex_on] == K_EO_WORDPEEK:
         g.ex_peek_type = K_TY_WORD
@@ -50,7 +51,10 @@ def ex_peek():
             g.fx_n = g.em_fx
             g.sl_s[0] = g.em_s
             g.sl_v[0] = g.em_v
-            emit(T.T_PEEK_AW)
+            if g.em_s == K_SEC_CONST and g.em_v < 256:
+                emit(T.T_PEEK_WC)
+            else:
+                emit(T.T_PEEK_AW)
         else:
             emit(T.T_PEEK)
     if g.ex_peek_type == K_TY_WORD:
