@@ -37,7 +37,16 @@ On 2026-12-30, smaller code from the compiler, on the branch `compiler-size-spee
   `build/space.json` when it is all zeros, and build with `--force`.
 - The build with `--card`, every program compiled: 28.30 s, outer 28.48 s, beside nothing else, with S14. With S16 and `--force`:
   28.21 s, outer 28.36 s. The baseline is 28.30 s.
-- S17 and S18 need new asm, and wait for the user's word.
+- S14 and S16 pass, by the user's report of 2026-12-31.
+- S17, the asm part, no test run: on 6502DOS `T_START` sets `ZP_OUT` and `T_END` is `lda #0`, `jmp API_EXIT`. `S_INIT` and `S_EXIT` are a
+  bare RTS there. Both are as before in the stock table.
+- S17: the cursor calls are `jsr SYS_PLOT`, a constant in both `SYS.ASM` files. The record `S_PLOT` is gone from both tables, so the ids
+  after it are 1 lower.
+- S17: `T_PEEK_AW` at the end of `UXC.TPL.ASM` reads a BYTE array element at a WORD index, 12 bytes and 19 cycles for the 15 and 28 of
+  `T_IDXB` and `T_PEEK`. 567 bytes in the 52 programs on the card, 5 to 46 each. The shell in ROM is 364 bytes smaller, and 3 of
+  them are in its SUBs. The rest is another split.
+- S17: the build with `--card --force` is 30.62 s, outer 30.85 s. The programs and the ROM banks are the ones of the size check.
+- The SUBs with one caller, the rest of S17, wait for the user's word. The user skipped S18.
 
 Also on 2026-12-30, the User's Guide:
 

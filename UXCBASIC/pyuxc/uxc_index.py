@@ -176,8 +176,7 @@ def ex_index():
         g.sl_s[0] = K_SEC_BSS
         g.sl_v[0] = g.sy_val
         if g.sy_type == K_TY_BYTE:
-            emit(T.T_IDXB)
-            emit(T.T_PEEK)
+            emit(T.T_PEEK_AW)
         if g.sy_type == K_TY_WORD:
             emit(T.T_IDXW)
             emit(T.T_PEEKW)

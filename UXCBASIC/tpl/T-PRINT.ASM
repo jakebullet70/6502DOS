@@ -55,7 +55,7 @@ T_POSCOL .block
         #tpl
         phx
         sec
-        #rec jsr, S_PLOT        ; Y = the column
+        jsr SYS_PLOT            ; Y = the column
         tya
         plx
         #endtpl
@@ -66,7 +66,7 @@ T_POSROW .block
         #tpl
         phx
         sec
-        #rec jsr, S_PLOT        ; X = the row
+        jsr SYS_PLOT            ; X = the row
         txa
         plx
         #endtpl

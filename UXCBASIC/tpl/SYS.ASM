@@ -1,15 +1,12 @@
 ; SYS.ASM -- the system table. Code reaches the KERNAL only through these records, so a port
 ; to the new machine rewrites only this file. Each one is linked when something uses it.
 
+; The cursor: C set gets the row in X and the column in Y, C clear moves it there.
+SYS_PLOT = $fff0
+
 S_CHROUT .block
         #tpl
         jmp $ffd2
-        #endtpl
-        .endblock
-
-S_PLOT  .block
-        #tpl
-        jmp $fff0
         #endtpl
         .endblock
 

@@ -236,10 +236,12 @@ Compiler. The site counts are from a regex scan of `src/` and `lib/`.
   address below 256 is 1 byte and 1 cycle less, for `R0` to `R5` and any other `DIM ... AT` too: 1463
   bytes in the 52 programs on the card, and in ROM 70 in the shell's SUBs and 125 in XBASE's. Open:
   no program uses `AT ZP`, and `$A9-$FF` is not given out (F39).
-- S17. Startup veneers: `S_INIT`, `S_PLOT` and `S_EXIT` inlined, about 10 bytes a program. A
-  fused `T_IDXB` plus `T_PEEK`: 4 bytes a site. One-caller SUB inlining: 4 bytes a SUB.
-- S18. The far call that reads its target after the `JSR`. It lifts the three-bank limit.
-  Measured in the last review; no code.
+- S17. The asm part is done. `T_START`, `T_END` and the cursor calls have the code of `S_INIT`,
+  `S_EXIT` and `S_PLOT` in them. `T_PEEK_AW` is `T_IDXB` plus `T_PEEK`, 3 bytes less at 55 places. 567
+  bytes in the 52 programs on the card. Open: a SUB with one caller goes to its call site, 4 bytes
+  and 12 cycles a SUB, 992 SUBs in the 54 programs.
+- S18. The far call that reads its target after the `JSR`. It lifts the three-bank limit. Skipped
+  by the user on 2026-12-31: about 150 bytes less in ROM, and 31 cycles more a call. No code.
 - S19. Build time: the 49 programs compile serially in one process. A process pool with a
   private output folder a worker cuts the 19 s rebuild. The asm side is assembled serially and
   always.

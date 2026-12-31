@@ -105,7 +105,7 @@ R_PRCOMMA .block
         #tpl
         phx
         sec
-        #rec jsr, S_PLOT        ; Y = the cursor column
+        jsr SYS_PLOT            ; Y = the cursor column
         cpy #56
         bcs newline
         tya
@@ -132,10 +132,10 @@ R_POSSETCOL .block
         phx
         pha
         sec
-        #rec jsr, S_PLOT        ; X = the row
+        jsr SYS_PLOT            ; X = the row
         ply
         clc
-        #rec jsr, S_PLOT
+        jsr SYS_PLOT
         plx
         rts
         #endtpl
@@ -153,10 +153,10 @@ R_POSSETROW .block
         phx
         pha
         sec
-        #rec jsr, S_PLOT        ; Y = the column
+        jsr SYS_PLOT            ; Y = the column
         plx
         clc
-        #rec jsr, S_PLOT
+        jsr SYS_PLOT
         plx
         rts
         .if UXDOS == 0

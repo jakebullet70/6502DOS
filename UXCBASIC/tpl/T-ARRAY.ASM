@@ -1,8 +1,9 @@
 ; T-ARRAY.ASM -- array elements, the startup clear of the array space, and R_KEY.
 ;
 ; An array is S0, the address of its element 0. B(I) with a BYTE index is T_LDB_AY. Any
-; other index is a WORD: T_IDXB or T_IDXW makes it the element's address, then T_PEEK or
-; T_PEEKW reads the element, or T_POKE or T_POKEW writes it through the expression stack.
+; other index is a WORD: T_PEEK_AW reads a BYTE element. Else T_IDXB or T_IDXW makes it the
+; element's address, then T_PEEKW reads the element, or T_POKE or T_POKEW writes it through the
+; expression stack.
 ; T_CHKB and T_CHKW stop the program when the index is not below the count S0.
 
 ; A = the BYTE array S0, element A.

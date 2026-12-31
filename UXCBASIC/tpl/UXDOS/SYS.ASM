@@ -1,6 +1,10 @@
 ; SYS.ASM for 6502DOS -- the system table of the 6502DOS target. Each record reaches 6502DOS
 ; through its API (API.ASM). The records are tpl/SYS.ASM's, in the same order. The 6502DOS
 ; R-FILE.ASM uses handles and links none of the KERNAL file records, so those are a bare RTS.
+; T_START and T_END do the work of S_INIT and S_EXIT, so those two are a bare RTS too.
+
+; The cursor: C set gets the row in X and the column in Y, C clear moves it there.
+SYS_PLOT = API_CURSOR
 
 ; Write A to the output handle: STDOUT, or the handle R_FILE.chkout chose. Keeps A, X and Y.
 S_CHROUT .block
@@ -20,13 +24,6 @@ S_CHROUT .block
         plx
         lda ZP_GOT
         rts
-        #endtpl
-        .endblock
-
-; The cursor: C set gets the row in X and the column in Y, C clear moves it there.
-S_PLOT  .block
-        #tpl
-        jmp API_CURSOR
         #endtpl
         .endblock
 
@@ -119,21 +116,15 @@ S_LKUPLA .block
         #endtpl
         .endblock
 
-; Startup: the output goes to STDOUT. 6502DOS keeps the screen in CP437, so there is nothing
-; else to set.
 S_INIT  .block
         #tpl
-        lda #STDOUT
-        sta ZP_OUT
         rts
         #endtpl
         .endblock
 
-; The exit: back to the program that ran this one, with exit code 0. T_END jumps here.
 S_EXIT  .block
         #tpl
-        lda #0
-        jmp API_EXIT
+        rts
         #endtpl
         .endblock
 

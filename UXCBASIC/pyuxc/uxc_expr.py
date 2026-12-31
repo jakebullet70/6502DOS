@@ -37,7 +37,7 @@ import uxc_sym
 import uxc_tpl as T
 from uxc_state import er_mismatch, er_stop, er_syntax, g
 
-_Z_FROM_A = (T.T_LDB_C, T.T_LDB_V, T.T_LDB_AY, T.T_PEEK, T.T_SLEN, T.T_ADDB, T.T_SUBB, T.T_ANDB,
+_Z_FROM_A = (T.T_LDB_C, T.T_LDB_V, T.T_LDB_AY, T.T_PEEK, T.T_PEEK_AW, T.T_SLEN, T.T_ADDB, T.T_SUBB, T.T_ANDB,
              T.T_ORB, T.T_XORB, T.T_ADDB_C, T.T_SUBB_C, T.T_ADDB_V, T.T_SUBB_V, T.T_ANDB_C,
              T.T_ANDB_V, T.T_ORB_C, T.T_ORB_V, T.T_XORB_C, T.T_XORB_V, T.T_NOTB, T.T_CTRUE, T.T_CFALSE, T.T_ZTRUE,
              T.T_ZFALSE)

@@ -14,7 +14,7 @@ ZP_COLOR = $2F          ; byte, stock table only: the color CODE_NORMAL gives, $
         .endif
 ZP_DST  = $28           ; word: the destination block of a string routine
 ZP_FILE = $2A           ; byte: the handle the input comes from
-ZP_OUT  = $2B           ; byte: the handle the output goes to, set by S_INIT
+ZP_OUT  = $2B           ; byte: the handle the output goes to, set by T_START
 ZP_HI   = $2C           ; word: the high word of a LONG, whose low word is in A/Y
 ZP_GOT  = $2E           ; byte: the byte S_CHROUT writes or R_FIN.getc reads
 

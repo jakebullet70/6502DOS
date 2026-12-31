@@ -61,7 +61,7 @@ T_POSROWS .block
         phx
         .if UXDOS != 0
         sec
-        #rec jsr, S_PLOT
+        jsr SYS_PLOT
         lda $02
         .else
         jsr $ffed               ; SCREEN: X = columns, Y = rows
@@ -77,7 +77,7 @@ T_POSCOLS .block
         phx
         .if UXDOS != 0
         sec
-        #rec jsr, S_PLOT
+        jsr SYS_PLOT
         lda $03
         .else
         jsr $ffed               ; SCREEN: X = columns, Y = rows
@@ -643,6 +643,19 @@ R_RGCALL .block
         rts
 call    jmp (API_R0)
         .endif
+        #endtpl
+        .endblock
+
+; A = the BYTE array S0, element A/Y: T_IDXB and T_PEEK in one.
+T_PEEK_AW .block
+        #tpl
+        clc
+        #lo adc, S0
+        sta ZP_PTR
+        tya
+        #hi adc, S0
+        sta ZP_PTR+1
+        lda (ZP_PTR)
         #endtpl
         .endblock
 

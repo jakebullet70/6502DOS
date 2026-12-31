@@ -13,21 +13,31 @@ T_STUB  .block
         #endtpl
         .endblock
 
-; Startup: keep the stack pointer for END, switch the screen to CP437, and empty the
-; expression stack.
+; Startup: keep the stack pointer for END, and empty the expression stack. On 6502DOS the output
+; goes to STDOUT. On the stock ROM S_INIT switches the screen to CP437.
 T_START .block
         #tpl
         tsx
         stx ZP_SP
+        .if UXDOS != 0
+        lda #STDOUT
+        sta ZP_OUT
+        .else
         #rec jsr, S_INIT
+        .endif
         ldx #0
         #endtpl
         .endblock
 
-; END, from anywhere, even inside a SUB: S_EXIT ends the program with exit code 0.
+; END, from anywhere, even inside a SUB: the program ends with exit code 0.
 T_END   .block
         #tpl
+        .if UXDOS != 0
+        lda #0
+        jmp API_EXIT
+        .else
         #rec jmp, S_EXIT
+        .endif
         #endtpl
         .endblock
 
