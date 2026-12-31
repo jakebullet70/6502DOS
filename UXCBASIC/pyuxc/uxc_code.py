@@ -10,6 +10,7 @@
     fx_read()  in  g.fx_i              out g.fx_at g.fx_k g.fx_s g.fx_v g.fx_ow
     fx_put()   in  g.fx_i g.fx_at g.fx_k g.fx_s g.fx_v g.fx_ow    overwrite fixup g.fx_i
     emit(id)                           copy record id into the code, with slots g.sl_s g.sl_v
+    em_plain()                         True when slot 0 is no DIM ... AT that can be a port
     em_rts()                           a SUB's return: an RTS, or the JSR before it turned to a JMP
     rt_use()   in  g.rt_id             the runtime routine is needed at the end of the program
     rt_clear()                         no runtime routine is needed yet
@@ -31,6 +32,14 @@ from uxc_defs import K_CS_SIZE, K_F_ABS, K_F_HI, K_F_LO, K_F_REC, K_F_REC_HI, K_
     K_RT_ADDR, K_RT_LIST, K_RT_USED, K_SEC_CODE, K_SEC_CONST, K_SEC_REC, K_TP_DATA
 import uxc_tpl as T
 from uxc_state import er_stop, g, uxc_bank
+
+# The opcodes with an absolute operand that have a zero page form, which is the opcode less 8: ORA
+# AND EOR ADC STA LDA CMP SBC, ASL ROL LSR ROR STX LDX DEC INC, TSB BIT STY LDY CPY CPX, TRB. STZ
+# is $9C and $64.
+_ZP_FORM = (0x0D, 0x2D, 0x4D, 0x6D, 0x8D, 0xAD, 0xCD, 0xED, 0x0E, 0x2E, 0x4E, 0x6E, 0x8E, 0xAE, 0xCE,
+            0xEE, 0x0C, 0x2C, 0x8C, 0xAC, 0xCC, 0xEC, 0x1C, 0x9C)
+# The branches of the records, BPL BMI BVC BVS BRA BCC BCS BNE BEQ.
+_BRANCHES = (0x10, 0x30, 0x50, 0x70, 0x80, 0x90, 0xB0, 0xD0, 0xF0)
 
 
 def tp_load(folder):
@@ -151,7 +160,8 @@ def fx_read():
 
 def emit(record_id):
     """EM.EMIT. The record's code is read out of the table first, into g.em_b, because the
-    code buffer is in another bank. em_fix reads each fixup from the table at g.em_fa.
+    code buffer is in another bank. em_fix reads each fixup from the table at g.em_fa, and em_short
+    makes an instruction on a known zero page address 2 bytes.
     g.em_fx is the fixup count at the record's start. The record before the last is kept as
     g.em_pid, g.em_pstart, g.em_pend, g.em_ps, g.em_pv and g.em_pfx, for sm_step."""
     g.em_pid = g.em_id
@@ -170,12 +180,63 @@ def emit(record_id):
         g.em_b[g.em_i] = g.ram[g.em_a + 2 + g.em_i]
     g.em_fa = g.em_a + 2 + g.em_len
     g.em_start = g.cb_n
+    g.em_cuts = []
     for g.em_j in range(g.em_nf):
         em_fix()
+    if len(g.em_cuts) > 0:
+        em_short()
     for g.em_i in range(g.em_len):
         g.cb_b = g.em_b[g.em_i]
         cb_add()
     g.em_end = g.cb_n
+
+
+def em_short():
+    """EM.SHORT. The record in g.em_b loses the byte at each offset in g.em_cuts, the high byte of an
+    address in zero page. Its branches and the fixups it added follow.
+    Trap: a record with a #self and a slot that can be in zero page would need its #self words
+    changed too. There is none."""
+    at = 0
+    while at < g.em_len:
+        if g.em_b[at] in _BRANCHES:
+            to = at + 2 + g.em_b[at + 1]
+            if g.em_b[at + 1] > 127:
+                to = to - 256
+            for cut in g.em_cuts:
+                if at < cut and cut < to:
+                    g.em_b[at + 1] = g.em_b[at + 1] - 1
+                if to <= cut and cut < at:
+                    g.em_b[at + 1] = g.em_b[at + 1] + 1
+        # An instruction made short still has its 3 bytes here.
+        if at + 2 in g.em_cuts:
+            at = at + 3
+        else:
+            at = at + em_size(g.em_b[at])
+    for g.fx_i in range(g.em_fx, g.fx_n):
+        fx_read()
+        g.fx_at = g.fx_at - sum(1 for cut in g.em_cuts if g.em_start + cut < g.fx_at)
+        fx_put()
+    kept = [g.em_b[at] for at in range(g.em_len) if at not in g.em_cuts]
+    g.em_len = len(kept)
+    for at in range(g.em_len):
+        g.em_b[at] = kept[at]
+
+
+def em_size(opcode):
+    """EM.SIZE. The bytes of the 65C02 instruction opcode."""
+    low = opcode & 15
+    if opcode == 0x20 or low >= 12 or (low == 9 and (opcode & 16) != 0):
+        return 3
+    if low in (8, 10, 11, 3) or opcode in (0x40, 0x60):
+        return 1
+    return 2
+
+
+def em_plain():
+    """EM.PLAIN. True when g.sl_s[0] g.sl_v[0] is a variable of the program, or an address in zero
+    page past the bank registers $00 and $01. Any other DIM ... AT address can be a port, where a
+    read does not give back what was written."""
+    return g.sl_s[0] != K_SEC_CONST or (g.sl_v[0] >= 2 and g.sl_v[0] < 256)
 
 
 def em_rts():
@@ -245,6 +306,12 @@ def em_fix():
     g.em_hi = g.em_w // 256
     g.em_b[g.em_o] = g.em_w - g.em_hi * 256
     g.em_b[g.em_o + 1] = g.em_hi
+    if g.em_hi == 0 and g.em_b[g.em_o - 1] in _ZP_FORM:
+        if g.em_b[g.em_o - 1] == 0x9C:
+            g.em_b[g.em_o - 1] = 0x64
+        else:
+            g.em_b[g.em_o - 1] = g.em_b[g.em_o - 1] - 8
+        g.em_cuts.append(g.em_o + 1)
 
 
 def rt_use():

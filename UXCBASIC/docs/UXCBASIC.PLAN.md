@@ -578,7 +578,7 @@ Each step ends with a build, a run and a check.
          tests DIMADDR, ERRATCONST and ERRATKIND). `DIM REG_P AT $030F` puts a BYTE or WORD
          variable at a fixed address. The address is a constant expression. The variable
          takes no space, and each access is an absolute load or store in section
-         K.SEC.CONST. Not done: an array or a string at an address, `DIM ... AT ZP`.
+         K.SEC.CONST. Not done: an array or a string at an address.
       3. 4.7c: pointers by name (user; done 2026-10-10: EX.ADDROF, EX.PEEK and SM.CONTENTS;
          tests POINTERS, ERRADDROF and ERRCONTENTS). `AddrOf(name)` is `@name`, and `@name`
          stays. `ContentsAt(a)` reads the BYTE at `a`, as `PEEK(a)` does, and
@@ -764,12 +764,13 @@ To do, not designed yet:
   (step 4.7b). Still to decide: a raw output with no load address; a separate address for
   the variables (for code in ROM or in a banked window at `$A000`); arrays and strings at a
   fixed address; and how the compiler checks that the program fits below its top.
-- **Variables in zero page** (user, 2026-10-09). `DIM I AT ZP` puts a variable in the free
+- **Variables in zero page** (user, 2026-10-09; done 2026-12-30: `nm_zero_page` in
+  `uxc_name.py`, `em_short` in `uxc_code.py`). `DIM I AT ZP` puts a variable in the free
   zero page at `$50–$7F`, for smaller and faster code. The compiler stops with an error when
   that area is full. This replaces Prog8's `%zeropage` modes: the runtime keeps to `$22–$7F`,
-  so every program can return to BASIC. Still to decide: whether `@` of a zero-page variable
-  is allowed, whether arrays and strings may go there, and how this shares `$50–$7F` with
-  `ASM` and `POKE`. `DIM ... AT ZP` takes only `$50–$7F`. The runtime uses `$22–$4F`, and the
+  so every program can return to BASIC. `@` of a zero-page variable is its address. An array or
+  a string cannot go there. `AT ZP` passes over the bytes of each `DIM ... AT` above it, and
+  does not know what `ASM` and `POKE` use. `DIM ... AT ZP` takes only `$50–$7F`. The runtime uses `$22–$4F`, and the
   6502DOS kernel uses `$80–$FF`.
 - **Split WORD arrays, as in Prog8** (user, 2026-10-09). Prog8's `splitarrays` keeps a
   `WORD` array as two byte arrays, the low bytes then the high bytes. The index is used as it

@@ -15,7 +15,7 @@ GPC UXC parses with GOTOs between EX.OPERAND and EX.OPERATOR. Here ex_operand an
 each return the next state, and ex_expr loops on it.
 """
 
-from uxc_code import emit
+from uxc_code import em_plain, emit
 from uxc_defs import K_EK_ADDR, K_EK_CMP, K_EK_CONST, K_EK_JMP, K_EK_MEM, K_EK_REG, K_EK_STK, \
     K_EO_ADD, K_EO_AND, K_EO_DIV, K_EO_EQ, K_EO_GE, K_EO_GT, K_EO_INDEX, K_EO_LAND, K_EO_LE, \
     K_EO_LOR, K_EO_LT, K_EO_MINUS, K_EO_MOD, K_EO_MUL, K_EO_NE, K_EO_NOT, K_EO_OR, K_EO_PAR, \
@@ -591,11 +591,11 @@ def ex_held(store):
     """EX.HELD. True when the last record was store, to the variable in slot 0, it ended at g.cb_n,
     and no jump lands here: A, or A/Y, already holds that variable, so its load can go.
 
-    Trap: a DIM ... AT address, K_SEC_CONST, stays out. It can be a port such as VERA's data port,
-    where a read does not give back what was written. The flags are not the load's, and g.em_id stays
-    the store, so ex_z_set does not take them for it."""
+    Trap: a DIM ... AT address that em_plain refuses stays out. It can be a port such as VERA's data
+    port, where a read does not give back what was written. The flags are not the load's, and g.em_id
+    stays the store, so ex_z_set does not take them for it."""
     return g.em_id == store and g.em_end == g.cb_n and g.em_s == g.sl_s[0] and g.em_v == g.sl_v[0] \
-        and g.em_s != K_SEC_CONST
+        and em_plain()
 
 
 def ex_spill():

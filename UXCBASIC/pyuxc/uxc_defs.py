@@ -10,6 +10,10 @@ K_FAR_END = 0xFFA0
 K_FAR = 0xFF75
 K_FAR_ENTRY = 7
 
+# The zero page that DIM ... AT ZP gives out: K.ZP.SIZE bytes from K.ZP.
+K_ZP = 0x50
+K_ZP_SIZE = 48
+
 # Token types, in TK.T.
 K_TT_EOL = 0
 K_TT_NUM = 1

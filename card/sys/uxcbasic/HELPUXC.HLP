@@ -868,8 +868,13 @@ Declarations
     LONG or ULONG takes 4 bytes.
   - The variable works wherever a variable does: in expressions, as the target
     of =, as a FOR counter, in INPUT and as a BIND target.
-  - Each read or write is one absolute load or store, 3 bytes, also at a
-    zero-page address. REG_P = 5 is LDA #5, STA $030F.
+  - Each read or write is one load or store: 3 bytes, or 2 at an address below
+    256. REG_P = 5 is LDA #5, STA $030F.
+  - AT ZP takes free bytes of the zero page, $50 to $7F, 48 in all: DIM I AS
+    UBYTE AT ZP. The code for it is smaller and faster. - It passes over the
+    bytes of each DIM ... AT above it. It does not know what ASM and POKE use.
+    - Its value at the start is not known. Store one first. - A local of a SUB
+    can have it. No other variable shares its bytes.
   - AddrOf(name) is the address. In ASM it is two bytes.
   - Two variables may share an address: DIM P AS UWORD AT $0400, L AS UBYTE AT
     $0400.
@@ -878,6 +883,7 @@ Declarations
     CONSTANT.
   - An array or a string with AT stops the compile with NOT YET: AN ARRAY OR A
     STRING AT AN ADDRESS.
+  - An AT ZP with no room left stops the compile with ZERO PAGE FULL.
 
   See TYPES, SYS, POINTERS.
 :DO
@@ -2189,6 +2195,8 @@ Errors: Messages, S to Z
   - name DOES NOT MATCH name: the SUB differs from the DECLARE of the pointer.
   - WRONG NUMBER OF ARGUMENTS: the call has more or fewer arguments than the
     SUB has parameters.
+  - ZERO PAGE FULL: the DIM ... AT ZP variables take over 48 bytes, or no free
+    run is long enough.
 
   See COMPILING.
 :MID$

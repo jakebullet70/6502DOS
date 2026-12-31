@@ -12,7 +12,7 @@ each. The ASM, SYS, INPUT and WRITE statements are not ported yet.
 
 import sys
 
-from uxc_code import emit
+from uxc_code import em_plain, emit
 from uxc_defs import K_EK_ADDR, K_EK_CONST, K_EK_MEM, K_SEC_BSS, K_SEC_CONST, K_SK_ARRAY, K_SK_LABEL, \
     K_SK_VAR, K_SY_SIGNATURE, K_SY_SIGNED, K_TOP, K_TT_EOL, K_TT_NAME, K_TT_OP, K_TY_BYTE, K_TY_LONG, \
     K_TY_RECORD, K_TY_STR, K_TY_WORD
@@ -472,9 +472,9 @@ def sm_step():
     constant 1 and ended at g.cb_n. The record before it ended where it started and was g.sm_ld
     of the variable, or g.sm_st to it, the store that let ex_held drop the load. The code goes
     back to the load's start, or the add's, and the fixups added since go with it.
-    Trap: a DIM ... AT address, K_SEC_CONST, stays out, as in ex_held: it can be a port."""
+    Trap: a DIM ... AT address that em_plain refuses stays out, as in ex_held: it can be a port."""
     g.sm_done = 0
-    if g.sm_sec == K_SEC_CONST or g.em_end != g.cb_n:
+    if not em_plain() or g.em_end != g.cb_n:
         return
     if g.em_id != g.sm_add and g.em_id != g.sm_sub:
         return

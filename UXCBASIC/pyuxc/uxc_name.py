@@ -27,7 +27,8 @@ UXC-NAME.BL has the rules of the scopes.
 
 from uxc_defs import K_ALIASES, K_CN_SIZE, K_EK_CONST, K_SK_BIND, K_SK_CONST, K_SK_ENUM, \
     K_SK_LABEL, K_SK_SIG, K_SK_SPACE, K_SK_SUB, K_SK_VAR, K_SY_ENUM_PARAMETER, K_SY_FIXED, K_SY_MEMBER, K_SY_SCANNED, \
-    K_SY_SIGNED, K_TT_EOL, K_TT_NAME, K_TT_NUM, K_TT_OP, K_TT_STR, K_TY_BYTE, K_TY_LONG, K_TY_RECORD, K_TY_STR, K_TY_WORD
+    K_SY_SIGNED, K_TT_EOL, K_TT_NAME, K_TT_NUM, K_TT_OP, K_TT_STR, K_TY_BYTE, K_TY_LONG, K_TY_RECORD, K_TY_STR, K_TY_WORD, \
+    K_ZP, K_ZP_SIZE
 import uxc_expr
 import uxc_fold
 import uxc_lex
@@ -276,7 +277,7 @@ def nm_split():
 def nm_at():
     """NM.AT. AT address after the name g.sm_n, of type g.sm_ty, in a DIM. The address is a
     constant. The variable takes no space: its record holds the address, flagged
-    K_SY_FIXED."""
+    K_SY_FIXED. AT ZP takes the first free bytes of the zero page at K_ZP."""
     if g.tk_s != "AT":
         er_syntax()
     if g.sm_cnt != 0 or g.sm_ty == K_TY_STR:
@@ -285,13 +286,17 @@ def nm_at():
     g.nm_at_type = g.sm_ty
     g.nm_at_signed = g.nm_type_signed
     uxc_lex.lx_next()
-    uxc_expr.ex_expr()
-    g.ex_i = g.ex_vn - 1
-    if g.ex_vk[g.ex_i] != K_EK_CONST:
-        er_stop("ADDRESS NOT A CONSTANT")
-    uxc_fold.ex_const_word()
-    g.nm_at_address = g.ex_vv[g.ex_i]
-    g.ex_vn = g.ex_vn - 1
+    if g.tk_t == K_TT_NAME and g.tk_s == "ZP":
+        nm_zero_page()
+    else:
+        uxc_expr.ex_expr()
+        g.ex_i = g.ex_vn - 1
+        if g.ex_vk[g.ex_i] != K_EK_CONST:
+            er_stop("ADDRESS NOT A CONSTANT")
+        uxc_fold.ex_const_word()
+        g.nm_at_address = g.ex_vv[g.ex_i]
+        g.ex_vn = g.ex_vn - 1
+    nm_zero_page_take()
     g.sm_n = g.nm_at_name
     g.sm_ty = g.nm_at_type
     g.sy_name = g.sm_n
@@ -305,6 +310,29 @@ def nm_at():
     g.sy_flags = K_SY_FIXED + g.nm_at_signed * K_SY_SIGNED
     g.sy_cnt = 0
     uxc_sym.sy_add()
+
+
+def nm_zero_page():
+    """NM.ZERO.PAGE. AT ZP, with the token at ZP. Out: g.nm_at_address, the first run of bytes in
+    g.nm_zp_used that is free and long enough for g.nm_at_type, and the token after ZP."""
+    uxc_lex.lx_next()
+    g.ty_code = g.nm_at_type
+    uxc_sym.ty_size()
+    for at in range(K_ZP_SIZE - g.ty_bytes + 1):
+        if max(g.nm_zp_used[at:at + g.ty_bytes]) == 0:
+            g.nm_at_address = K_ZP + at
+            return
+    er_stop("ZERO PAGE FULL")
+
+
+def nm_zero_page_take():
+    """NM.ZERO.PAGE.TAKE. The variable of g.nm_at_type at g.nm_at_address takes its bytes of the
+    zero page at K_ZP, so that a later AT ZP leaves them."""
+    g.ty_code = g.nm_at_type
+    uxc_sym.ty_size()
+    for at in range(g.nm_at_address, g.nm_at_address + g.ty_bytes):
+        if at >= K_ZP and at < K_ZP + K_ZP_SIZE:
+            g.nm_zp_used[at - K_ZP] = 1
 
 
 # Constants

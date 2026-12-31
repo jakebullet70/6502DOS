@@ -18,7 +18,7 @@ import uxc_asm
 import uxc_code
 from uxc_code import emit
 import uxc_dead
-from uxc_defs import K_ORG, K_SK_CONST, K_TY_BYTE
+from uxc_defs import K_ORG, K_SK_CONST, K_TY_BYTE, K_ZP_SIZE
 import uxc_flow
 import uxc_lex
 import uxc_link
@@ -70,6 +70,7 @@ def start(tpl_folder):
     g.rt_n = 0
     g.bs_n = 0
     g.sm_errors_on = 1
+    g.nm_zp_used = [0] * K_ZP_SIZE
     g.as_block = 0
     g.nm_enum_record = 0
     g.rd_type_record = 0

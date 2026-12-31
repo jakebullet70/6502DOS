@@ -23,9 +23,21 @@ On 2026-12-30, smaller code from the compiler, on the branch `compiler-size-spee
 
 - The user asked for S14, S16, S17 and S18 of `docs/TODO.md`, one commit each.
 - S14: the constant 0 into a BYTE or a WORD is an `STZ` a byte, by `sm_zero` in `UXCBASIC/pyuxc/uxc_stmt.py`. It uses the record `T_STZ`,
-  so there is no new asm. `POKE`, `ContentsAt`, a `DIM ... AT` and an array element at a constant index have it too. 3095 bytes in
-  the 54 programs: 496 in the shell's ROM banks, 457 in XBASE's, 323 in EDIT and 253 in XT. No program grew.
-- The build with `--card`, every program compiled: 28.30 s, outer 28.48 s, beside nothing else. It is the new baseline.
+  so there is no new asm. `POKE`, `ContentsAt`, a `DIM ... AT` and an array element at a constant index have it too. 2142 bytes in
+  the 52 programs on the card, 323 of them in EDIT and 253 in XT. In ROM, 150 in the shell's SUBs and 393 in XBASE's.
+- S16: `DIM I AS UBYTE AT ZP` gives a number variable free bytes of `$50` to `$7F`, by `nm_zero_page` in `uxc_name.py`. It passes over the
+  bytes of each `DIM ... AT` above it, and `ZERO PAGE FULL` stops the compile. No program uses it yet.
+- S16: an instruction on a known address below 256 is 2 bytes, by `em_short` in `uxc_code.py`. It has no new asm. `R0` to `R5` and the
+  variables of ZIP at `$50` and up have it. A value just stored there is not loaded again, and `V = V + 1` is an `INC`, by `em_plain`.
+  `$00` and `$01` are left out of that. 1463 bytes in the 52 programs, and in ROM 70 in the shell's SUBs and 125 in XBASE's.
+- **Trap.** The free bytes of ROM banks 3 and 4, and 6 to 8, move by hundreds of bytes from build to build. `rb_improve` in `uxc_rombank.py`
+  looks for the split of the SUBs with random moves, and any change of the code gives another split. After S14 the shell had 26
+  far call veneers, and after S16 it has 35, as before S14.
+- **Trap.** A power cut in a build leaves files of zeros with a new date in `card/sys` and `build`. The next build takes them for fresh. Delete
+  `build/space.json` when it is all zeros, and build with `--force`.
+- The build with `--card`, every program compiled: 28.30 s, outer 28.48 s, beside nothing else, with S14. With S16 and `--force`:
+  28.21 s, outer 28.36 s. The baseline is 28.30 s.
+- S17 and S18 need new asm, and wait for the user's word.
 
 Also on 2026-12-30, the User's Guide:
 

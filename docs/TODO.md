@@ -227,12 +227,15 @@ Programs.
 
 Compiler. The site counts are from a regex scan of `src/` and `lib/`.
 
-- S14. Done. `V = 0` is an `STZ` a byte: `sm_zero` in `UXCBASIC/pyuxc/uxc_stmt.py`. 3095 bytes in
-  the 54 programs, 496 of them in the shell's ROM banks and 457 in XBASE's. A LONG and the start of
-  a `FOR` are as before.
+- S14. Done. `V = 0` is an `STZ` a byte: `sm_zero` in `UXCBASIC/pyuxc/uxc_stmt.py`. 2142 bytes in
+  the 52 programs on the card, and in ROM 150 in the shell's SUBs and 393 in XBASE's. A LONG and the
+  start of a `FOR` are as before.
 - S15. Run-time index checks are on in every program but `GUI.UXI` and `PICKFILE.UXI`: 7 or 12
   bytes at about 700 sites. A release switch takes them out.
-- S16. `DIM ... AT ZP` with zero-page addressing: 1 byte and 1 cycle an access.
+- S16. Done. `DIM ... AT ZP` gives a number variable free bytes of `$50-$7F`. Each access to a known
+  address below 256 is 1 byte and 1 cycle less, for `R0` to `R5` and any other `DIM ... AT` too: 1463
+  bytes in the 52 programs on the card, and in ROM 70 in the shell's SUBs and 125 in XBASE's. Open:
+  no program uses `AT ZP`, and `$A9-$FF` is not given out (F39).
 - S17. Startup veneers: `S_INIT`, `S_PLOT` and `S_EXIT` inlined, about 10 bytes a program. A
   fused `T_IDXB` plus `T_PEEK`: 4 bytes a site. One-caller SUB inlining: 4 bytes a SUB.
 - S18. The far call that reads its target after the `JSR`. It lifts the three-bank limit.
