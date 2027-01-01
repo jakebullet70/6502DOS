@@ -63,6 +63,12 @@ COLOR fg[,bg]
   Sets the text color and the background, 0 to 15 each. Without bg the
   background stays.
   COLOR 1,6
+:COMMAND$
+COMMAND$
+  Returns the command line past the name of the program file, without the
+  spaces before it, or "" when there is none. After BASIC GAME.BAS PLAY it
+  is "PLAY". It stays the same until BASIC ends. See CHAIN.
+  IF COMMAND$="PLAY" THEN PRINT "GO"
 :CONT
 CONT
   Goes on with the program after STOP, END or a break.

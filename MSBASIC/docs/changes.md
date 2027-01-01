@@ -1268,3 +1268,16 @@ are allowed in this target only.
 - `LOAD` enters each line as a typed one, so it gains the most. `CHOMPJR.bas`, 417 lines, loads in 8.1 s in place of
   16.2 s at 8 MHz.
 - Bank 2 holds 14578 bytes, and 1806 bytes are free.
+
+## COMMAND$ (+51 bytes in 6502dos)
+
+- `COMMAND$`, under `CONFIG_COMMANDSTR`, in `6502dos` only, is the command line past the name of the program file,
+  without the spaces before it. It is "" when there is none. It is the fourth keyword of the second list, and the first
+  that is a function. As a statement it is ?SYNTAX ERROR.
+- `UNARY` in `eval.s` sends `TOKEN2` to `COMMANDSTR`, in place of ?SYNTAX ERROR. The other functions take the same time.
+  A statement of the second list in an expression is still ?SYNTAX ERROR.
+- The string is not copied: it stays at `COMMAND_TAIL`, `$0780`, up to its CR.
+- `DOS_BOOT` finds the place past the name and keeps it in `DOS_TAIL`, 1 byte of `IORAM`.
+- `HELPBAS.HLP` has the topic `COMMAND$`.
+- `sim` is byte for byte as before.
+- Bank 2 holds 14629 bytes, and 1755 bytes are free.

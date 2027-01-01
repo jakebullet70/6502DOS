@@ -636,10 +636,31 @@ LCE90:
 .endif
 
 ; ----------------------------------------------------------------------------
+.ifdef CONFIG_COMMANDSTR
+; "COMMAND$": THE COMMAND LINE PAST THE NAME OF THE PROGRAM FILE, UP TO ITS
+; CR. THE STRING STAYS AT COMMAND_TAIL, AS A CONSTANT STAYS IN THE PROGRAM.
+COMMANDSTR:
+        jsr     CHRGET			; the second byte of the token
+        cmp     #TOKEN2_COMMANDSTR
+        bne     SYNERR			; a statement of the second list
+        lda     #CR
+        sta     CHARAC
+        sta     ENDCHR
+        lda     DOS_TAIL
+        ldy     #>COMMAND_TAIL
+        jsr     STRLT2
+        jmp     CHRGET
+.endif
+
 UNARY:
-; A TOKEN PAST MID$ WITH NO CASE IN L2D74 (GO) HAS NO UNFNC ENTRY.
+; A TOKEN PAST MID$ WITH NO CASE IN L2D74 (GO) HAS NO UNFNC ENTRY. IN 6502DOS
+; ONLY TOKEN2 IS LEFT HERE.
         cmp     #TOKEN_MIDSTR+1
+.ifdef CONFIG_COMMANDSTR
+        bcs     COMMANDSTR
+.else
         bcs     SYNERR
+.endif
         asl     a
         pha
         tax

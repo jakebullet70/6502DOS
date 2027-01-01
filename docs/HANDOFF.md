@@ -19,6 +19,14 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-01, MSBASIC has `COMMAND$`, the command line past the name of the program file. It is built and committed:
+
+- 51 bytes of bank 2, 1755 bytes free, and 1 byte of `IORAM`. `MSBASIC/docs/changes.md` has it.
+- `CHOMPJR.BAS` and `CHOMPJR-GAME.BAS` use it in place of a loop of `PEEK`. They need this ROM.
+- Seen in x16emu: no name, no parameters, several words, 70 characters, strings made from it, `LIST`, `SAVE`, `HELP`, after `LOAD` and after
+  a `CHAIN` that fails; then the rounds of CHOMPJR with GAMEKIT, with Esc, and on its own. Not seen: real hardware.
+- The build: 1.59 s, outer 1.80 s.
+
 On 2027-01-01, CHOMPJR uses GAMEKIT. It is built and committed:
 
 - It has its own folder, `card/games/chompjr`: `CHOMPJR.CMD`, the short starter `CHOMPJR.BAS`, and the game, `CHOMPJR-GAME.BAS`, which was

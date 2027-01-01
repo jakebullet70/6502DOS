@@ -15,6 +15,7 @@ DOS_ROW:	.res 1		; TEXTAT: the cursor and the color to restore
 DOS_COLUMN:	.res 1
 DOS_COLOR:	.res 1		; COLOR: the background
 DOS_LOADRUN:	.res 1		; logical file 0 ends with OK if $FF, else with RUN
+DOS_TAIL:	.res 1		; COMMAND$: the low byte of its address, in the page of COMMAND_TAIL
 DOS_FILE	:= DOS_ROW	; LOAD and SAVE: the handle
 DOS_BUFMAX	= 64		; K_READ: bytes a read call
 DOS_BUFHND:	.res 1		; K_READ: the handle whose bytes DOS_BUF holds
@@ -843,6 +844,17 @@ DOS_BOOT:
         cpy     #HIO_NAMEMAX
         bcc     @copy
 @end:
+.ifdef CONFIG_COMMANDSTR
+        dex
+@gap:
+        inx
+        lda     COMMAND_TAIL,x
+        cmp     #' '
+        beq     @gap
+        txa				; the first character past the name, or the CR
+        ora     #<COMMAND_TAIL
+        sta     DOS_TAIL
+.endif
         sty     HIO_NAMELEN
         tya				; the length, not $FF: RUN
         bne     DOS_LOAD
