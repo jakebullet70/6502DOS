@@ -45,8 +45,14 @@ On 2027-01-01, CHOMP is MOONBASE, with a theme of its own. The theme is built an
 - Seen in x16emu, 4 games of 42 s with random keys: the rover, the aliens, the scared aliens, the pod and the crystal. The peak of the
   meter is 21% in the pictures looked at, with 0 missed. Nobody has listened to the sounds. Only maze 1 was reached.
 - The build with `--card`: 3.15 s.
-- The next step is the rule of MOONBASE: the rover lays mines, 3 in each maze. Then `HISCORE.COM` and `GAMEOPT.COM`, which the user has
-  agreed to. Their design and the ideas for more games are in `docs/GAMES.md`.
+- The mines are built and committed. Space lays one in the cell that the rover leaves, 3 in each maze, and `Mines` on row 1 shows how many
+  are left. An alien that comes to a mine scores 200 and goes back to the nest as an escape pod. A mine does nothing to the rover or to a
+  pod, and stays when the rover is caught. It is the cell kind `MINE` in `CELLS`, and `LAY_MINE` and `BLOW_MINE` are its code. No asm.
+  `MOONBASE.COM` is 18671 bytes. The build with `--card`: 3.04 s.
+- Seen in x16emu, 4 games of 42 s with random keys and Space: never more than 3 mines, an alien on a mine leaves as a pod, and the score
+  goes up by 200 each. The peak of the meter is 21% in the pictures looked at, with 0 missed.
+- The next step is `HISCORE.COM`, then `GAMEOPT.COM`. The user has agreed to both. Their design and the ideas for more games are in
+  `docs/GAMES.md`. `GAMETITLE.COM` is proposed there, not agreed.
 
 On 2027-01-01, CHOMP is begun, a maze game in SysBAS. Steps 1 to 5 are committed.
 CHOMP is a working name:

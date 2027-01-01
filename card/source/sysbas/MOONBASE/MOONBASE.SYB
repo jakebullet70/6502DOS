@@ -7,12 +7,14 @@
 ' -- A laser charge scares the aliens for some seconds, and the rover can shoot them. The escape pod
 ' -- of a shot alien flies back to the nest, and a new alien comes out. A crystal shows twice in each
 ' -- maze. With all the ore dug up the next of the 4 mazes starts, and after the last the first.
+' -- The rover can lay 3 mines in each maze. An alien that comes to one goes back to the nest as an
+' -- escape pod. A mine does nothing to the rover or to a pod, and stays when the rover is caught.
 ' -- Points: a piece of ore 10, a laser charge 50, a crystal 100 times the number of the maze, and
-' -- the aliens of one charge 200, 400, 800 and 1600.
+' -- the aliens of one charge 200, 400, 800 and 1600. An alien on a mine 200.
 ' -- It plays on voices 0 to 3 of VERA's 16: what the rover digs up, a shot or a catch, 3 tunes, and
 ' -- the aliens.
 ' --     Arrow keys   the way to go, taken at the next cell that is open that way
-' --     Space        a new game, after GAME OVER
+' --     Space        lays a mine where the rover is, and after GAME OVER starts a new game
 ' --     Esc          ends the program
 ' -- The maze is 20 by 13 cells of 16 by 16 pixels. A cell is four tiles of 8 by 8, one a corner,
 ' -- and a corner is one picture turned over. Layer 0 shows the tiles, and layer 1 the text over
@@ -57,7 +59,7 @@ CONST TILE_COLORS AS UBYTE = $20, FIRST_COLOR AS UBYTE = 32
 
 ' What a cell holds. Each but WALL is also the number of its picture.
 CONST EMPTY AS UBYTE = 0, WALL AS UBYTE = 1, ORE AS UBYTE = 2, CHARGE AS UBYTE = 3
-CONST DOOR AS UBYTE = 4
+CONST DOOR AS UBYTE = 4, MINE AS UBYTE = 9
 
 ' The pictures of a wall's top left corner, by the walls beside it, above it and across from it.
 CONST FULL AS UBYTE = 1, OUTER AS UBYTE = 5, EDGE_ABOVE AS UBYTE = 6, EDGE_BESIDE AS UBYTE = 7
@@ -79,6 +81,8 @@ CONST ORE_POINTS AS UBYTE = 1, CHARGE_POINTS AS UBYTE = 5
 CONST CRYSTAL_POINTS AS UBYTE = 10, FIRST_ALIEN AS UBYTE = 20
 CONST FIRST_LIVES AS UBYTE = 3, PAUSE_FRAMES AS UBYTE = 60
 DIM SCORE AS UWORD
+CONST MINE_POINTS AS UBYTE = 20, FIRST_MINES AS UBYTE = 3
+DIM MINES AS UBYTE                              ' left to lay in this maze
 DIM LIVES AS UBYTE                              ' with the one in play. 0 is the end of the game.
 DIM MAZE AS UBYTE                               ' from 1, and on past the last of the 4 mazes
 DIM PAUSE AS UBYTE                              ' not 0 while all stand still, after a catch or
@@ -210,7 +214,7 @@ DIM LONGEST, PEAK AS UWORD                      ' in lines
 DIM MISSED AS UWORD
 DIM METER_WAIT AS UBYTE
 
-DIM HELD AS UBYTE
+DIM HELD, MINE_KEY AS UBYTE                     ' MINE_KEY is not 0 when Space went down
 
 ' ---- Tile commands ----
 
@@ -299,7 +303,7 @@ END SUB
 ' Writes the pictures, each the top left corner of a cell, and their colors.
 SUB MAKE_PICTURES()
   DIM ROW AS UBYTE
-  VERA.VMEMSET(PICTURES, 0, 288)                ' 9 pictures; EMPTY stays so
+  VERA.VMEMSET(PICTURES, 0, 320)                ' 10 pictures; EMPTY stays so
 
   FOR ROW = 0 TO 7
     PIXELS(FULL, ROW, "33333333")
@@ -346,6 +350,14 @@ SUB MAKE_PICTURES()
   PIXELS(CHARGE, 6, "..788999")
   PIXELS(CHARGE, 7, ".7889999")
 
+  PIXELS(MINE, 1, ".......1")
+  PIXELS(MINE, 2, "..1...11")
+  PIXELS(MINE, 3, "...11222")
+  PIXELS(MINE, 4, "...12222")
+  PIXELS(MINE, 5, "...22233")
+  PIXELS(MINE, 6, "..122366")
+  PIXELS(MINE, 7, "11223669")
+
   PIXELS(DOOR, 7, "66..666.")
 
   VERA.PALETTE(FIRST_COLOR + 1, $0BBC)          ' the edge of the moon rock
@@ -353,7 +365,7 @@ SUB MAKE_PICTURES()
   VERA.PALETTE(FIRST_COLOR + 3, $0445)          ' the rock
   VERA.PALETTE(FIRST_COLOR + 4, $0B62)          ' ore
   VERA.PALETTE(FIRST_COLOR + 5, $0FC5)          ' the light on it
-  VERA.PALETTE(FIRST_COLOR + 6, $0F42)          ' the door, a beam
+  VERA.PALETTE(FIRST_COLOR + 6, $0F42)          ' the door, a beam, and the light of a mine
   VERA.PALETTE(FIRST_COLOR + 7, $006A)          ' a laser charge, from its edge to its middle
   VERA.PALETTE(FIRST_COLOR + 8, $02CF)
   VERA.PALETTE(FIRST_COLOR + 9, $0EFF)
@@ -619,7 +631,7 @@ END FUNCTION
 SUB DIG(PLACE AS UWORD)
   DIM KIND AS UBYTE
   KIND = CELLS(PLACE)
-  IF KIND = EMPTY THEN RETURN
+  IF KIND = EMPTY OR KIND = MINE THEN RETURN
   CELLS(PLACE) = EMPTY
   ORE_LEFT = ORE_LEFT - 1
   DRAW_CELL(PLACE AND 31, PLACE >> 5)
@@ -635,6 +647,19 @@ SUB DIG(PLACE AS UWORD)
     CRYSTAL_WAIT = CRYSTAL_FRAMES
     VERA.SPRITE_SET(CRYSTAL, DEPTH, 2)            ' over the maze and under the text
   ENDIF
+END SUB
+
+' Lays a mine in the cell that the player leaves, or stands in. It lays none past the tunnel, or
+' where ore or another mine is.
+SUB LAY_MINE()
+  IF MINES = 0 THEN RETURN
+  IF CAN_TURN(PLAYER_PLACE) = 0 THEN RETURN
+  IF CELLS(PLAYER_PLACE) <> EMPTY THEN RETURN
+  CELLS(PLAYER_PLACE) = MINE
+  DRAW_CELL(PLAYER_PLACE AND 31, PLAYER_PLACE >> 5)
+  MINES = MINES - 1
+  SHOW_NUMBER(1, 38, MINES, 2)
+  SWEEP(SOUND_VOICE.ORE, 700, -60, 8, PULSE)
 END SUB
 
 ' Puts the player at its start, on its way to the left.
@@ -657,7 +682,8 @@ SUB START_PLAYER()
   VERA.SPRITE_SET(PLAYER, DEPTH, 2)             ' over the maze and under the text
 END SUB
 
-' Reads the keys into HELD, and the arrow key that went down since the last call into WANTED.
+' Reads the keys into HELD, and the keys that went down since the last call into WANTED, an arrow
+' key, and MINE_KEY.
 SUB READ_KEYS()
   DIM PRESSED AS UBYTE
   PRESSED = HELD XOR $FF
@@ -667,6 +693,7 @@ SUB READ_KEYS()
   IF PRESSED AND KEYS.HELD_KEY.LEFT THEN WANTED = WAY.LEFT
   IF PRESSED AND KEYS.HELD_KEY.DOWN THEN WANTED = WAY.DOWN
   IF PRESSED AND KEYS.HELD_KEY.UP THEN WANTED = WAY.UP
+  MINE_KEY = PRESSED AND KEYS.HELD_KEY.SPACE
 END SUB
 
 ' Moves the player one pixel. It turns in the middle of a cell, and turns back anywhere. A wall
@@ -973,6 +1000,16 @@ SUB TURN_ALIEN(ALIEN AS UBYTE)
   ALIEN_GOING(ALIEN) = BEST
 END SUB
 
+' Blows up the mine at PLACE in CELLS under alien ALIEN.
+SUB BLOW_MINE(ALIEN AS UBYTE, PLACE AS UWORD)
+  CELLS(PLACE) = EMPTY
+  DRAW_CELL(PLACE AND 31, PLACE >> 5)
+  ALIEN_SCARED(ALIEN) = 0
+  ALIEN_ERRAND(ALIEN) = ERRAND.SHOT
+  ADD_SCORE(MINE_POINTS)
+  SWEEP(SOUND_VOICE.EVENTS, 4000, -130, 28, NOISE)
+END SUB
+
 ' Moves alien ALIEN one pixel.
 SUB STEP_ALIEN(ALIEN AS UBYTE)
   DIM PIXEL AS UBYTE, PLACE AS UWORD
@@ -996,6 +1033,7 @@ SUB STEP_ALIEN(ALIEN AS UBYTE)
           ALIEN_GOING(ALIEN) = WAY.UP
         ENDIF
     END SELECT
+    IF CELLS(PLACE) = MINE AND ALIEN_ERRAND(ALIEN) = ERRAND.ROAMING THEN BLOW_MINE(ALIEN, PLACE)
   ENDIF
   ALIEN_PIXEL(ALIEN) = PIXEL
 END SUB
@@ -1280,6 +1318,8 @@ SUB START_MAZE()
   MAKE_MAZE()
   DRAW_MAZE()
   SHOW_NUMBER(0, 29, MAZE, 3)
+  MINES = FIRST_MINES
+  SHOW_NUMBER(1, 38, MINES, 2)
   START_ALL()
   LAST_TICK = DOS.TICKS()
   NEXT_FRAME()
@@ -1287,7 +1327,7 @@ END SUB
 
 ' Starts a new game.
 SUB START_GAME()
-  VERA.FILL(1, 0, 40, 1, 32, TEXT_COLOR)        ' GAME OVER
+  VERA.FILL(1, 0, 33, 1, 32, TEXT_COLOR)        ' GAME OVER
   SCORE = 0
   ADD_SCORE(0)
   LIVES = FIRST_LIVES
@@ -1381,6 +1421,7 @@ MAKE_CRYSTAL()
 MAKE_TONES()
 TILES(MAP_64_BY_32, MAP, PICTURES)
 VERA.PRINTAT(0, 0, "Score      0  MOONBASE   Maze    Lives", TEXT_COLOR)
+VERA.PRINTAT(1, 33, "Mines", TEXT_COLOR)
 VERA.PRINTAT(METER_ROW, 0, "Frame    %  Peak    %  Missed", TEXT_COLOR)
 
 METER_WAIT = METER_FRAMES
@@ -1399,6 +1440,7 @@ DO
     PAUSE = PAUSE - 1
     IF PAUSE = 0 THEN GO_ON()
   ELSE
+    IF MINE_KEY THEN LAY_MINE()
     MOVE_PLAYER()
     MOVE_ALIENS()
     MEET_ALIENS()
