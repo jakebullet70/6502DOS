@@ -1,7 +1,8 @@
 '=============================================================================================
 ' -- CHOMP
 ' -- a maze game on VERA's tiles and sprites, 320 by 240 pixels. The player goes through the maze
-' -- and eats its dots.
+' -- and eats its dots. Four ghosts hunt the player. A ghost that catches the player sends all five
+' -- back to their starts, and the dots eaten stay eaten.
 ' --     Arrow keys   the way to go, taken at the next cell that is open that way
 ' --     Esc          ends the program
 ' -- The maze is 20 by 13 cells of 16 by 16 pixels. A cell is four tiles of 8 by 8, one a corner,
@@ -87,6 +88,45 @@ CONST PLAYER_SPEED AS UBYTE = 24, EAT_PIXEL AS UBYTE = 12
 ' FACING. WANTED is the way of the last arrow key.
 DIM PLAYER_PLACE AS UWORD, PLAYER_PIXEL AS UBYTE, PLAYER_PART AS UBYTE
 DIM FACING AS ENUM.WAY, WANTED AS ENUM.WAY
+DIM PLAYER_LEFT AS UWORD, PLAYER_TOP AS UWORD   ' its place on the screen
+
+' ---- The ghosts ----
+
+' How each ghost hunts: CHASER goes to the player, AMBUSHER to 4 cells ahead of the player, and
+' FLANKER to the far side of the player from CHASER. SHY goes to the player from afar, and to its
+' corner when it is near.
+ENUM GHOST_KIND
+  CHASER, AMBUSHER, FLANKER, SHY
+END ENUM
+CONST LAST_GHOST AS UBYTE = 3, AHEAD_CELLS AS UBYTE = 4, SHY_CELLS AS UBYTE = 8
+
+' Ghost 0 to 3 is sprite 1 to 4. The 6 shapes follow the player's. Each ghost has 16 colors of its
+' own, from 48 on.
+CONST GHOST_SPRITE AS UBYTE = 1, GHOST_SHAPES AS UWORD = PLAYER_SHAPES + 24
+CONST GHOST_COLORS AS UBYTE = 48
+CONST GHOST_BODY AS UBYTE = 1, GHOST_WHITE AS UBYTE = 2, GHOST_PUPIL AS UBYTE = 3
+
+' CHASER starts above the door, and the others in the pen, at columns 10 to 12.
+CONST EXIT_COLUMN AS UBYTE = 10, EXIT_ROW AS UBYTE = 4, PEN_ROW AS UBYTE = 6
+
+' The speed is in sixteenths of a pixel a frame. The ghosts go to their corners for SCATTER_FRAMES,
+' then hunt for HUNT_FRAMES, and so on. A ghost within CATCH_PIXELS across and down has the player.
+CONST GHOST_SPEED AS UBYTE = 22, PEN_FRAMES AS UWORD = 180
+CONST SCATTER_FRAMES AS UWORD = 300, HUNT_FRAMES AS UWORD = 1200
+CONST CATCH_PIXELS AS UBYTE = 8, CAUGHT_FRAMES AS UBYTE = 60
+
+' Each ghost is GHOST_PIXEL pixels past its cell, the WAY in GHOST_GOING, as the player is.
+' GHOST_WAIT is the frames it still waits. GHOST_LEAVING is 1 until it is out of the pen: it can
+' go through the door.
+DIM GHOST_PLACE(4) AS UWORD, GHOST_PIXEL(4) AS UBYTE, GHOST_PART(4) AS UBYTE
+DIM GHOST_GOING(4) AS UBYTE, GHOST_WAIT(4) AS UWORD, GHOST_LEAVING(4) AS UBYTE
+DIM GHOST_LEFT(4) AS UWORD, GHOST_TOP(4) AS UWORD
+DIM SCATTER AS UBYTE, MODE_WAIT AS UWORD
+DIM TARGET_COLUMN AS BYTE, TARGET_ROW AS BYTE   ' AIM sets them. They can be outside the maze.
+DIM CAUGHT_WAIT AS UBYTE                        ' not 0 while all stand still after a catch
+
+' SPRITE_PLACE sets them, in pixels.
+DIM SPRITE_LEFT AS UWORD, SPRITE_TOP AS UWORD
 
 ' ---- The frame meter ----
 
@@ -285,6 +325,44 @@ SUB DRAW_MAZE()
   NEXT
 END SUB
 
+' ---- The moves ----
+
+' Returns the place in CELLS of the cell after PLACE, the way GOING. Columns 0 and 21, past the two
+' ends of the tunnel, are one place.
+FUNCTION NEXT_PLACE(PLACE AS UWORD, GOING AS UBYTE) AS UWORD
+  DIM COLUMN AS UBYTE
+  PLACE = PLACE + CELL_STEP(GOING)
+  COLUMN = PLACE AND 31
+  IF COLUMN = 0 THEN RETURN PLACE + (MAZE_WIDTH + 1)
+  IF COLUMN > MAZE_WIDTH THEN RETURN PLACE - (MAZE_WIDTH + 1)
+  RETURN PLACE
+END FUNCTION
+
+' Returns 1 when PLACE is in columns 1 to 20.
+' Trap: the cells past the tunnel are EMPTY all around. A turn there leaves the maze.
+FUNCTION CAN_TURN(PLACE AS UWORD) AS UBYTE
+  DIM COLUMN AS UBYTE
+  COLUMN = PLACE AND 31
+  RETURN COLUMN <> 0 AND COLUMN <= MAZE_WIDTH
+END FUNCTION
+
+' Puts the top left of a sprite in SPRITE_LEFT and SPRITE_TOP: PIXEL pixels past the cell at PLACE,
+' the way GOING.
+SUB SPRITE_PLACE(PLACE AS UWORD, GOING AS UBYTE, PIXEL AS UBYTE)
+  SPRITE_LEFT = ((PLACE AND 31) << 4) - CELL_PIXELS
+  SPRITE_TOP = (PLACE >> 5) << 4
+  SELECT CASE GOING
+    CASE WAY.RIGHT
+      SPRITE_LEFT = SPRITE_LEFT + PIXEL
+    CASE WAY.LEFT
+      SPRITE_LEFT = SPRITE_LEFT - PIXEL
+    CASE WAY.DOWN
+      SPRITE_TOP = SPRITE_TOP + PIXEL
+    CASE WAY.UP
+      SPRITE_TOP = SPRITE_TOP - PIXEL
+  END SELECT
+END SUB
+
 ' ---- The player ----
 
 ' Returns the color of a pixel of the player, 0 where the maze shows. ALONG is 0 to 15 from the
@@ -364,6 +442,9 @@ SUB START_PLAYER()
   FACING = WAY.LEFT
   WANTED = WAY.LEFT
   EAT(PLAYER_START)
+  SPRITE_PLACE(PLAYER_START, FACING, 0)
+  PLAYER_LEFT = SPRITE_LEFT
+  PLAYER_TOP = SPRITE_TOP
   VERA.SPRITE_SET(PLAYER, WIDTH, 1)             ' 16 pixels
   VERA.SPRITE_SET(PLAYER, HEIGHT, 1)
   VERA.SPRITE_SET(PLAYER, PALETTE, 2)           ' the colors of the tiles
@@ -383,13 +464,10 @@ SUB READ_KEYS()
 END SUB
 
 ' Moves the player one pixel. It turns in the middle of a cell, and turns back anywhere. A wall
-' stops it. Columns 0 and 21, past the two ends of the tunnel, are one place.
+' stops it.
 SUB STEP_PLAYER()
-  DIM COLUMN AS UBYTE
   IF PLAYER_PIXEL = 0 THEN
-    ' Trap: the cells past the tunnel are EMPTY all around. A turn there leaves the maze.
-    COLUMN = PLAYER_PLACE AND 31
-    IF COLUMN <> 0 AND COLUMN <= MAZE_WIDTH THEN
+    IF CAN_TURN(PLAYER_PLACE) THEN
       IF IS_OPEN(PLAYER_PLACE + CELL_STEP(WANTED)) THEN FACING = WANTED
     ENDIF
     IF IS_OPEN(PLAYER_PLACE + CELL_STEP(FACING)) = 0 THEN RETURN
@@ -403,10 +481,7 @@ SUB STEP_PLAYER()
   IF PLAYER_PIXEL = EAT_PIXEL THEN EAT(PLAYER_PLACE + CELL_STEP(FACING))
   IF PLAYER_PIXEL = CELL_PIXELS THEN
     PLAYER_PIXEL = 0
-    PLAYER_PLACE = PLAYER_PLACE + CELL_STEP(FACING)
-    COLUMN = PLAYER_PLACE AND 31
-    IF COLUMN = 0 THEN PLAYER_PLACE = PLAYER_PLACE + (MAZE_WIDTH + 1)
-    IF COLUMN > MAZE_WIDTH THEN PLAYER_PLACE = PLAYER_PLACE - (MAZE_WIDTH + 1)
+    PLAYER_PLACE = NEXT_PLACE(PLAYER_PLACE, FACING)
   ENDIF
 END SUB
 
@@ -417,34 +492,262 @@ SUB MOVE_PLAYER()
     PLAYER_PART = PLAYER_PART - 16
     STEP_PLAYER()
   LOOP
+  SPRITE_PLACE(PLAYER_PLACE, FACING, PLAYER_PIXEL)
+  PLAYER_LEFT = SPRITE_LEFT
+  PLAYER_TOP = SPRITE_TOP
 END SUB
 
 ' Shows the player where it is. The mouth goes half open, open, half open and closed in each cell.
 SUB SHOW_PLAYER()
-  DIM LEFT AS UWORD, TOP AS UWORD, SHAPE AS UWORD, FLIP_BITS AS UBYTE
-  LEFT = ((PLAYER_PLACE AND 31) << 4) - CELL_PIXELS
-  TOP = (PLAYER_PLACE >> 5) << 4
+  DIM SHAPE AS UWORD, FLIP_BITS AS UBYTE
   SHAPE = (PLAYER_PIXEL >> 2) + 1
   IF SHAPE > 2 THEN SHAPE = 4 - SHAPE
+  IF FACING >= WAY.DOWN THEN SHAPE = SHAPE + 3
   FLIP_BITS = 0
-  SELECT CASE FACING
-    CASE WAY.RIGHT
-      LEFT = LEFT + PLAYER_PIXEL
-    CASE WAY.LEFT
-      LEFT = LEFT - PLAYER_PIXEL
-      FLIP_BITS = 1
-    CASE WAY.DOWN
-      TOP = TOP + PLAYER_PIXEL
-      SHAPE = SHAPE + 3
-    CASE WAY.UP
-      TOP = TOP - PLAYER_PIXEL
-      SHAPE = SHAPE + 3
-      FLIP_BITS = 2
-  END SELECT
+  IF FACING = WAY.LEFT THEN FLIP_BITS = 1
+  IF FACING = WAY.UP THEN FLIP_BITS = 2
   VERA.SPRITE_SHAPE(PLAYER, PLAYER_SHAPES + (SHAPE << 2))
   VERA.SPRITE_SET(PLAYER, FLIP, FLIP_BITS)
-  VERA.SPRITE_MOVE(PLAYER, LEFT, TOP)
+  VERA.SPRITE_MOVE(PLAYER, PLAYER_LEFT, PLAYER_TOP)
 END SUB
+
+' ---- The ghosts ----
+
+' Returns the color of a pixel of a ghost, 0 where the maze shows. LOOK is the way of the eyes: 0
+' right, 1 down, 2 up. FEET is 0 or 2, the two pictures of its feet.
+FUNCTION GHOST_COLOR(COLUMN AS UBYTE, ROW AS UBYTE, LOOK AS UBYTE, FEET AS UBYTE) AS UBYTE
+  DIM SIDE AS WORD, HEIGHT AS WORD, PUPIL_COLUMN AS UBYTE, PUPIL_ROW AS UBYTE
+  IF ROW < 8 THEN
+    SIDE = COLUMN                               ' both in half pixels from the middle
+    SIDE = SIDE * 2 - 15
+    HEIGHT = ROW
+    HEIGHT = HEIGHT * 2 - 15
+    IF SIDE * SIDE + HEIGHT * HEIGHT > 196 THEN RETURN 0
+  ELSE
+    IF COLUMN = 0 OR COLUMN = 15 OR ROW = 15 THEN RETURN 0
+    IF ROW >= 13 AND ((COLUMN + FEET) AND 3) < 2 THEN RETURN 0
+  ENDIF
+
+  ' The eyes are columns 3 to 6 and 9 to 12, rows 4 to 8, with their corners cut.
+  IF COLUMN > 7 THEN COLUMN = COLUMN - 6
+  IF COLUMN < 3 OR COLUMN > 6 OR ROW < 4 OR ROW > 8 THEN RETURN GHOST_BODY
+  PUPIL_COLUMN = 4
+  PUPIL_ROW = 6
+  IF LOOK = 0 THEN PUPIL_COLUMN = 5
+  IF LOOK = 1 THEN PUPIL_ROW = 7
+  IF LOOK = 2 THEN PUPIL_ROW = 4
+  ' 2 by 2 pixels. A difference below 0 wraps to a large one.
+  IF COLUMN - PUPIL_COLUMN < 2 AND ROW - PUPIL_ROW < 2 THEN RETURN GHOST_PUPIL
+  IF (COLUMN = 3 OR COLUMN = 6) AND (ROW = 4 OR ROW = 8) THEN RETURN GHOST_BODY
+  RETURN GHOST_WHITE
+END FUNCTION
+
+' Gives ghost GHOST its sprite and its colors, the body in COLOR.
+SUB MAKE_GHOST(GHOST AS UBYTE, COLOR AS UWORD)
+  DIM SPRITE AS UBYTE, COLORS AS UBYTE
+  SPRITE = GHOST + GHOST_SPRITE
+  COLORS = (GHOST << 4) + GHOST_COLORS
+  VERA.PALETTE(COLORS + GHOST_BODY, COLOR)
+  VERA.PALETTE(COLORS + GHOST_WHITE, $0FFF)
+  VERA.PALETTE(COLORS + GHOST_PUPIL, $0029)
+  VERA.SPRITE_SET(SPRITE, WIDTH, 1)             ' 16 pixels
+  VERA.SPRITE_SET(SPRITE, HEIGHT, 1)
+  VERA.SPRITE_SET(SPRITE, PALETTE, COLORS >> 4)
+  VERA.SPRITE_SET(SPRITE, DEPTH, 2)             ' over the maze and under the text
+END SUB
+
+' Writes the ghosts' shapes, for each way of the eyes the two pictures of the feet, and makes the
+' four ghosts. To the left is the shape to the right turned over.
+SUB MAKE_GHOSTS()
+  DIM LOOK AS UBYTE, FEET AS UBYTE, ROW AS UBYTE, COLUMN AS UBYTE
+  DIM LEFT_PIXEL AS UBYTE, RIGHT_PIXEL AS UBYTE
+  VERA.ADDRESS_LOW = 0
+  VERA.ADDRESS_MIDDLE = SHAPES_HIGH + 3         ' past the player's 768 bytes
+  VERA.ADDRESS_HIGH = $10                       ' 1 byte on after each write
+  FOR LOOK = 0 TO 2
+    FOR FEET = 0 TO 2 STEP 2
+      FOR ROW = 0 TO 15
+        FOR COLUMN = 0 TO 14 STEP 2
+          LEFT_PIXEL = GHOST_COLOR(COLUMN, ROW, LOOK, FEET)
+          RIGHT_PIXEL = GHOST_COLOR(COLUMN + 1, ROW, LOOK, FEET)
+          VERA.DATA0 = (LEFT_PIXEL << 4) OR RIGHT_PIXEL
+        NEXT
+      NEXT
+    NEXT
+  NEXT
+  MAKE_GHOST(GHOST_KIND.CHASER, $0F34)
+  MAKE_GHOST(GHOST_KIND.AMBUSHER, $0C6F)
+  MAKE_GHOST(GHOST_KIND.FLANKER, $03DD)
+  MAKE_GHOST(GHOST_KIND.SHY, $0F92)
+END SUB
+
+' Puts the place of ghost GHOST on the screen in GHOST_LEFT and GHOST_TOP.
+SUB PLACE_GHOST(GHOST AS UBYTE)
+  SPRITE_PLACE(GHOST_PLACE(GHOST), GHOST_GOING(GHOST), GHOST_PIXEL(GHOST))
+  GHOST_LEFT(GHOST) = SPRITE_LEFT
+  GHOST_TOP(GHOST) = SPRITE_TOP
+END SUB
+
+' Puts the ghosts at their starts. They leave the pen one after another.
+SUB START_GHOSTS()
+  DIM GHOST AS UBYTE, PLACE AS UWORD, WAIT AS UWORD
+  PLACE = PEN_ROW * ONE_ROW + EXIT_COLUMN - 1
+  WAIT = 0
+  FOR GHOST = 0 TO LAST_GHOST
+    GHOST_PLACE(GHOST) = PLACE + GHOST
+    GHOST_PIXEL(GHOST) = 0
+    GHOST_PART(GHOST) = 0
+    GHOST_GOING(GHOST) = WAY.UP
+    GHOST_WAIT(GHOST) = WAIT
+    GHOST_LEAVING(GHOST) = 1
+    WAIT = WAIT + PEN_FRAMES
+  NEXT
+  GHOST_PLACE(GHOST_KIND.CHASER) = EXIT_ROW * ONE_ROW + EXIT_COLUMN
+  GHOST_LEAVING(GHOST_KIND.CHASER) = 0
+  FOR GHOST = 0 TO LAST_GHOST
+    PLACE_GHOST(GHOST)
+  NEXT
+  SCATTER = 1
+  MODE_WAIT = SCATTER_FRAMES
+END SUB
+
+' Puts the cell that ghost GHOST goes to in TARGET_COLUMN and TARGET_ROW.
+SUB AIM(GHOST AS UBYTE)
+  DIM PLACE AS UWORD, ACROSS AS BYTE, DOWN AS BYTE
+  IF GHOST_LEAVING(GHOST) THEN
+    TARGET_COLUMN = EXIT_COLUMN
+    TARGET_ROW = EXIT_ROW
+    RETURN
+  ENDIF
+  IF SCATTER = 0 THEN
+    TARGET_COLUMN = PLAYER_PLACE AND 31
+    TARGET_ROW = PLAYER_PLACE >> 5
+    SELECT CASE GHOST
+      CASE GHOST_KIND.CHASER
+        RETURN
+      CASE GHOST_KIND.AMBUSHER
+        IF FACING = WAY.RIGHT THEN TARGET_COLUMN = TARGET_COLUMN + AHEAD_CELLS
+        IF FACING = WAY.LEFT THEN TARGET_COLUMN = TARGET_COLUMN - AHEAD_CELLS
+        IF FACING = WAY.DOWN THEN TARGET_ROW = TARGET_ROW + AHEAD_CELLS
+        IF FACING = WAY.UP THEN TARGET_ROW = TARGET_ROW - AHEAD_CELLS
+        RETURN
+      CASE GHOST_KIND.FLANKER
+        PLACE = GHOST_PLACE(GHOST_KIND.CHASER)
+        TARGET_COLUMN = TARGET_COLUMN * 2 - (PLACE AND 31)
+        TARGET_ROW = TARGET_ROW * 2 - (PLACE >> 5)
+        RETURN
+      CASE GHOST_KIND.SHY
+        PLACE = GHOST_PLACE(GHOST)
+        ACROSS = TARGET_COLUMN - (PLACE AND 31)
+        DOWN = TARGET_ROW - (PLACE >> 5)
+        IF ACROSS < 0 THEN ACROSS = -ACROSS
+        IF DOWN < 0 THEN DOWN = -DOWN
+        IF ACROSS + DOWN > SHY_CELLS THEN RETURN
+    END SELECT
+  ENDIF
+  ' Its corner of the maze.
+  TARGET_COLUMN = 1
+  IF GHOST AND 1 THEN TARGET_COLUMN = MAZE_WIDTH
+  TARGET_ROW = 1
+  IF GHOST AND 2 THEN TARGET_ROW = MAZE_HEIGHT
+END SUB
+
+' Turns ghost GHOST, in the middle of a cell, the open way that brings it nearest to its target in
+' a straight line. It turns back only where no other way is open.
+SUB TURN_GHOST(GHOST AS UBYTE)
+  DIM PLACE AS UWORD, KIND AS UBYTE, GOING AS UBYTE, BACK AS UBYTE, BEST AS UBYTE
+  DIM ACROSS AS BYTE, DOWN AS BYTE, GAIN AS BYTE, BEST_GAIN AS BYTE
+  PLACE = GHOST_PLACE(GHOST)
+  IF CAN_TURN(PLACE) = 0 THEN RETURN
+  AIM(GHOST)
+  ACROSS = TARGET_COLUMN - (PLACE AND 31)
+  DOWN = TARGET_ROW - (PLACE >> 5)
+  BACK = GHOST_GOING(GHOST) XOR 1
+  BEST = BACK
+  BEST_GAIN = -128
+  ' A step right changes the square of the distance by 1 - 2 * ACROSS, so the way with the largest
+  ' of ACROSS, -ACROSS, DOWN and -DOWN is the nearest.
+  FOR GOING = WAY.RIGHT TO WAY.UP
+    IF GOING <> BACK THEN
+      KIND = CELLS(PLACE + CELL_STEP(GOING))
+      IF KIND <> WALL AND (KIND <> DOOR OR GHOST_LEAVING(GHOST)) THEN
+        GAIN = ACROSS
+        IF GOING >= WAY.DOWN THEN GAIN = DOWN
+        IF GOING AND 1 THEN GAIN = -GAIN
+        IF GAIN > BEST_GAIN THEN
+          BEST_GAIN = GAIN
+          BEST = GOING
+        ENDIF
+      ENDIF
+    ENDIF
+  NEXT
+  GHOST_GOING(GHOST) = BEST
+END SUB
+
+' Moves ghost GHOST one pixel.
+SUB STEP_GHOST(GHOST AS UBYTE)
+  DIM PIXEL AS UBYTE, PLACE AS UWORD
+  IF GHOST_PIXEL(GHOST) = 0 THEN TURN_GHOST(GHOST)
+  PIXEL = GHOST_PIXEL(GHOST) + 1
+  IF PIXEL = CELL_PIXELS THEN
+    PIXEL = 0
+    PLACE = NEXT_PLACE(GHOST_PLACE(GHOST), GHOST_GOING(GHOST))
+    GHOST_PLACE(GHOST) = PLACE
+    IF PLACE >> 5 = EXIT_ROW THEN GHOST_LEAVING(GHOST) = 0
+  ENDIF
+  GHOST_PIXEL(GHOST) = PIXEL
+END SUB
+
+' Moves the ghosts for one frame.
+SUB MOVE_GHOSTS()
+  DIM GHOST AS UBYTE, PART AS UBYTE
+  MODE_WAIT = MODE_WAIT - 1
+  IF MODE_WAIT = 0 THEN
+    SCATTER = SCATTER XOR 1
+    MODE_WAIT = HUNT_FRAMES
+    IF SCATTER THEN MODE_WAIT = SCATTER_FRAMES
+  ENDIF
+  FOR GHOST = 0 TO LAST_GHOST
+    IF GHOST_WAIT(GHOST) <> 0 THEN
+      GHOST_WAIT(GHOST) = GHOST_WAIT(GHOST) - 1
+    ELSE
+      PART = GHOST_PART(GHOST) + GHOST_SPEED
+      DO WHILE PART >= 16
+        PART = PART - 16
+        STEP_GHOST(GHOST)
+      LOOP
+      GHOST_PART(GHOST) = PART
+      PLACE_GHOST(GHOST)
+    ENDIF
+  NEXT
+END SUB
+
+' Shows the ghosts where they are. The feet change twice in each cell.
+SUB SHOW_GHOSTS()
+  DIM GHOST AS UBYTE, SPRITE AS UBYTE, GOING AS UBYTE, SHAPE AS UWORD
+  FOR GHOST = 0 TO LAST_GHOST
+    SPRITE = GHOST + GHOST_SPRITE
+    GOING = GHOST_GOING(GHOST)
+    SHAPE = GHOST_PIXEL(GHOST) >> 3
+    IF GOING = WAY.DOWN THEN SHAPE = SHAPE + 2
+    IF GOING = WAY.UP THEN SHAPE = SHAPE + 4
+    VERA.SPRITE_SHAPE(SPRITE, GHOST_SHAPES + (SHAPE << 2))
+    VERA.SPRITE_SET(SPRITE, FLIP, GOING = WAY.LEFT)
+    VERA.SPRITE_MOVE(SPRITE, GHOST_LEFT(GHOST), GHOST_TOP(GHOST))
+  NEXT
+END SUB
+
+' Returns 1 when a ghost has the player.
+FUNCTION IS_CAUGHT() AS UBYTE
+  DIM GHOST AS UBYTE
+  FOR GHOST = 0 TO LAST_GHOST
+    ' A distance below 0 wraps to a large one.
+    IF GHOST_LEFT(GHOST) - PLAYER_LEFT + CATCH_PIXELS < CATCH_PIXELS * 2 THEN
+      IF GHOST_TOP(GHOST) - PLAYER_TOP + CATCH_PIXELS < CATCH_PIXELS * 2 THEN RETURN 1
+    ENDIF
+  NEXT
+  RETURN 0
+END FUNCTION
 
 ' ---- The frame meter ----
 
@@ -513,10 +816,12 @@ VERA.FILL(0, 0, 40, 30, 32, TEXT_COLOR)
 VERA.VMEMSET(MAP, 0, MAP_BYTES)
 MAKE_PICTURES()
 MAKE_PLAYER()
+MAKE_GHOSTS()
 TILES(MAP_64_BY_32, MAP, PICTURES)
 MAKE_MAZE()
 DRAW_MAZE()
 START_PLAYER()
+START_GHOSTS()
 VERA.PRINTAT(0, 17, "CHOMP", TEXT_COLOR)
 VERA.PRINTAT(METER_ROW, 0, "Frame    %  Peak    %  Missed", TEXT_COLOR)
 
@@ -525,9 +830,20 @@ LAST_TICK = DOS.TICKS()
 DO
   NEXT_FRAME()
   SHOW_PLAYER()                                 ' first, while VERA draws no line of the maze
+  SHOW_GHOSTS()
   READ_KEYS()
   IF HELD AND KEYS.HELD_KEY.ESC THEN EXIT DO
-  MOVE_PLAYER()
+  IF CAUGHT_WAIT = 0 THEN
+    MOVE_PLAYER()
+    MOVE_GHOSTS()
+    IF IS_CAUGHT() THEN CAUGHT_WAIT = CAUGHT_FRAMES
+  ELSE
+    CAUGHT_WAIT = CAUGHT_WAIT - 1
+    IF CAUGHT_WAIT = 0 THEN
+      START_PLAYER()
+      START_GHOSTS()
+    ENDIF
+  ENDIF
   MEASURE()
   SHOW_METER()
 LOOP
@@ -537,5 +853,5 @@ LOOP
 DO WHILE KEYS.GETEXTKEY() <> 0
 LOOP
 ' Trap: with layer 1 off the DOS sets up the whole screen when the program ends, and that gives
-' the palette back. With layer 1 on, colors 33 to 41 stay changed.
+' the palette back. With layer 1 on, colors 33 to 99 stay changed.
 VIDEO = VIDEO AND $DF

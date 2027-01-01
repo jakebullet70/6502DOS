@@ -19,9 +19,10 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-On 2027-01-01, CHOMP is begun, a maze game in SysBAS. Steps 1 and 2 are built and committed. CHOMP is a working name:
+On 2027-01-01, CHOMP is begun, a maze game in SysBAS. Steps 1 to 3 are committed.
+CHOMP is a working name:
 
-- The source is `src/utils/chomp/CHOMP.SYB`, and the program is `C:\games\CHOMP.COM`, 7159 bytes. `GAME_PROGRAMS` in `tools/build.py` names
+- The source is `src/utils/chomp/CHOMP.SYB`, and the program is `C:\games\CHOMP.COM`, 10633 bytes. `GAME_PROGRAMS` in `tools/build.py` names
   the programs that go to `card/games`.
 - Step 1, done: the maze of 20 by 13 cells, its 120 dots and pellets, the frame meter, and Esc. It has no asm of its own, and the kernel is as
   before. `TILES` and `PUT_TILE` are in the program. They go to `lib/VERA.SYI` once they have proved good.
@@ -29,17 +30,21 @@ On 2027-01-01, CHOMP is begun, a maze game in SysBAS. Steps 1 and 2 are built an
 - Step 2, done: the player, sprite 0, with its 6 shapes at VRAM $0A000. An arrow key gives the way, and the player takes it at the next cell
   that is open that way. It turns back anywhere, goes through the tunnel, and eats dots and pellets. No asm. `STEP_PLAYER` moves it one
   pixel, and `PLAYER_SPEED` is 1.5 pixels a frame. With every dot eaten nothing happens yet. There is no score, and no step has one.
-- **Trap.** The cells past the two ends of the tunnel, columns 0 and 21, are EMPTY all around. `STEP_PLAYER` takes no turn there. The ghosts
-  need the same rule.
-- Open, in this order: 3, four ghosts; 4, power pellets, fruit, lives and more mazes; 5, sound, with `NOTE` and `QUIET` on
+- **Trap.** The cells past the two ends of the tunnel, columns 0 and 21, are EMPTY all around. `CAN_TURN` keeps the player and the ghosts
+  from a turn there.
+- Step 3, done: four ghosts, sprites 1 to 4, with 6 shapes at VRAM $0A300 and colors 48 to 111. No asm. `AIM` gives each its target: the
+  player, 4 cells ahead of the player, the far side of the player from the first ghost, and the player from afar only. They go to their
+  corners for 5 s, then hunt for 20 s. They leave the pen 3 s apart. `GHOST_SPEED` is 1.375 pixels a frame.
+- A ghost that catches the player stops all for 1 s, and then all start again. The dots eaten stay eaten. Lives are in step 4.
+- Open, in this order: 4, power pellets, fruit, lives and more mazes; 5, sound, with `NOTE` and `QUIET` on
   VERA's 16 voices; 6, a comparison on the Pi 4.
 - The game to compare with is Chase Vault 1.0 by SlithyMatt, in `C:\8bitProgramming\chasevault\game`. It runs on the stock ROM R49 only. It is
   GPL-3.0, and 6502DOS is MIT: take no code and no pictures from it.
-- Seen in x16emu, on a scratch copy of the card, with the ways from a script in place of the keys: the player, and the meter at 5% with 0
-  missed, 2% before step 2. In 60,000 random steps it stays in the maze and eats all 120 dots. Its shapes take 22 ticks at the start.
-  Not tested: step 2 with the keyboard, and the Pi.
+- Seen in x16emu, on a scratch copy of the card, with random ways in place of the keys: the player and the ghosts, and the meter at 12% to
+  16% with 0 missed, 5% before step 3. In 30,000 frames no ghost goes into a wall or back into the pen, and they catch the player 53 times.
+  SHY, the fourth, has no catch in it. The shapes take 35 ticks at the start. Not tested: step 3 with the keyboard, and the Pi.
 - CHOMP has no topic in `HELP.HLP` and does not take `-?`. README says that `C:\games` is empty. A release would hold CHOMP as it is.
-- The build with `--card`, with CHOMP compiled before it: 2.35 s, outer 2.50 s. CHOMP alone, with `--only CHOMP`: 0.60 s, outer 0.77 s.
+- The build with `--card`, with CHOMP compiled before it: 2.03 s, outer 2.19 s. CHOMP alone, with `--only CHOMP`: 0.71 s.
 
 On 2027-01-01, the compiled BASIC is named SysBAS, UXCBASIC before. All 3 steps are built, tested and committed:
 
