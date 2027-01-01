@@ -237,9 +237,11 @@ LB89D:
 .endif
 
 .ifdef CONFIG_FILE
+.ifndef CONFIG_PRINT_HASH ; else it is in print.s
 PRINTH:
         jsr     CMD
         jmp     LCAD6
+.endif
 CMD:
         jsr     GETBYT
         beq     LC98F

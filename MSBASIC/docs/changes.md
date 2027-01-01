@@ -1174,3 +1174,13 @@ are allowed in this target only.
   so the steps add up in `MOUSE_STEPS`.
 - `HELPBAS.HLP` has the topic `MOUSE`.
 - Bank 2 holds 14015 bytes, and 2369 bytes are free.
+
+## PRINT# without a token (+1 byte in 6502dos)
+
+- `CONFIG_PRINT_HASH` (`token.s`, `print.s`, `misc1.s`), in `6502dos` only: the keyword `PRINT#` is gone.
+  `PRINT_STMT` (`print.s`) is the statement of `PRINT`, and does a `PRINT#` at a `#`. `PRINT #1,A$` and
+  `?#1,A$` work too.
+- The tokens from `PRINT` on move down by 1. `POINT` has $FE, and $FF is free.
+- A `PRINT` with items takes 5 cycles more, and one with none 3.
+- `sim` is byte for byte as before.
+- Bank 2 holds 14016 bytes, and 2368 bytes are free.

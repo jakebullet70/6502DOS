@@ -61,10 +61,14 @@
 .ifdef CONFIG_DEEK
 		keyword_rts "DOKE", DOKE
 .endif
-.ifdef CONFIG_FILE
+.if .def(CONFIG_FILE) && !.def(CONFIG_PRINT_HASH)
 		keyword_rts "PRINT#", PRINTH
 .endif
+.ifdef CONFIG_PRINT_HASH
+		keyword_rts "PRINT", PRINT_STMT, TOKEN_PRINT
+.else
 		keyword_rts "PRINT", PRINT, TOKEN_PRINT
+.endif
 .ifdef CONFIG_BLOCK
 		keyword_rts "CONTINUE", CONTINUE ; before CONT, or it reads as CONT INUE
 .endif

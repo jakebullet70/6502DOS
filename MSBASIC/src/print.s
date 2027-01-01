@@ -11,6 +11,19 @@ LB8B1:
         rts
 .endif
 
+.ifdef CONFIG_PRINT_HASH
+; ----------------------------------------------------------------------------
+; THE KEYWORD PRINT: "PRINT#" AT A "#", ELSE "PRINT"
+; ----------------------------------------------------------------------------
+PRINT_STMT:
+        beq     PRINT			; no items
+        cmp     #'#'
+        bne     PRINT2
+        jsr     CHRGET
+        jsr     CMD
+        jmp     LCAD6
+.endif
+
 PRSTRING:
         jsr     STRPRT
 L297E:
