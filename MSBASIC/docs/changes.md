@@ -1184,3 +1184,20 @@ are allowed in this target only.
 - A `PRINT` with items takes 5 cycles more, and one with none 3.
 - `sim` is byte for byte as before.
 - Bank 2 holds 14016 bytes, and 2368 bytes are free.
+
+## A second keyword list (+55 bytes in 6502dos)
+
+- `CONFIG_TOKEN2` (`token.s`, `program.s`, `flow1.s`, `6502dos_extra.s`), in `6502dos` only. A keyword of the
+  second list is two bytes in the program text: `TOKEN2`, $FF, and its number, $01 to $1F. The list is empty.
+- The names follow those of the first list in the one name table, so the search of the tokenizer is the same.
+  `KW1_COUNT` is the count of the first list, at most 127, and `KW2_COUNT` that of the second, at most 31.
+- The tokenizer writes the two bytes at `L24A9`. `LIST`, and so `SAVE`, and `HELP` turn them back into the
+  name. `EXEC_TOKEN2` (`flow1.s`) runs the statement through `TOKEN2_ADDRESS_TABLE`.
+- The number is below $20, so a scan for a token, a quote, ":" or the end of a line does not stop at it, and
+  `CHRGET` does not skip it as a space.
+- The second list takes statements only. In an expression its keywords give ?SYNTAX ERROR.
+- A statement of the second list takes about 40 cycles more to start than one of the first. The first list
+  takes no more time in a program.
+- A character $FF that ends a `REM` is not listed.
+- `sim` is byte for byte as before.
+- Bank 2 holds 14071 bytes, and 2313 bytes are free.

@@ -40,6 +40,7 @@ CONFIG_JOY := 1 ; JOY(n) function, the buttons held on a game pad, by joyget (65
 CONFIG_MOUSE := 1 ; MOUSE n statement and MOUSE(n) function, by mouse and mouseget (6502dos_extra.s)
 CONFIG_INPUT_HASH := 1 ; INPUT# is INPUT and a #, as GET# is; its token is needed for MOUSE
 CONFIG_PRINT_HASH := 1 ; PRINT# is PRINT and a #, as INPUT# is; its token is free for another keyword
+CONFIG_TOKEN2 := 1 ; a second keyword list, TOKEN2 and a byte $01-$1F (end of token.s); statements only
 CONFIG_QUIT := 1 ; QUIT [n] statement, back to the shell with exit code n (6502dos_extra.s)
 CONFIG_HELP := 1 ; HELP [topic] statement, direct mode only, from basic\HELPBAS.HLP in BASIC.COM's folder (6502dos_extra.s)
 CONFIG_POS_LINE := 1 ; POS(1) gives the cursor row from con_cursor
@@ -53,6 +54,7 @@ CONFIG_VAR_CACHE := 1 ; cache simple variable addresses (varcache.s)
 CONFIG_INPUTBUFFER_0200 := 1
 
 ; constants
+TOKEN2           := $FF ; the first byte of a keyword of the second list
 SPACE_FOR_GOSUB  := $33
 WIDTH            := 80 ; the console is 80x30
 WIDTH2           := 70 ; last comma tab stop, as BASIC derives it for width 80

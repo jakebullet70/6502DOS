@@ -158,6 +158,8 @@ EXECUTE_STATEMENT1:
         cmp     #NUM_TOKENS
 .if .def(CONFIG_2) && !.def(CONFIG_NO_GO)
         bcs     LC721
+.elseif .def(CONFIG_TOKEN2)
+        bcs     EXEC_TOKEN2
 .else
         bcs     SYNERR1
 .endif
@@ -183,6 +185,17 @@ COLON:
         beq     NEWSTT2
 SYNERR1:
         jmp     SYNERR
+.endif
+
+.ifdef CONFIG_TOKEN2
+EXEC_TOKEN2:			; a statement of the second list
+        cmp     #TOKEN2-$80
+        bne     SYNERR1
+        jsr     CHRGET
+        asl     a
+        tax
+        jsr     CHRGET		; keeps X; A, Z and C as for any statement
+        jmp     (TOKEN2_ADDRESS_TABLE-2,x)
 .endif
 
 .if .def(CONFIG_2) && !.def(CONFIG_NO_GO) ; GO TO

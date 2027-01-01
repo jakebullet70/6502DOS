@@ -490,8 +490,15 @@ L24D0:
         bne     L24C8
 .ifdef CONFIG_NAME_NOCRUNCH
 L24A8:
+  .ifdef CONFIG_TOKEN2
+        lda     EOLPNTR
+        cmp     #KW1_COUNT
+        bcs     L24A9
+        ora     #$80
+  .else
         lda     #$80
         ora     EOLPNTR
+  .endif
   .ifdef CONFIG_VERA
 ; SPRITE'S CLAUSE WORDS ARE KEYWORDS ONLY IN A SPRITE STATEMENT: DATAFLG BIT 7,
 ; SET BY THE SPRITE TOKEN, CLEARED BY ':' AT L24BF.
@@ -557,6 +564,18 @@ L24EA:
         lda     #<(INPUTBUFFER-1)
         sta     TXTPTR
         rts
+
+.ifdef CONFIG_TOKEN2
+L24A9:				; a keyword of the second list: TOKEN2 and its number
+        sbc     #KW1_COUNT-1	; carry is set: 1 is the first
+        pha
+        lda     #TOKEN2
+        ldy     STRNG2
+        iny
+        sta     INPUTBUFFER-5,y
+        pla
+        jmp     L24AC
+.endif
 
 ; ----------------------------------------------------------------------------
 ; SEARCH FOR LINE
@@ -886,6 +905,7 @@ LA519:
 .endif
         lda     (LOWTRX),y
         bne     L25E8
+L25EOL:
         tay
         lda     (LOWTRX),y
         tax
@@ -917,6 +937,15 @@ L25E8:
         beq     L25CE
         bit     DATAFLG
         bmi     L25CE
+.endif
+.ifdef CONFIG_TOKEN2
+        cmp     #TOKEN2
+        bne     L25E9
+        iny
+        lda     (LOWTRX),y
+        beq     L25EOL		; a character $FF that ends a REM, not a token
+        adc     #<(KW1_COUNT+$7E) ; carry is set
+L25E9:
 .endif
         sec
         sbc     #$7F

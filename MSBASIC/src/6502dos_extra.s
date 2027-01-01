@@ -618,6 +618,14 @@ HELP:
         jsr     HELP_PUT
         bra     @topic_next
 @token:
+.ifdef CONFIG_TOKEN2
+        cmp     #TOKEN2
+        bne     @number
+        jsr     CHRGET			; the number in the second list; carry is set
+        adc     #<(KW1_COUNT+$7E)
+@number:
+        sec
+.endif
         sbc     #$7F			; carry is set: 1 is the first keyword
         sta     HELP_HND		; keyword count
         jsr     KW_INIT			; KW_INIT and KW_NEXT keep X

@@ -271,6 +271,20 @@ UNFNC_ATN:
 .if .def(CONFIG_2) && !.def(CONFIG_NO_GO)
 		keyword	"GO", TOKEN_GO
 .endif
+.ifdef CONFIG_TOKEN2
+; THE SECOND LIST: STATEMENTS ONLY, EACH TOKEN2 AND A BYTE THAT COUNTS FROM 1.
+; AN ENTRY IS keyword_addr "NAME", ROUTINE. A NAME HAS 2 CHARACTERS OR MORE,
+; AND THE SECOND BYTE STAYS BELOW " ", WHICH CHRGET SKIPS.
+        .segment "DUMMY"
+KW1_COUNT := <(*-DUMMY_START)
+        .segment "VECTORS"
+TOKEN2_ADDRESS_TABLE:
+
+        .segment "DUMMY"
+KW2_COUNT := <(*-DUMMY_START-KW1_COUNT)
+        .assert KW1_COUNT <= TOKEN2-$80, error, "the first keyword list runs into TOKEN2"
+        .assert KW2_COUNT <= $1F, error, "the second keyword list is full"
+.endif
         .segment "KEYWORDS"
 		.byte   0
 
