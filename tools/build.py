@@ -121,7 +121,7 @@ THEME_PROGRAMS = ("THEMED", "FONTEDIT")
 XBASE_PROGRAMS = ("MODSTRU", "APPFROM")
 # The programs of src/utils that go to card/games: GAMEKIT, which the games share, and each game in a
 # folder of its own name.
-GAME_PROGRAMS = ("MOONBASE", "GAMEKIT")
+GAME_PROGRAMS = ("MOONBASE", "RATRACE", "GAMEKIT")
 # The programs still in test: each goes to card/source/sysbas/NAME, beside its source, and not to card/sys.
 # A name taken out goes back to card/sys, or to card/sys/themes for THEME_PROGRAMS.
 TRIAL_PROGRAMS = ("EDIT", "FONTEDIT")

@@ -1,0 +1,67 @@
+# RATRACE
+
+Every day it is the same. Run the
+maze, find the cheese, back in the
+cage.
+
+Tonight somebody forgot to shut the
+cage.
+
+The lights are out and the lab is
+yours. There are crumbs in every
+hall, and nobody is writing anything
+down.
+
+But the lab keeps four cats, and
+they work nights.
+
+
+# HOW TO PLAY
+
+Arrows   run
+Esc      leave the game
+
+Eat all the crumbs to open the next
+maze. Keep away from the cats.
+
+Catnip makes them dozy for a few
+seconds. Touch a dozy cat, and it
+rolls home to its basket as a ball
+of yarn.
+
+The cheese comes out twice in each
+maze, below the basket. It does not
+stay for long.
+
+Crumb                  10
+Catnip                 50
+Cheese                100 and up
+Dozy cats             200, 400,
+                      800, 1600
+
+
+# THE CATS
+
+The ginger one runs straight at you.
+The black one waits where you are
+going. The gray one comes from the
+other side. The Siamese loses its
+nerve when it gets close.
+
+
+# BOSS MODE
+
+Press a key from 1 to 8 in the game
+to go straight to that maze. You
+keep your points, and you never run
+out of lives. Esc ends the game.
+
+The price: that game cannot get into
+the high scores.
+
+
+# ABOUT
+
+Made for the Commander X16.
+Runs on 6502DOS.
+Written in SysBAS.

@@ -1,0 +1,1728 @@
+'=============================================================================================
+' -- RATRACE
+' -- a maze game on VERA's tiles and sprites, 320 by 240 pixels. The player is a lab rat that is loose in
+' -- the maze of the lab at night, and eats the crumbs there. The four lab cats hunt it. A cat that
+' -- catches the rat takes one of its 3 lives and sends all five back to their starts. The crumbs eaten
+' -- stay away.
+' -- Catnip makes the cats dozy for some seconds. A dozy cat that the rat touches rolls back to the cat
+' -- basket as a ball of yarn, and comes out again. A piece of cheese shows twice in each maze. With all
+' -- the crumbs eaten the next of the 8 mazes starts, and after the last the first, with faster cats.
+' -- Points: a crumb 10, catnip 50, a piece of cheese 100 times the number of the maze, and the cats of
+' -- one catnip 200, 400, 800 and 1600.
+' -- It plays on voices 0 to 3 of VERA's 16: what the rat eats, a catch or a tag, 3 tunes, and the cats.
+' --     Arrow keys   the way to go, taken at the next cell that is open that way
+' --     Esc          ends the game and shows the title. Without GAMEKIT it ends the program
+' --     1 to 8       the boss keys: that maze starts. The rat then loses no more lives, so the game
+' --                  goes on until Esc, and its score is not for the high scores
+' -- It starts by chaining to GAMEKIT, which shows the title and chains back with the parameter PLAY. That
+' -- starts the game. After GAME OVER it chains to GAMEKIT again, for the high scores.
+' -- GAMEKIT.COM is in the folder of RATRACE or in C:\games. Without it the game starts with no title,
+' -- and Space starts a new game.
+' -- GAMEKIT also changes the options, RATRACE-OPT.DEF, and saves the choices in RATRACE-OPT.DAT: the
+' -- lives, the speed of the cats, and the sound.
+' -- The maze is 20 by 13 cells of 16 by 16 pixels. A cell is four tiles of 8 by 8, one a corner.
+' -- Layer 0 shows the tiles, and layer 1 the text over
+' -- them: 2 text rows above the maze and 2 below it.
+' -- The frame meter is on the last row:
+' --     Frame        the longest frame of the last half second, in percent of a frame's time
+' --     Peak         the longest frame since the start
+' --     Missed       the frames that passed before the program was ready for them
+' -- A frame's time counts from VSYNC, so it holds the kernel's own VSYNC work. It does not hold
+' -- the printing of the meter. 1 percent is about 1,340 cycles at 8 MHz.
+' -- Exit code 0.
+' --
+' -- From a prompt:
+' --     C:\games\ratrace\RATRACE
+' --     C:\games\ratrace\RATRACE PLAY
+'=============================================================================================
+#INCLUDE "DOS.SYI"
+#INCLUDE "HEAP.SYI"
+#INCLUDE "ARGS.SYI"
+#INCLUDE "KEYS.SYI"
+#INCLUDE "STR.SYI"
+#INCLUDE "VERA.SYI"
+
+' ---- VERA's registers for the tiles and the meter ----
+
+' Layer 0: its map size and colors, the places of its map and its pictures, its scroll.
+DIM LAYER_CONFIG AS UBYTE AT $9F2D, LAYER_MAP AS UBYTE AT $9F2E, LAYER_TILES AS UBYTE AT $9F2F
+DIM LAYER_ACROSS AS UWORD AT $9F30, LAYER_DOWN AS UWORD AT $9F32
+
+' The output and the layers that are on. It needs VERA.CONTROL 0.
+DIM VIDEO AS UBYTE AT $9F29
+
+' The line that VERA draws now: bits 0 to 7 in LINE_LOW, bit 8 in bit 6 of LINE_HIGH.
+DIM LINE_HIGH AS UBYTE AT $9F26, LINE_LOW AS UBYTE AT $9F28
+
+' ---- The tiles ----
+
+' The pictures, 32 bytes each, at VRAM $00000. The map, 64 by 32 tiles of 2 bytes, at $08000.
+CONST PICTURES AS ULONG = $00000, MAP AS ULONG = $08000
+CONST MAP_HIGH AS UBYTE = $80, MAP_BYTES AS UWORD = 4096
+CONST MAP_64_BY_32 AS UBYTE = $12               ' with 4 bits a pixel
+
+' The tiles use colors 32 to 47 of the palette: color 1 of a picture is 33.
+CONST TILE_COLORS AS UBYTE = $20, FIRST_COLOR AS UBYTE = 32
+
+' What a cell holds.
+CONST EMPTY AS UBYTE = 0, WALL AS UBYTE = 1, CRUMB AS UBYTE = 2, CATNIP AS UBYTE = 3
+CONST DOOR AS UBYTE = 4
+
+' The pictures. Each is 4 in a row, for the corners of a cell: top left, top right, bottom left,
+' bottom right. Picture 0 stays black. The floor with KIND on it is at 8 * KIND + FLOORS, on the first
+' floor tile and then on the second. Each group of walls has one WALL_SHAPE after the other.
+CONST FLOORS AS UBYTE = 8, STANDING_WALLS AS UBYTE = 48, LYING_WALLS AS UBYTE = 68
+CONST BASKET_WALLS AS UBYTE = 88
+
+' The shape of a wall's corner, by the walls beside it, above it and across from it.
+ENUM WALL_SHAPE
+  FULL, OUTER, EDGE_ABOVE, EDGE_BESIDE, INNER
+END ENUM
+
+' The colors of the tiles that the program works with by name.
+CONST WALL_TOP AS UBYTE = 5, FLOOR_TILE AS UBYTE = 7, SEAM AS UBYTE = 9, JOINT AS UBYTE = 14
+CONST WICKER AS UBYTE = 11, STRAW AS UBYTE = 12
+
+' The top left corner of a wall, 8 rows of 8 pixels, a color each. FIRST_EDGE and up are the 2 pixels
+' of the wall's edge above and the 2 of its edge beside, whose colors EDGE has. The light comes from the
+' top left, so they are not the same in each corner.
+CONST FIRST_EDGE AS UBYTE = 16
+DIM FIGURE(64), EDGE(4) AS UBYTE
+
+' A picture of 16 by 16 pixels, a color a pixel, row by row: what lies on the floor, then the rat.
+DIM PICTURE(256) AS UBYTE
+
+' ---- The maze ----
+
+' The maze has columns 1 to 20 and rows 1 to 13. Cell COLUMN, ROW is CELLS(ROW * 32 + COLUMN). The
+' cells around the maze stay EMPTY.
+CONST MAZE_WIDTH AS UBYTE = 20, MAZE_HEIGHT AS UBYTE = 13
+CONST ONE_ROW AS UWORD = 32
+DIM CELLS(480) AS UBYTE
+
+' The walls of the basket are wicker. No other wall is in these columns and rows.
+CONST BASKET_LEFT AS UBYTE = 7, BASKET_RIGHT AS UBYTE = 14, BASKET_TOP AS UBYTE = 5, BASKET_BOTTOM AS UBYTE = 7
+DIM CRUMBS_LEFT AS UBYTE                        ' crumbs and catnip
+
+' ---- The game ----
+
+' The score counts in tens: 65535 shows as 655350, and the next point makes it 0.
+CONST CRUMB_POINTS AS UBYTE = 1, CATNIP_POINTS AS UBYTE = 5
+CONST CHEESE_POINTS AS UBYTE = 10, FIRST_CAT AS UBYTE = 20
+CONST PAUSE_FRAMES AS UBYTE = 60
+DIM SCORE AS UWORD
+DIM FIRST_LIVES AS UBYTE                        ' READ_OPTIONS sets it
+DIM LIVES AS UBYTE                              ' with the one in play. 0 is the end of the game.
+DIM MAZE AS UBYTE                               ' from 1, and on past the last of the 8 mazes
+DIM BOSS_MAZE AS UBYTE                          ' the maze of the boss key just typed, or 0
+DIM BOSS_USED AS UBYTE                          ' 1 when a boss key was used in this game
+DIM PAUSE AS UBYTE                              ' not 0 while all stand still, after a catch or
+                                                ' the last crumb
+CONST OVER_FRAMES AS UBYTE = 120
+DIM OVER_WAIT AS UBYTE                          ' the frames of GAME OVER before the high scores
+
+' ---- The player ----
+
+' The ways to go. WAY XOR 1 is the way back.
+ENUM WAY
+  RIGHT, LEFT, DOWN, UP
+END ENUM
+
+' What to add to a place in CELLS for the next cell each way. A way back wraps at 65536.
+DIM CELL_STEP(4) AS UWORD
+CONST CELL_PIXELS AS UBYTE = 16
+
+' The player, the rat, is sprite 0. Its 2 shapes of 128 bytes, to the right and down, are at VRAM $0A000.
+' SPRITE_SHAPE counts in 32 bytes. A paint is 16 colors of the palette: paint 11 is colors 176 to 191.
+CONST PLAYER AS UBYTE = 0
+CONST SHAPES_HIGH AS UBYTE = $A0, PLAYER_SHAPES AS UWORD = $0500, RAT_PAINT AS UBYTE = 11
+
+' The speed is in sixteenths of a pixel a frame. The crumb of the next cell goes at EAT_PIXEL.
+CONST PLAYER_START AS UWORD = 10 * ONE_ROW + 10
+CONST PLAYER_SPEED AS UBYTE = 22, EAT_PIXEL AS UBYTE = 12
+
+' The player is PLAYER_PIXEL pixels, 0 to 15, past the cell at PLAYER_PLACE in CELLS, the way
+' FACING. WANTED is the way of the last arrow key.
+DIM PLAYER_PLACE AS UWORD, PLAYER_PIXEL, PLAYER_PART AS UBYTE
+DIM FACING, WANTED AS ENUM.WAY
+DIM PLAYER_LEFT, PLAYER_TOP AS UWORD            ' its place on the screen
+
+' ---- The cats ----
+
+' How each cat hunts: CHASER goes to the player, AMBUSHER to 4 cells ahead of the player, and
+' FLANKER to the far side of the player from CHASER. SHY goes to the player from afar, and to its
+' corner when it is near.
+ENUM CAT_KIND
+  CHASER, AMBUSHER, FLANKER, SHY
+END ENUM
+CONST LAST_CAT AS UBYTE = 3, AHEAD_CELLS AS UBYTE = 4, SHY_CELLS AS UBYTE = 8
+
+' What a cat does. LEAVING goes out of the basket, HOMING to the cell above the door, and ENTERING
+' from there into the basket. LEAVING and ENTERING, the last two, can go through the door.
+ENUM ERRAND
+  ROAMING, HOMING, LEAVING, ENTERING
+END ENUM
+
+' Cat 0 to 3 is sprite 1 to 4. Each has one shape, which follow the player's, and the ball of yarn of a
+' tagged cat follows them. Each cat has its own paint from CAT_PAINTS on.
+CONST CAT_SPRITE AS UBYTE = 1, CAT_SHAPES AS UWORD = PLAYER_SHAPES + 8, YARN AS UBYTE = 4
+CONST CAT_PAINTS AS UBYTE = 3, DOZY_PAINT AS UBYTE = 7, BLINK_PAINT AS UBYTE = 8
+CONST YARN_PAINT AS UBYTE = 9
+CONST CAT_FUR AS UBYTE = 1, CAT_EYE AS UBYTE = 2, CAT_DARK AS UBYTE = 3, CAT_PATCH AS UBYTE = 4
+
+' CHASER starts above the door, and the others in the basket, at columns 10 to 12.
+CONST EXIT_COLUMN AS UBYTE = 10, EXIT_ROW AS UBYTE = 4, BASKET_ROW AS UBYTE = 6
+
+' The speed is in sixteenths of a pixel a frame. The cats go to their corners for SCATTER_FRAMES,
+' then hunt for HUNT_FRAMES, and so on. A cat within CATCH_PIXELS across and down has the player.
+CONST SLOW_CATS AS UBYTE = 14, NORMAL_CATS AS UBYTE = 19, FAST_CATS AS UBYTE = 23
+DIM CAT_SPEED AS UBYTE                          ' READ_OPTIONS sets it
+
+' Each time the 8 mazes start again the cats are faster by REPEAT_SPEED. ROAM_SPEED is their
+' speed in this maze, when they are not dozy.
+CONST REPEAT_SPEED AS UBYTE = 2
+DIM ROAM_SPEED AS UBYTE
+CONST BASKET_FRAMES AS UWORD = 180
+CONST SCATTER_FRAMES AS UWORD = 300, HUNT_FRAMES AS UWORD = 1200
+CONST CATCH_PIXELS AS UBYTE = 8
+
+' Dozy cats go slowly, and a ball of yarn fast. Dozy cats blink for the last BLINK_FRAMES.
+CONST DOZY_SPEED AS UBYTE = 10, YARN_SPEED AS UBYTE = 48, BLINK_FRAMES AS UBYTE = 90
+
+' Each cat is CAT_PIXEL pixels past its cell, the WAY in CAT_GOING, as the player is.
+' CAT_WAIT is the frames it still waits. CAT_ERRAND is its ERRAND. CAT_DOZY is 1 while the
+' player can tag it. CAT_PAINT is the paint its sprite has.
+DIM CAT_PLACE(4) AS UWORD, CAT_PIXEL(4), CAT_PART(4) AS UBYTE
+DIM CAT_GOING(4) AS UBYTE, CAT_WAIT(4) AS UWORD, CAT_ERRAND(4) AS UBYTE
+DIM CAT_DOZY(4), CAT_PAINT(4) AS UBYTE
+DIM CAT_LEFT(4), CAT_TOP(4) AS UWORD
+DIM SCATTER AS UBYTE, MODE_WAIT AS UWORD
+DIM TARGET_COLUMN, TARGET_ROW AS BYTE           ' AIM sets them. They can be outside the maze.
+DIM DOZY_WAIT AS UWORD                          ' the frames the cats stay dozy
+DIM CAT_POINTS AS UWORD                         ' for the next cat tagged, in tens
+DIM SEED AS UWORD                               ' of the random ways of the dozy cats
+
+' ---- The cheese ----
+
+' The cheese is sprite 5, in the cell below the basket. Its shape follows the yarn's. It shows when
+' CRUMBS_LEFT comes to FIRST_CHEESE and to LAST_CHEESE.
+CONST CHEESE AS UBYTE = 5, CHEESE_SHAPE AS UWORD = CAT_SHAPES + 20, CHEESE_PAINT AS UBYTE = 10
+CONST CHEESE_LEFT AS UWORD = 144, CHEESE_TOP AS UWORD = 128
+CONST FIRST_CHEESE AS UBYTE = 80, LAST_CHEESE AS UBYTE = 40, CHEESE_FRAMES AS UWORD = 600
+DIM CHEESE_WAIT AS UWORD                        ' the frames it still shows
+
+' SPRITE_PLACE sets them, in pixels.
+DIM SPRITE_LEFT, SPRITE_TOP AS UWORD
+
+' ---- The sound ----
+
+' VERA's 16 voices have 4 bytes each from VRAM $1F9C0: the tone in 2 bytes, the volume with the
+' two sides, the wave. A tone counts in steps of 0.3725 Hz: 440 Hz is 1181. A volume is 0 to 63, on a
+' logarithmic curve.
+CONST VOICES_LOW AS UBYTE = $C0, VOICES_MIDDLE AS UBYTE = $F9, BOTH_SIDES AS UBYTE = $C0
+CONST PULSE AS UBYTE = $3F, SAWTOOTH AS UBYTE = $7F, TRIANGLE AS UBYTE = $BF
+CONST NOISE AS UBYTE = $FF
+CONST LOUDEST AS UBYTE = 63, HUM_VOLUME AS UBYTE = 50
+DIM SOUND_MASK AS UBYTE                         ' 63, or 0 to make every note silent
+
+' Each kind of sound has its own voice, so none cuts off another. The HUM is the cats, and it goes
+' on while they move.
+ENUM SOUND_VOICE
+  FOOD, EVENTS, TUNE, HUM
+END ENUM
+
+' What FOOD, EVENTS and TUNE play. VOICE_CHANGE is added to the tone in each frame. VOICE_FRAMES is
+' the frames left, and 0 when the voice is quiet.
+DIM VOICE_TONE(3) AS UWORD, VOICE_CHANGE(3) AS WORD, VOICE_FRAMES(3), VOICE_WAVE(3) AS UBYTE
+DIM HUM_FRAME AS UBYTE                          ' counts the frames of the hum
+
+' The rest of the tune: where its next letter is, the letters left, the frames of a note.
+DIM TUNE_AT AS UWORD, TUNE_LEFT, TUNE_FRAMES AS UBYTE
+DIM LETTER_TONES(7) AS UWORD                    ' of the letters A to G
+
+' ---- The frame meter ----
+
+CONST VSYNC_LINE AS UWORD = 480, FRAME_LINES AS UWORD = 525
+CONST METER_ROW AS UBYTE = 29, METER_FRAMES AS UBYTE = 30
+CONST TEXT_COLOR AS UBYTE = $0F                 ' white on black; black lets the tiles through
+DIM LAST_TICK AS UWORD                          ' the tick of the frame in work
+DIM LONGEST, PEAK AS UWORD                      ' in lines
+DIM MISSED AS UWORD
+DIM METER_WAIT AS UBYTE
+
+DIM HELD AS UBYTE                               ' the keys that are down
+DIM TO_TITLE AS UBYTE                           ' not 0 when Esc ended the game
+
+' ---- Tile commands ----
+
+' Shows tiles of 8 by 8 pixels on layer 0. CONFIG is the map's size and the bits a pixel, as
+' VERA's L0_CONFIG has them. MAP_AT is the map's VRAM address, a multiple of 512. TILES_AT is the
+' pictures' VRAM address, a multiple of 2048. Layer 0 must be on: VERA.SCREEN(2) turns it on.
+SUB TILES(CONFIG AS UBYTE, MAP_AT AS ULONG, TILES_AT AS ULONG)
+  LAYER_CONFIG = CONFIG
+  LAYER_MAP = MAP_AT >> 9
+  LAYER_TILES = (TILES_AT >> 11) << 2
+  LAYER_ACROSS = 0
+  LAYER_DOWN = 0
+END SUB
+
+' Puts picture NUMBER in the map at COLUMN, 0 to 63, and ROW, 0 to 31.
+SUB PUT_TILE(COLUMN AS UBYTE, ROW AS UBYTE, NUMBER AS UBYTE)
+  DIM PLACE AS UWORD
+  PLACE = ROW
+  PLACE = ((PLACE << 6) + COLUMN) << 1
+  VERA.ADDRESS_LOW = PLACE
+  VERA.ADDRESS_MIDDLE = (PLACE >> 8) + MAP_HIGH
+  VERA.ADDRESS_HIGH = $10                       ' 1 byte on after each write
+  VERA.DATA0 = NUMBER
+  VERA.DATA0 = TILE_COLORS
+END SUB
+
+' ---- Sound commands ----
+
+' Plays TONE on voice VOICE, 0 to 15, until QUIET or the next NOTE there. VOLUME is 0 to 63. WAVE is
+' PULSE, SAWTOOTH or TRIANGLE. The BEL of the DOS is on voice 15.
+SUB NOTE(VOICE AS UBYTE, TONE AS UWORD, VOLUME AS UBYTE, WAVE AS UBYTE)
+  VERA.ADDRESS_LOW = (VOICE << 2) + VOICES_LOW
+  VERA.ADDRESS_MIDDLE = VOICES_MIDDLE
+  VERA.ADDRESS_HIGH = $11                       ' 1 byte on after each write, VRAM $10000 and up
+  VERA.DATA0 = TONE
+  VERA.DATA0 = TONE >> 8
+  VERA.DATA0 = (VOLUME AND SOUND_MASK) OR BOTH_SIDES
+  VERA.DATA0 = WAVE
+END SUB
+
+' Ends the note of voice VOICE, 0 to 15.
+SUB QUIET(VOICE AS UBYTE)
+  VERA.ADDRESS_LOW = (VOICE << 2) + (VOICES_LOW + 2)
+  VERA.ADDRESS_MIDDLE = VOICES_MIDDLE
+  VERA.ADDRESS_HIGH = $11
+  VERA.DATA0 = 0
+END SUB
+
+' ---- The pictures ----
+
+' Returns a byte of 2 pixels, the left one in the high 4 bits, from the 2 characters at TEXT_AT:
+' "." is color 0, and "1" to "9" are colors 1 to 9.
+FUNCTION PIXEL_PAIR(TEXT_AT AS UWORD) AS UBYTE
+  DIM LEFT_PIXEL, RIGHT_PIXEL AS UBYTE
+  LEFT_PIXEL = ContentsAt(TEXT_AT)
+  RIGHT_PIXEL = ContentsAt(TEXT_AT + 1)
+  IF LEFT_PIXEL = 46 THEN LEFT_PIXEL = 0        ' "."
+  IF RIGHT_PIXEL = 46 THEN RIGHT_PIXEL = 0
+  RETURN (LEFT_PIXEL << 4) OR (RIGHT_PIXEL AND 15)
+END FUNCTION
+
+' Returns the color of a character of a picture: "." is 0, "1" to "9" and "A" to "F" are 1 to 15, and
+' "a" to "d" are FIRST_EDGE and up.
+FUNCTION COLOR_OF(CODE AS UBYTE) AS UBYTE
+  IF CODE = 46 THEN RETURN 0                    ' "."
+  IF CODE >= 97 THEN RETURN CODE - 97 + FIRST_EDGE
+  IF CODE >= 65 THEN RETURN CODE - 55
+  RETURN CODE AND 15
+END FUNCTION
+
+' Fills row ROW, 0 to 7, of FIGURE from PIXELS$, 8 characters for COLOR_OF.
+SUB PIXELS(ROW AS UBYTE, PIXELS$ AS CONST)
+  DIM COLUMN AS UBYTE, TEXT_AT AS UWORD
+  TEXT_AT = @PIXELS$ + 2                        ' past the size and the length
+  ROW = ROW << 3
+  FOR COLUMN = 0 TO 7
+    FIGURE(ROW + COLUMN) = COLOR_OF(ContentsAt(TEXT_AT + COLUMN))
+  NEXT
+END SUB
+
+' Fills row ROW, 0 to 15, of PICTURE from PIXELS$, 16 characters for COLOR_OF.
+SUB PICTURE_ROW(ROW AS UBYTE, PIXELS$ AS CONST)
+  DIM COLUMN AS UBYTE, TEXT_AT AS UWORD
+  TEXT_AT = @PIXELS$ + 2                        ' past the size and the length
+  ROW = ROW << 4
+  FOR COLUMN = 0 TO 15
+    PICTURE(ROW + COLUMN) = COLOR_OF(ContentsAt(TEXT_AT + COLUMN))
+  NEXT
+END SUB
+
+' Sets VERA's data port 0 to tile picture NUMBER.
+SUB OPEN_TILE(NUMBER AS UBYTE)
+  DIM PLACE AS UWORD
+  PLACE = NUMBER
+  PLACE = PLACE << 5
+  VERA.ADDRESS_LOW = PLACE
+  VERA.ADDRESS_MIDDLE = PLACE >> 8
+  VERA.ADDRESS_HIGH = $10                       ' 1 byte on after each write
+END SUB
+
+' Writes PICTURE on each of the 2 floor tiles as the pictures of KIND, and clears it.
+SUB WRITE_FLOOR(KIND AS UBYTE)
+  DIM GROUND, CORNER, ROW, COLUMN, FIRST, PIXEL, COLOR, LEFT_COLOR AS UBYTE
+  DIM PLACE AS UWORD
+  OPEN_TILE((KIND << 3) + FLOORS)
+  FOR GROUND = FLOOR_TILE TO FLOOR_TILE + 1
+    FOR CORNER = 0 TO 3
+      FIRST = (CORNER AND 1) << 3
+      IF CORNER AND 2 THEN FIRST = FIRST + 128
+      FOR ROW = 0 TO 7
+        FOR COLUMN = 0 TO 7
+          PIXEL = FIRST + COLUMN
+          COLOR = PICTURE(PIXEL)
+          IF COLOR = 0 THEN
+            COLOR = GROUND
+            IF PIXEL < 16 OR (PIXEL AND 15) = 0 THEN COLOR = SEAM
+          ENDIF
+          IF COLUMN AND 1 THEN
+            VERA.DATA0 = LEFT_COLOR OR COLOR
+          ELSE
+            LEFT_COLOR = COLOR << 4
+          ENDIF
+        NEXT
+        FIRST = FIRST + 16
+      NEXT
+    NEXT
+  NEXT
+  FOR PLACE = 0 TO 255
+    PICTURE(PLACE) = 0
+  NEXT
+END SUB
+
+' Writes FIGURE for the 4 corners of a wall, as tile picture NUMBER and the 3 after it. With WOVEN not 0
+' the edges are wicker.
+SUB WRITE_CORNERS(NUMBER AS UBYTE, WOVEN AS UBYTE)
+  DIM CORNER, ROW, COLUMN, FIGURE_ROW, COLOR, LEFT_COLOR AS UBYTE
+  DIM TURN_ACROSS, TURN_DOWN AS UBYTE
+  OPEN_TILE(NUMBER)
+  FOR CORNER = 0 TO 3
+    TURN_ACROSS = 0
+    EDGE(2) = 1
+    EDGE(3) = 2
+    IF CORNER AND 1 THEN
+      TURN_ACROSS = 7
+      EDGE(2) = 3
+      EDGE(3) = 4
+    ENDIF
+    TURN_DOWN = 0
+    EDGE(0) = 1
+    EDGE(1) = 2
+    IF CORNER AND 2 THEN
+      TURN_DOWN = 7
+      EDGE(0) = 3
+      EDGE(1) = 4
+    ENDIF
+    FOR ROW = 0 TO 7
+      FIGURE_ROW = (ROW XOR TURN_DOWN) << 3
+      FOR COLUMN = 0 TO 7
+        COLOR = FIGURE(FIGURE_ROW + (COLUMN XOR TURN_ACROSS))
+        IF WOVEN <> 0 AND COLOR <> SEAM THEN
+          COLOR = WICKER
+          IF (ROW + COLUMN) AND 2 THEN COLOR = STRAW
+        ELSEIF COLOR >= FIRST_EDGE THEN
+          COLOR = EDGE(COLOR - FIRST_EDGE)
+        ENDIF
+        IF COLUMN AND 1 THEN
+          VERA.DATA0 = LEFT_COLOR OR COLOR
+        ELSE
+          LEFT_COLOR = COLOR << 4
+        ENDIF
+      NEXT
+    NEXT
+  NEXT
+END SUB
+
+' Writes FIGURE as shape SHAPE of each group of walls, with a joint between 2 panels of the wall.
+SUB WRITE_WALL(SHAPE AS ENUM.WALL_SHAPE)
+  DIM NUMBER, PIXEL AS UBYTE
+  NUMBER = SHAPE << 2
+  WRITE_CORNERS(BASKET_WALLS + NUMBER, 1)
+  FOR PIXEL = 5 TO 7                            ' across the wall, where it meets the next cell
+    IF FIGURE(PIXEL) = WALL_TOP THEN FIGURE(PIXEL) = JOINT
+  NEXT
+  WRITE_CORNERS(STANDING_WALLS + NUMBER, 0)
+  FOR PIXEL = 5 TO 7
+    IF FIGURE(PIXEL) = JOINT THEN FIGURE(PIXEL) = WALL_TOP
+    IF FIGURE(PIXEL << 3) = WALL_TOP THEN FIGURE(PIXEL << 3) = JOINT
+  NEXT
+  WRITE_CORNERS(LYING_WALLS + NUMBER, 0)
+END SUB
+
+' Writes 16 pixels of a sprite's shape from PIXELS$, where VERA's data port 0 is.
+SUB SHAPE_ROW(PIXELS$ AS CONST)
+  DIM TEXT_AT AS UWORD, PAIR AS UBYTE
+  TEXT_AT = @PIXELS$ + 2                        ' past the size and the length
+  FOR PAIR = 0 TO 7
+    VERA.DATA0 = PIXEL_PAIR(TEXT_AT)
+    TEXT_AT = TEXT_AT + 2
+  NEXT
+END SUB
+
+' Writes the pictures of the tiles and their colors.
+SUB MAKE_PICTURES()
+  DIM ROW AS UBYTE
+  VERA.VMEMSET(PICTURES, 0, 32)                 ' picture 0
+  WRITE_FLOOR(EMPTY)
+
+  PICTURE_ROW(5,  ".........CB.....")
+  PICTURE_ROW(6,  "....CCB..BB.....")
+  PICTURE_ROW(7,  "....CBBB........")
+  PICTURE_ROW(8,  "....BBBB........")
+  PICTURE_ROW(9,  ".....BB..CCB....")
+  PICTURE_ROW(10, ".........CBB....")
+  PICTURE_ROW(11, "..........B.....")
+  WRITE_FLOOR(CRUMB)
+
+  PICTURE_ROW(1,  ".......AA.......")
+  PICTURE_ROW(2,  "......AAAA......")
+  PICTURE_ROW(3,  "......AAAA......")
+  PICTURE_ROW(4,  ".......AA.......")
+  PICTURE_ROW(5,  "......AAAA......")
+  PICTURE_ROW(6,  ".......66.......")
+  PICTURE_ROW(7,  "..FFF..66..FFF..")
+  PICTURE_ROW(8,  ".F666F.66.F666F.")
+  PICTURE_ROW(9,  ".F6666F66F6666F.")
+  PICTURE_ROW(10, ".F666666666666F.")
+  PICTURE_ROW(11, "..F6666666666F..")
+  PICTURE_ROW(12, "...FFFF66FFFF...")
+  PICTURE_ROW(13, ".......66.......")
+  PICTURE_ROW(14, ".......FF.......")
+  WRITE_FLOOR(CATNIP)
+
+  PICTURE_ROW(6,  "DDDDDDDDDDDDDDDD")
+  PICTURE_ROW(7,  "DDDDDDDDDDDDDDDD")
+  PICTURE_ROW(8,  "D.DD.DD.DD.DD.DD")
+  PICTURE_ROW(9,  "D..D..D..D..D..D")
+  WRITE_FLOOR(DOOR)
+
+  FOR ROW = 0 TO 7
+    PIXELS(ROW, "55555555")
+  NEXT
+  WRITE_WALL(WALL_SHAPE.FULL)
+
+  FOR ROW = 0 TO 7
+    PIXELS(ROW, "99cd5555")
+  NEXT
+  WRITE_WALL(WALL_SHAPE.EDGE_BESIDE)
+
+  PIXELS(0, "99999999")
+  PIXELS(1, "99999999")
+  PIXELS(2, "999aaaaa")
+  PIXELS(3, "99cbbbbb")
+  FOR ROW = 4 TO 7
+    PIXELS(ROW, "99cd5555")
+  NEXT
+  WRITE_WALL(WALL_SHAPE.OUTER)
+
+  PIXELS(0, "99999999")
+  PIXELS(1, "99999999")
+  PIXELS(2, "aaaaaaaa")
+  PIXELS(3, "bbbbbbbb")
+  FOR ROW = 4 TO 7
+    PIXELS(ROW, "55555555")
+  NEXT
+  WRITE_WALL(WALL_SHAPE.EDGE_ABOVE)
+
+  PIXELS(0, "99cd5555")
+  PIXELS(1, "99cd5555")
+  PIXELS(2, "aaad5555")
+  PIXELS(3, "bbbb5555")
+  FOR ROW = 4 TO 7
+    PIXELS(ROW, "55555555")
+  NEXT
+  WRITE_WALL(WALL_SHAPE.INNER)
+
+  VERA.PALETTE(FIRST_COLOR + 1, $0BEF)          ' the edge of a wall in the light, 2 pixels
+  VERA.PALETTE(FIRST_COLOR + 2, $07BE)
+  VERA.PALETTE(FIRST_COLOR + 3, $0135)          ' the edge in the shade
+  VERA.PALETTE(FIRST_COLOR + 4, $0147)
+  VERA.PALETTE(FIRST_COLOR + WALL_TOP, $048B)
+  VERA.PALETTE(FIRST_COLOR + JOINT, $0369)
+  VERA.PALETTE(FIRST_COLOR + FLOOR_TILE, $0DED) ' the two tiles of the floor
+  VERA.PALETTE(FIRST_COLOR + FLOOR_TILE + 1, $0CDD)
+  VERA.PALETTE(FIRST_COLOR + SEAM, $09BB)
+  VERA.PALETTE(FIRST_COLOR + WICKER, $0A62)     ' also the crumbs
+  VERA.PALETTE(FIRST_COLOR + STRAW, $0EA5)      ' also the light on a crumb
+  VERA.PALETTE(FIRST_COLOR + 13, $0E35)         ' the curtain of the basket's door
+  VERA.PALETTE(FIRST_COLOR + 6, $05C3)          ' the leaves of the catnip
+  VERA.PALETTE(FIRST_COLOR + 10, $0A4E)         ' its flower
+  VERA.PALETTE(FIRST_COLOR + 15, $0162)         ' the edge of its leaves
+END SUB
+
+' ---- The maze ----
+
+' Fills row ROW of CELLS from CELLS$, 20 cells: "#" is a wall, "." a crumb, "o" catnip,
+' "-" the door, and a space is empty. Counts the crumbs and the catnip in CRUMBS_LEFT.
+SUB MAZE_ROW(ROW AS UBYTE, CELLS$ AS CONST)
+  DIM COLUMN, KIND AS UBYTE
+  DIM TEXT_AT, PLACE AS UWORD
+  TEXT_AT = @CELLS$ + 1                         ' column 1 is the character at 2
+  PLACE = ROW
+  PLACE = PLACE << 5
+  FOR COLUMN = 1 TO MAZE_WIDTH
+    KIND = EMPTY
+    SELECT CASE ContentsAt(TEXT_AT + COLUMN)
+      CASE 35                                   ' "#"
+        KIND = WALL
+      CASE 46                                   ' "."
+        KIND = CRUMB
+        CRUMBS_LEFT = CRUMBS_LEFT + 1
+      CASE 111                                  ' "o"
+        KIND = CATNIP
+        CRUMBS_LEFT = CRUMBS_LEFT + 1
+      CASE 45                                   ' "-"
+        KIND = DOOR
+    END SELECT
+    CELLS(PLACE + COLUMN) = KIND
+  NEXT
+END SUB
+
+' Fills CELLS with maze MAZE: 1 to 8, and then the 8 again.
+' Checklist for a maze: the door, the basket and the cell above the door, column 10 of row 4, stay
+' where they are. No other wall is in columns 7 to 14 of rows 5 to 7. Column 10 of rows 8 and 10, for
+' the cheese and the player's start, is open, and so is column 9 of row 10. It has 81 to 255 crumbs and
+' catnips and no dead ends. The ball of yarn gets to the cell above the door from everywhere: TURN_CAT
+' can go round in a ring.
+SUB MAKE_MAZE()
+  CRUMBS_LEFT = 0
+  MAZE_ROW(1,  "####################")
+  SELECT CASE (MAZE - 1) AND 7
+    CASE 0
+      MAZE_ROW(2,  "#..................#")
+      MAZE_ROW(3,  "#o#####.####.#####o#")
+      MAZE_ROW(4,  "#..................#")
+      MAZE_ROW(5,  "#.###.###--###.###.#")
+      MAZE_ROW(6,  " .....##    ##..... ")
+      MAZE_ROW(7,  "###.#.########.#.###")
+      MAZE_ROW(8,  "#..................#")
+      MAZE_ROW(9,  "#.#####.####.#####.#")
+      MAZE_ROW(10, "#o#...... .......#o#")
+      MAZE_ROW(11, "#.#.###.####.###.#.#")
+      MAZE_ROW(12, "#..................#")
+    CASE 1
+      MAZE_ROW(2,  "#...#..........#...#")
+      MAZE_ROW(3,  "#o#.#.#.####.#.#.#o#")
+      MAZE_ROW(4,  "#.#..............#.#")
+      MAZE_ROW(5,  "#.#.##.##--##.##.#.#")
+      MAZE_ROW(6,  "#...##.#    #.##...#")
+      MAZE_ROW(7,  "#.####.######.####.#")
+      MAZE_ROW(8,  " .................. ")
+      MAZE_ROW(9,  "#.##.##.####.##.##.#")
+      MAZE_ROW(10, "#o#...... .......#o#")
+      MAZE_ROW(11, "#.#.##.######.##.#.#")
+      MAZE_ROW(12, "#..................#")
+    CASE 2
+      MAZE_ROW(2,  "#..................#")
+      MAZE_ROW(3,  "#.##.##.####.##.##.#")
+      MAZE_ROW(4,  "#o#..............#o#")
+      MAZE_ROW(5,  "#.#.##.##--##.##.#.#")
+      MAZE_ROW(6,  " ......#    #...... ")
+      MAZE_ROW(7,  "#.##.#.######.#.##.#")
+      MAZE_ROW(8,  "#.#..............#.#")
+      MAZE_ROW(9,  "#.#.###.####.###.#.#")
+      MAZE_ROW(10, "#o....... ........o#")
+      MAZE_ROW(11, "#.##.##.####.##.##.#")
+      MAZE_ROW(12, "#..................#")
+    CASE 3
+      MAZE_ROW(2,  "#....#........#....#")
+      MAZE_ROW(3,  "#.##.#.######.#.##.#")
+      MAZE_ROW(4,  "#o................o#")
+      MAZE_ROW(5,  "###.##.##--##.##.###")
+      MAZE_ROW(6,  " ...##.#    #.##... ")
+      MAZE_ROW(7,  "###.##.######.##.###")
+      MAZE_ROW(8,  "#..................#")
+      MAZE_ROW(9,  "#.#.##.######.##.#.#")
+      MAZE_ROW(10, "#o#.#.... .....#.#o#")
+      MAZE_ROW(11, "#.#.#.#.####.#.#.#.#")
+      MAZE_ROW(12, "#...#..........#...#")
+    CASE 4
+      MAZE_ROW(2,  "#o...#........#...o#")
+      MAZE_ROW(3,  "#.##...######...##.#")
+      MAZE_ROW(4,  " .##.#........#.##. ")
+      MAZE_ROW(5,  "#......##--##......#")
+      MAZE_ROW(6,  "#.####.#    #.####.#")
+      MAZE_ROW(7,  "#.#....######....#.#")
+      MAZE_ROW(8,  " ...##........##... ")
+      MAZE_ROW(9,  "#.#.##.######.##.#.#")
+      MAZE_ROW(10, "#o#...... .......#o#")
+      MAZE_ROW(11, "#.###.########.###.#")
+      MAZE_ROW(12, "#..................#")
+    CASE 5
+      MAZE_ROW(2,  "#o................o#")
+      MAZE_ROW(3,  "#.#.###.####.###.#.#")
+      MAZE_ROW(4,  "#.#...#......#...#.#")
+      MAZE_ROW(5,  "#.###.###--###.###.#")
+      MAZE_ROW(6,  " .....##    ##..... ")
+      MAZE_ROW(7,  "#.#.#.########.#.#.#")
+      MAZE_ROW(8,  "#...#..........#...#")
+      MAZE_ROW(9,  "#.#####.####.#####.#")
+      MAZE_ROW(10, "#o....#.. ...#....o#")
+      MAZE_ROW(11, "#.###.#.####.#.###.#")
+      MAZE_ROW(12, "#..................#")
+    CASE 6
+      MAZE_ROW(2,  "#...#..........#...#")
+      MAZE_ROW(3,  "#o#.#.########.#.#o#")
+      MAZE_ROW(4,  "#.#..............#.#")
+      MAZE_ROW(5,  "#.####.##--##.####.#")
+      MAZE_ROW(6,  " ...##.#    #.##... ")
+      MAZE_ROW(7,  "###.##.######.##.###")
+      MAZE_ROW(8,  "#...##........##...#")
+      MAZE_ROW(9,  "#.#.###.####.###.#.#")
+      MAZE_ROW(10, "#o#...... .......#o#")
+      MAZE_ROW(11, "#.##.##.####.##.##.#")
+      MAZE_ROW(12, "#..................#")
+    CASE 7
+      MAZE_ROW(2,  "#..................#")
+      MAZE_ROW(3,  "#.#.##.######.##.#.#")
+      MAZE_ROW(4,  "#o#.#..........#.#o#")
+      MAZE_ROW(5,  "#.#.#.###--###.#.#.#")
+      MAZE_ROW(6,  "#.....##    ##.....#")
+      MAZE_ROW(7,  "#.###.########.###.#")
+      MAZE_ROW(8,  " ...#..........#... ")
+      MAZE_ROW(9,  "#.#.#.#.####.#.#.#.#")
+      MAZE_ROW(10, "#o....#.. ...#....o#")
+      MAZE_ROW(11, "#.#.#.#.####.#.#.#.#")
+      MAZE_ROW(12, "#...#..........#...#")
+  END SELECT
+  MAZE_ROW(13, "####################")
+END SUB
+
+' Returns the shape of a wall's corner. BESIDE, ABOVE and ACROSS are the cells that touch the
+' corner: across, down and on the slant.
+FUNCTION SHAPE_OF(BESIDE AS UBYTE, ABOVE AS UBYTE, ACROSS AS UBYTE) AS UBYTE
+  IF BESIDE = WALL THEN
+    IF ABOVE <> WALL THEN RETURN WALL_SHAPE.EDGE_ABOVE
+    IF ACROSS = WALL THEN RETURN WALL_SHAPE.FULL
+    RETURN WALL_SHAPE.INNER
+  ENDIF
+  IF ABOVE = WALL THEN RETURN WALL_SHAPE.EDGE_BESIDE
+  RETURN WALL_SHAPE.OUTER
+END FUNCTION
+
+' Draws cell COLUMN, ROW from CELLS: its four corners.
+SUB DRAW_CELL(COLUMN AS UBYTE, ROW AS UBYTE)
+  DIM CORNER, KIND, GROUP, NUMBER, TILE_COLUMN, TILE_ROW AS UBYTE
+  DIM HERE, BESIDE, ABOVE AS UWORD
+  HERE = ROW
+  HERE = (HERE << 5) + COLUMN
+  TILE_COLUMN = (COLUMN - 1) << 1
+  TILE_ROW = ROW << 1                           ' row 1 is below the 2 rows of text
+  KIND = CELLS(HERE)
+  IF KIND <> WALL THEN
+    GROUP = (KIND << 3) + FLOORS + (((COLUMN + ROW) AND 1) << 2)
+  ELSEIF ROW >= BASKET_TOP AND ROW <= BASKET_BOTTOM AND COLUMN >= BASKET_LEFT AND COLUMN <= BASKET_RIGHT THEN
+    GROUP = BASKET_WALLS
+  ELSEIF CELLS(HERE - 1) = WALL OR CELLS(HERE + 1) = WALL THEN
+    GROUP = LYING_WALLS
+  ELSE
+    GROUP = STANDING_WALLS
+  ENDIF
+  ' Bit 0 of CORNER is the right half and bit 1 the lower half.
+  FOR CORNER = 0 TO 3
+    NUMBER = GROUP + CORNER
+    IF KIND = WALL THEN
+      BESIDE = HERE - 1
+      IF CORNER AND 1 THEN BESIDE = HERE + 1
+      ABOVE = HERE - ONE_ROW
+      IF CORNER AND 2 THEN ABOVE = HERE + ONE_ROW
+      NUMBER = NUMBER + (SHAPE_OF(CELLS(BESIDE), CELLS(ABOVE), CELLS(ABOVE + BESIDE - HERE)) << 2)
+    ENDIF
+    PUT_TILE(TILE_COLUMN + (CORNER AND 1), TILE_ROW + (CORNER >> 1), NUMBER)
+  NEXT
+END SUB
+
+' Draws the whole maze.
+SUB DRAW_MAZE()
+  DIM COLUMN, ROW AS UBYTE
+  FOR ROW = 1 TO MAZE_HEIGHT
+    FOR COLUMN = 1 TO MAZE_WIDTH
+      DRAW_CELL(COLUMN, ROW)
+    NEXT
+  NEXT
+END SUB
+
+' ---- The moves ----
+
+' Returns the place in CELLS of the cell after PLACE, the way GOING. Columns 0 and 21, past the two
+' ends of the tunnel, are one place.
+FUNCTION NEXT_PLACE(PLACE AS UWORD, GOING AS UBYTE) AS UWORD
+  DIM COLUMN AS UBYTE
+  PLACE = PLACE + CELL_STEP(GOING)
+  COLUMN = PLACE AND 31
+  IF COLUMN = 0 THEN RETURN PLACE + (MAZE_WIDTH + 1)
+  IF COLUMN > MAZE_WIDTH THEN RETURN PLACE - (MAZE_WIDTH + 1)
+  RETURN PLACE
+END FUNCTION
+
+' Returns 1 when PLACE is in columns 1 to 20.
+' Trap: the cells past the tunnel are EMPTY all around. A turn there leaves the maze.
+FUNCTION CAN_TURN(PLACE AS UWORD) AS UBYTE
+  DIM COLUMN AS UBYTE
+  COLUMN = PLACE AND 31
+  RETURN COLUMN <> 0 AND COLUMN <= MAZE_WIDTH
+END FUNCTION
+
+' Puts the top left of a sprite in SPRITE_LEFT and SPRITE_TOP: PIXEL pixels past the cell at PLACE,
+' the way GOING.
+SUB SPRITE_PLACE(PLACE AS UWORD, GOING AS UBYTE, PIXEL AS UBYTE)
+  SPRITE_LEFT = ((PLACE AND 31) << 4) - CELL_PIXELS
+  SPRITE_TOP = (PLACE >> 5) << 4
+  SELECT CASE GOING
+    CASE WAY.RIGHT
+      SPRITE_LEFT = SPRITE_LEFT + PIXEL
+    CASE WAY.LEFT
+      SPRITE_LEFT = SPRITE_LEFT - PIXEL
+    CASE WAY.DOWN
+      SPRITE_TOP = SPRITE_TOP + PIXEL
+    CASE WAY.UP
+      SPRITE_TOP = SPRITE_TOP - PIXEL
+  END SELECT
+END SUB
+
+' ---- The player ----
+
+' Writes the rat's 2 shapes and its colors. Left and up are these shapes turned over. The paws and the
+' tail are not the same on its two sides, so SHOW_PLAYER turns a shape over for the next step too.
+SUB MAKE_PLAYER()
+  DIM DOWNWARD, ROW, COLUMN, LEFT_PIXEL, RIGHT_PIXEL AS UBYTE
+  PICTURE_ROW(0,  "................")
+  PICTURE_ROW(1,  "................")
+  PICTURE_ROW(2,  ".....44...444...")
+  PICTURE_ROW(3,  "....1111114444..")
+  PICTURE_ROW(4,  "...12222214441..")
+  PICTURE_ROW(5,  "..122222222221..")
+  PICTURE_ROW(6,  "4.1222222222251.")
+  PICTURE_ROW(7,  "4.12666222222224")
+  PICTURE_ROW(8,  ".412666222222224")
+  PICTURE_ROW(9,  "..1222222222251.")
+  PICTURE_ROW(10, "..122222222221..")
+  PICTURE_ROW(11, "...12222214441..")
+  PICTURE_ROW(12, "....1111114444..")
+  PICTURE_ROW(13, "...44.....444...")
+  PICTURE_ROW(14, "................")
+  PICTURE_ROW(15, "................")
+
+  VERA.ADDRESS_LOW = 0
+  VERA.ADDRESS_MIDDLE = SHAPES_HIGH
+  VERA.ADDRESS_HIGH = $10                       ' 1 byte on after each write
+  FOR DOWNWARD = 0 TO 1
+    FOR ROW = 0 TO 15
+      FOR COLUMN = 0 TO 14 STEP 2
+        IF DOWNWARD THEN
+          LEFT_PIXEL = PICTURE((COLUMN << 4) + ROW)
+          RIGHT_PIXEL = PICTURE((COLUMN << 4) + 16 + ROW)
+        ELSE
+          LEFT_PIXEL = PICTURE((ROW << 4) + COLUMN)
+          RIGHT_PIXEL = PICTURE((ROW << 4) + COLUMN + 1)
+        ENDIF
+        VERA.DATA0 = (LEFT_PIXEL << 4) OR RIGHT_PIXEL
+      NEXT
+    NEXT
+  NEXT
+
+  VERA.PALETTE(RAT_PAINT * 16 + 1, $0445)       ' the edge
+  VERA.PALETTE(RAT_PAINT * 16 + 2, $0AAB)       ' the fur
+  VERA.PALETTE(RAT_PAINT * 16 + 4, $0F8A)       ' the ears, the nose, the paws and the tail
+  VERA.PALETTE(RAT_PAINT * 16 + 5, $0001)       ' the eyes
+  VERA.PALETTE(RAT_PAINT * 16 + 6, $0FFF)       ' the light on its back
+END SUB
+
+' Returns 1 when the player can go into the cell at PLACE in CELLS.
+FUNCTION IS_OPEN(PLACE AS UWORD) AS UBYTE
+  DIM KIND AS UBYTE
+  KIND = CELLS(PLACE)
+  RETURN KIND <> WALL AND KIND <> DOOR
+END FUNCTION
+
+' Eats what is in the cell at PLACE in CELLS. The cell is open.
+SUB EAT(PLACE AS UWORD)
+  DIM KIND AS UBYTE
+  KIND = CELLS(PLACE)
+  IF KIND = EMPTY THEN RETURN
+  CELLS(PLACE) = EMPTY
+  CRUMBS_LEFT = CRUMBS_LEFT - 1
+  DRAW_CELL(PLACE AND 31, PLACE >> 5)
+  IF KIND = CATNIP THEN
+    ADD_SCORE(CATNIP_POINTS)
+    DOZE_CATS()
+    SWEEP(SOUND_VOICE.FOOD, 1400, 260, 18, TRIANGLE)
+  ELSE
+    ADD_SCORE(CRUMB_POINTS)
+    SWEEP(SOUND_VOICE.FOOD, 14000, -2200, 4, NOISE)
+  ENDIF
+  IF CRUMBS_LEFT = FIRST_CHEESE OR CRUMBS_LEFT = LAST_CHEESE THEN
+    CHEESE_WAIT = CHEESE_FRAMES
+    VERA.SPRITE_SET(CHEESE, DEPTH, 2)           ' over the maze and under the text
+  ENDIF
+END SUB
+
+' Puts the player at its start, on its way to the left.
+SUB START_PLAYER()
+  CELL_STEP(WAY.RIGHT) = 1
+  CELL_STEP(WAY.LEFT) = $FFFF
+  CELL_STEP(WAY.DOWN) = ONE_ROW
+  CELL_STEP(WAY.UP) = $10000 - ONE_ROW
+  PLAYER_PLACE = PLAYER_START
+  PLAYER_PIXEL = 0
+  PLAYER_PART = 0
+  FACING = WAY.LEFT
+  WANTED = WAY.LEFT
+  SPRITE_PLACE(PLAYER_START, FACING, 0)
+  PLAYER_LEFT = SPRITE_LEFT
+  PLAYER_TOP = SPRITE_TOP
+  VERA.SPRITE_SET(PLAYER, WIDTH, 1)             ' 16 pixels
+  VERA.SPRITE_SET(PLAYER, HEIGHT, 1)
+  VERA.SPRITE_SET(PLAYER, PALETTE, RAT_PAINT)
+  VERA.SPRITE_SET(PLAYER, DEPTH, 2)             ' over the maze and under the text
+END SUB
+
+' Reads the keys into HELD, and the arrow key that went down since the last call into WANTED.
+' BOSS_MAZE is the boss key typed.
+SUB READ_KEYS()
+  DIM PRESSED AS UBYTE, TYPED AS UWORD
+  PRESSED = HELD XOR $FF
+  HELD = KEYS.HELD_KEYS()
+  PRESSED = PRESSED AND HELD
+  IF PRESSED AND KEYS.HELD_KEY.RIGHT THEN WANTED = WAY.RIGHT
+  IF PRESSED AND KEYS.HELD_KEY.LEFT THEN WANTED = WAY.LEFT
+  IF PRESSED AND KEYS.HELD_KEY.DOWN THEN WANTED = WAY.DOWN
+  IF PRESSED AND KEYS.HELD_KEY.UP THEN WANTED = WAY.UP
+  ' HELD_KEYS keeps one character for GETEXTKEY, and loses the next ones until it is read.
+  BOSS_MAZE = 0
+  TYPED = KEYS.GETEXTKEY()
+  IF TYPED >= 49 AND TYPED <= 56 THEN BOSS_MAZE = TYPED - 48   ' "1" to "8"
+END SUB
+
+' Moves the player one pixel. It turns in the middle of a cell, and turns back anywhere. A wall
+' stops it.
+SUB STEP_PLAYER()
+  IF PLAYER_PIXEL = 0 THEN
+    IF CAN_TURN(PLAYER_PLACE) THEN
+      IF IS_OPEN(PLAYER_PLACE + CELL_STEP(WANTED)) THEN FACING = WANTED
+    ENDIF
+    IF IS_OPEN(PLAYER_PLACE + CELL_STEP(FACING)) = 0 THEN RETURN
+  ELSEIF WANTED = (FACING XOR 1) THEN
+    PLAYER_PLACE = PLAYER_PLACE + CELL_STEP(FACING)
+    PLAYER_PIXEL = CELL_PIXELS - PLAYER_PIXEL
+    FACING = WANTED
+  ENDIF
+
+  PLAYER_PIXEL = PLAYER_PIXEL + 1
+  IF PLAYER_PIXEL = EAT_PIXEL THEN EAT(PLAYER_PLACE + CELL_STEP(FACING))
+  IF PLAYER_PIXEL = CELL_PIXELS THEN
+    PLAYER_PIXEL = 0
+    PLAYER_PLACE = NEXT_PLACE(PLAYER_PLACE, FACING)
+  ENDIF
+END SUB
+
+' Moves the player for one frame.
+SUB MOVE_PLAYER()
+  PLAYER_PART = PLAYER_PART + PLAYER_SPEED
+  DO WHILE PLAYER_PART >= 16
+    PLAYER_PART = PLAYER_PART - 16
+    STEP_PLAYER()
+  LOOP
+  SPRITE_PLACE(PLAYER_PLACE, FACING, PLAYER_PIXEL)
+  PLAYER_LEFT = SPRITE_LEFT
+  PLAYER_TOP = SPRITE_TOP
+END SUB
+
+' Shows the player where it is. Its paws and its tail take a step in each 4 pixels of the way.
+SUB SHOW_PLAYER()
+  DIM SHAPE AS UWORD, FLIP_BITS, STEP_BIT AS UBYTE
+  ' Bit 0 turns a shape over from left to right, and bit 1 from top to bottom.
+  SHAPE = PLAYER_SHAPES
+  FLIP_BITS = 0
+  STEP_BIT = 2
+  IF FACING >= WAY.DOWN THEN
+    SHAPE = SHAPE + 4
+    STEP_BIT = 1
+  ENDIF
+  IF FACING = WAY.LEFT THEN FLIP_BITS = 1
+  IF FACING = WAY.UP THEN FLIP_BITS = 2
+  IF PLAYER_PIXEL AND 4 THEN FLIP_BITS = FLIP_BITS + STEP_BIT
+  VERA.SPRITE_SHAPE(PLAYER, SHAPE)
+  VERA.SPRITE_SET(PLAYER, FLIP, FLIP_BITS)
+  VERA.SPRITE_MOVE(PLAYER, PLAYER_LEFT, PLAYER_TOP)
+END SUB
+
+' ---- The cats ----
+
+' Sets the 4 colors of paint PAINT.
+SUB MIX_PAINT(PAINT AS UBYTE, FUR_COLOR AS UWORD, EYE_COLOR AS UWORD, DARK_COLOR AS UWORD, PATCH_COLOR AS UWORD)
+  PAINT = PAINT << 4
+  VERA.PALETTE(PAINT + CAT_FUR, FUR_COLOR)
+  VERA.PALETTE(PAINT + CAT_EYE, EYE_COLOR)
+  VERA.PALETTE(PAINT + CAT_DARK, DARK_COLOR)
+  VERA.PALETTE(PAINT + CAT_PATCH, PATCH_COLOR)
+END SUB
+
+' Writes the shapes of the 4 cats and of the ball of yarn, and their colors. SHOW_CATS turns a shape
+' over for the next step, so the legs of the two sides differ.
+SUB MAKE_CATS()
+  DIM CAT AS UBYTE
+  VERA.ADDRESS_LOW = 0
+  VERA.ADDRESS_MIDDLE = SHAPES_HIGH + 1         ' past the player's 256 bytes
+  VERA.ADDRESS_HIGH = $10                       ' 1 byte on after each write
+  ' CHASER, a ginger tabby.
+  SHAPE_ROW("..3..........3..")
+  SHAPE_ROW(".313........313.")
+  SHAPE_ROW(".3413......3143.")
+  SHAPE_ROW(".31113333331113.")
+  SHAPE_ROW(".31131311313113.")
+  SHAPE_ROW(".31223111132213.")
+  SHAPE_ROW(".31233144133213.")
+  SHAPE_ROW(".31111444411113.")
+  SHAPE_ROW("..311143341113..")
+  SHAPE_ROW("...3111441113...")
+  SHAPE_ROW("....33333333..3.")
+  SHAPE_ROW("....31111113.313")
+  SHAPE_ROW("...3114411133113")
+  SHAPE_ROW("...311441111113.")
+  SHAPE_ROW("...3113333113...")
+  SHAPE_ROW("...3333.........")
+  ' AMBUSHER, a black cat.
+  SHAPE_ROW(".33..........33.")
+  SHAPE_ROW(".313........313.")
+  SHAPE_ROW(".34133....33143.")
+  SHAPE_ROW(".34111333311143.")
+  SHAPE_ROW("..311111111113..")
+  SHAPE_ROW("..312221122213..")
+  SHAPE_ROW("..312321123213..")
+  SHAPE_ROW("..312221122213..")
+  SHAPE_ROW("..311114411113..")
+  SHAPE_ROW("...3311111133...")
+  SHAPE_ROW(".3...311113.....")
+  SHAPE_ROW("313..311113.....")
+  SHAPE_ROW(".31331111113....")
+  SHAPE_ROW("..33111111113...")
+  SHAPE_ROW("...3113..3113...")
+  SHAPE_ROW("...333....33....")
+  ' FLANKER, a fat gray cat.
+  SHAPE_ROW("................")
+  SHAPE_ROW("..33........33..")
+  SHAPE_ROW(".31133....33113.")
+  SHAPE_ROW(".31111333311113.")
+  SHAPE_ROW("3311111111111133")
+  SHAPE_ROW("3112211111122113")
+  SHAPE_ROW("3112311441132113")
+  SHAPE_ROW("3111114444111113")
+  SHAPE_ROW("3311144334411133")
+  SHAPE_ROW(".33111444411133.")
+  SHAPE_ROW("..333333333333..")
+  SHAPE_ROW(".31114444441113.")
+  SHAPE_ROW("3111144441111133")
+  SHAPE_ROW("3113111111311313")
+  SHAPE_ROW(".311333333113.3.")
+  SHAPE_ROW(".3333....33.....")
+  ' SHY, a Siamese.
+  SHAPE_ROW("3..............3")
+  SHAPE_ROW("343..........343")
+  SHAPE_ROW("3443........3443")
+  SHAPE_ROW("3441133333311443")
+  SHAPE_ROW(".31111111111113.")
+  SHAPE_ROW(".31211144111213.")
+  SHAPE_ROW(".31221444412213.")
+  SHAPE_ROW("..312344443213..")
+  SHAPE_ROW("..311443344113..")
+  SHAPE_ROW("...3314444133...")
+  SHAPE_ROW(".....311113..33.")
+  SHAPE_ROW("....31111113.343")
+  SHAPE_ROW("....31111113.343")
+  SHAPE_ROW("....311111133443")
+  SHAPE_ROW("....3113.31133..")
+  SHAPE_ROW("....343...33....")
+  ' The ball of yarn.
+  SHAPE_ROW("................")
+  SHAPE_ROW("................")
+  SHAPE_ROW("................")
+  SHAPE_ROW(".....111111.....")
+  SHAPE_ROW("....12233221....")
+  SHAPE_ROW("...1223322321...")
+  SHAPE_ROW("..122332233221..")
+  SHAPE_ROW("..123322332221..")
+  SHAPE_ROW("..133223322231..")
+  SHAPE_ROW("..122233222331..")
+  SHAPE_ROW("...1233223321...")
+  SHAPE_ROW("....12233221....")
+  SHAPE_ROW(".....111111.33..")
+  SHAPE_ROW("..............3.")
+  SHAPE_ROW("............33..")
+  SHAPE_ROW("................")
+
+  ' A dozy cat has its eyes shut: they have the color of the edge.
+  MIX_PAINT(CAT_PAINTS + CAT_KIND.CHASER, $0F82, $0DF5, $0410, $0FDA)
+  MIX_PAINT(CAT_PAINTS + CAT_KIND.AMBUSHER, $0446, $0FE2, $0112, $0F8A)
+  MIX_PAINT(CAT_PAINTS + CAT_KIND.FLANKER, $079C, $0FC3, $0235, $0EEF)
+  MIX_PAINT(CAT_PAINTS + CAT_KIND.SHY, $0FEC, $02AF, $0421, $0864)
+  MIX_PAINT(DOZY_PAINT, $0CAF, $0526, $0526, $0EDF)
+  MIX_PAINT(BLINK_PAINT, $0FFF, $0B25, $0B25, $0FCD)
+  MIX_PAINT(YARN_PAINT, $0702, $0E25, $0F8A, $0000)
+  FOR CAT = 0 TO LAST_CAT
+    VERA.SPRITE_SET(CAT + CAT_SPRITE, WIDTH, 1)   ' 16 pixels
+    VERA.SPRITE_SET(CAT + CAT_SPRITE, HEIGHT, 1)
+  NEXT
+END SUB
+
+' Puts the place of cat CAT on the screen in CAT_LEFT and CAT_TOP.
+SUB PLACE_CAT(CAT AS UBYTE)
+  SPRITE_PLACE(CAT_PLACE(CAT), CAT_GOING(CAT), CAT_PIXEL(CAT))
+  CAT_LEFT(CAT) = SPRITE_LEFT
+  CAT_TOP(CAT) = SPRITE_TOP
+END SUB
+
+' Puts the cats at their starts. They leave the basket one after another.
+SUB START_CATS()
+  DIM CAT AS UBYTE, PLACE, WAIT AS UWORD
+  PLACE = BASKET_ROW * ONE_ROW + EXIT_COLUMN - 1
+  WAIT = 0
+  FOR CAT = 0 TO LAST_CAT
+    CAT_PLACE(CAT) = PLACE + CAT
+    CAT_PIXEL(CAT) = 0
+    CAT_PART(CAT) = 0
+    CAT_GOING(CAT) = WAY.UP
+    CAT_WAIT(CAT) = WAIT
+    CAT_ERRAND(CAT) = ERRAND.LEAVING
+    CAT_DOZY(CAT) = 0
+    WAIT = WAIT + BASKET_FRAMES
+  NEXT
+  CAT_PLACE(CAT_KIND.CHASER) = EXIT_ROW * ONE_ROW + EXIT_COLUMN
+  CAT_ERRAND(CAT_KIND.CHASER) = ERRAND.ROAMING
+  FOR CAT = 0 TO LAST_CAT
+    PLACE_CAT(CAT)
+  NEXT
+  SCATTER = 1
+  MODE_WAIT = SCATTER_FRAMES
+  DOZY_WAIT = 0
+END SUB
+
+' Makes the cats dozy that are not tagged: for 6 s in maze 1, for 1 s less in each maze after it, and
+' for 2 s from maze 5 on. Those out of the basket turn back.
+' Trap: a cat in the middle of a cell does not turn back here. Past the tunnel it would leave the
+' maze.
+SUB DOZE_CATS()
+  DIM CAT, GOING, PIXEL AS UBYTE
+  CAT_POINTS = FIRST_CAT
+  DOZY_WAIT = 120
+  IF MAZE < 5 THEN DOZY_WAIT = 420 - MAZE * 60
+  FOR CAT = 0 TO LAST_CAT
+    SELECT CASE CAT_ERRAND(CAT)
+      CASE ERRAND.LEAVING
+        CAT_DOZY(CAT) = 1
+      CASE ERRAND.ROAMING
+        CAT_DOZY(CAT) = 1
+        PIXEL = CAT_PIXEL(CAT)
+        IF PIXEL <> 0 THEN
+          GOING = CAT_GOING(CAT)
+          CAT_PLACE(CAT) = CAT_PLACE(CAT) + CELL_STEP(GOING)
+          CAT_PIXEL(CAT) = CELL_PIXELS - PIXEL
+          CAT_GOING(CAT) = GOING XOR 1
+        ENDIF
+    END SELECT
+  NEXT
+END SUB
+
+' Puts the cell that cat CAT goes to in TARGET_COLUMN and TARGET_ROW.
+SUB AIM(CAT AS UBYTE)
+  DIM PLACE AS UWORD, ACROSS, DOWN AS BYTE
+  TARGET_COLUMN = EXIT_COLUMN
+  TARGET_ROW = EXIT_ROW
+  SELECT CASE CAT_ERRAND(CAT)
+    CASE ERRAND.LEAVING, ERRAND.HOMING
+      RETURN
+    CASE ERRAND.ENTERING
+      TARGET_ROW = BASKET_ROW
+      RETURN
+  END SELECT
+  IF CAT_DOZY(CAT) THEN
+    SEED = SEED * 25173 + 13849
+    TARGET_COLUMN = SEED >> 11                  ' any cell, 0 to 31
+    TARGET_ROW = (SEED >> 7) AND 15
+    RETURN
+  ENDIF
+  IF SCATTER = 0 THEN
+    TARGET_COLUMN = PLAYER_PLACE AND 31
+    TARGET_ROW = PLAYER_PLACE >> 5
+    SELECT CASE CAT
+      CASE CAT_KIND.CHASER
+        RETURN
+      CASE CAT_KIND.AMBUSHER
+        IF FACING = WAY.RIGHT THEN TARGET_COLUMN = TARGET_COLUMN + AHEAD_CELLS
+        IF FACING = WAY.LEFT THEN TARGET_COLUMN = TARGET_COLUMN - AHEAD_CELLS
+        IF FACING = WAY.DOWN THEN TARGET_ROW = TARGET_ROW + AHEAD_CELLS
+        IF FACING = WAY.UP THEN TARGET_ROW = TARGET_ROW - AHEAD_CELLS
+        RETURN
+      CASE CAT_KIND.FLANKER
+        PLACE = CAT_PLACE(CAT_KIND.CHASER)
+        TARGET_COLUMN = TARGET_COLUMN * 2 - (PLACE AND 31)
+        TARGET_ROW = TARGET_ROW * 2 - (PLACE >> 5)
+        RETURN
+      CASE CAT_KIND.SHY
+        PLACE = CAT_PLACE(CAT)
+        ACROSS = TARGET_COLUMN - (PLACE AND 31)
+        DOWN = TARGET_ROW - (PLACE >> 5)
+        IF ACROSS < 0 THEN ACROSS = -ACROSS
+        IF DOWN < 0 THEN DOWN = -DOWN
+        IF ACROSS + DOWN > SHY_CELLS THEN RETURN
+    END SELECT
+  ENDIF
+  ' Its corner of the maze.
+  TARGET_COLUMN = 1
+  IF CAT AND 1 THEN TARGET_COLUMN = MAZE_WIDTH
+  TARGET_ROW = 1
+  IF CAT AND 2 THEN TARGET_ROW = MAZE_HEIGHT
+END SUB
+
+' Turns cat CAT, in the middle of a cell, the open way that brings it nearest to its target in
+' a straight line. It turns back only where no other way is open.
+SUB TURN_CAT(CAT AS UBYTE)
+  DIM PLACE AS UWORD, KIND, GOING, BACK, BEST AS UBYTE
+  DIM ACROSS, DOWN, GAIN, BEST_GAIN AS BYTE
+  PLACE = CAT_PLACE(CAT)
+  IF CAN_TURN(PLACE) = 0 THEN RETURN
+  AIM(CAT)
+  ACROSS = TARGET_COLUMN - (PLACE AND 31)
+  DOWN = TARGET_ROW - (PLACE >> 5)
+  BACK = CAT_GOING(CAT) XOR 1
+  BEST = BACK
+  BEST_GAIN = -128
+  ' A step right changes the square of the distance by 1 - 2 * ACROSS, so the way with the largest
+  ' of ACROSS, -ACROSS, DOWN and -DOWN is the nearest.
+  FOR GOING = WAY.RIGHT TO WAY.UP
+    IF GOING <> BACK THEN
+      KIND = CELLS(PLACE + CELL_STEP(GOING))
+      IF KIND <> WALL AND (KIND <> DOOR OR CAT_ERRAND(CAT) >= ERRAND.LEAVING) THEN
+        GAIN = ACROSS
+        IF GOING >= WAY.DOWN THEN GAIN = DOWN
+        IF GOING AND 1 THEN GAIN = -GAIN
+        IF GAIN > BEST_GAIN THEN
+          BEST_GAIN = GAIN
+          BEST = GOING
+        ENDIF
+      ENDIF
+    ENDIF
+  NEXT
+  CAT_GOING(CAT) = BEST
+END SUB
+
+' Moves cat CAT one pixel.
+SUB STEP_CAT(CAT AS UBYTE)
+  DIM PIXEL AS UBYTE, PLACE AS UWORD
+  IF CAT_PIXEL(CAT) = 0 THEN TURN_CAT(CAT)
+  PIXEL = CAT_PIXEL(CAT) + 1
+  IF PIXEL = CELL_PIXELS THEN
+    PIXEL = 0
+    PLACE = NEXT_PLACE(CAT_PLACE(CAT), CAT_GOING(CAT))
+    CAT_PLACE(CAT) = PLACE
+    SELECT CASE CAT_ERRAND(CAT)
+      CASE ERRAND.LEAVING
+        IF PLACE >> 5 = EXIT_ROW THEN CAT_ERRAND(CAT) = ERRAND.ROAMING
+      CASE ERRAND.HOMING
+        IF PLACE = EXIT_ROW * ONE_ROW + EXIT_COLUMN THEN
+          CAT_ERRAND(CAT) = ERRAND.ENTERING
+          CAT_GOING(CAT) = WAY.DOWN         ' TURN_CAT never turns back
+        ENDIF
+      CASE ERRAND.ENTERING
+        IF PLACE >> 5 = BASKET_ROW THEN
+          CAT_ERRAND(CAT) = ERRAND.LEAVING
+          CAT_GOING(CAT) = WAY.UP
+        ENDIF
+    END SELECT
+  ENDIF
+  CAT_PIXEL(CAT) = PIXEL
+END SUB
+
+' Moves the cats for one frame. The time to hunt stands still while they are dozy.
+SUB MOVE_CATS()
+  DIM CAT, PART, SPEED AS UBYTE
+  IF DOZY_WAIT <> 0 THEN
+    DOZY_WAIT = DOZY_WAIT - 1
+  ELSE
+    MODE_WAIT = MODE_WAIT - 1
+    IF MODE_WAIT = 0 THEN
+      SCATTER = SCATTER XOR 1
+      MODE_WAIT = HUNT_FRAMES
+      IF SCATTER THEN MODE_WAIT = SCATTER_FRAMES
+    ENDIF
+  ENDIF
+  FOR CAT = 0 TO LAST_CAT
+    IF DOZY_WAIT = 0 THEN CAT_DOZY(CAT) = 0
+    IF CAT_WAIT(CAT) <> 0 THEN
+      CAT_WAIT(CAT) = CAT_WAIT(CAT) - 1
+    ELSE
+      SPEED = ROAM_SPEED
+      IF CAT_DOZY(CAT) THEN SPEED = DOZY_SPEED
+      SELECT CASE CAT_ERRAND(CAT)
+        CASE ERRAND.HOMING, ERRAND.ENTERING
+          SPEED = YARN_SPEED
+      END SELECT
+      PART = CAT_PART(CAT) + SPEED
+      DO WHILE PART >= 16
+        PART = PART - 16
+        STEP_CAT(CAT)
+      LOOP
+      CAT_PART(CAT) = PART
+      PLACE_CAT(CAT)
+    ENDIF
+  NEXT
+END SUB
+
+' Gives cat CAT its own colors, or those of a dozy cat, or those of the ball of yarn.
+SUB PAINT_CAT(CAT AS UBYTE)
+  DIM PAINT AS UBYTE
+  PAINT = CAT + CAT_PAINTS
+  IF CAT_DOZY(CAT) THEN
+    PAINT = DOZY_PAINT
+    IF DOZY_WAIT < BLINK_FRAMES AND (DOZY_WAIT AND 8) <> 0 THEN PAINT = BLINK_PAINT
+  ENDIF
+  SELECT CASE CAT_ERRAND(CAT)
+    CASE ERRAND.HOMING, ERRAND.ENTERING
+      PAINT = YARN_PAINT
+  END SELECT
+  IF PAINT = CAT_PAINT(CAT) THEN RETURN
+  CAT_PAINT(CAT) = PAINT
+  VERA.SPRITE_SET(CAT + CAT_SPRITE, PALETTE, PAINT)
+  VERA.SPRITE_SET(CAT + CAT_SPRITE, DEPTH, 2)     ' over the maze and under the text
+END SUB
+
+' Shows the cats where they are. The legs take two steps in each cell. A tagged cat shows as its ball
+' of yarn.
+SUB SHOW_CATS()
+  DIM CAT, SPRITE AS UBYTE, SHAPE AS UWORD
+  FOR CAT = 0 TO LAST_CAT
+    SPRITE = CAT + CAT_SPRITE
+    SHAPE = CAT
+    SELECT CASE CAT_ERRAND(CAT)
+      CASE ERRAND.HOMING, ERRAND.ENTERING
+        SHAPE = YARN
+    END SELECT
+    VERA.SPRITE_SHAPE(SPRITE, CAT_SHAPES + (SHAPE << 2))
+    VERA.SPRITE_SET(SPRITE, FLIP, CAT_PIXEL(CAT) >> 3)
+    VERA.SPRITE_MOVE(SPRITE, CAT_LEFT(CAT), CAT_TOP(CAT))
+    PAINT_CAT(CAT)
+  NEXT
+END SUB
+
+' ---- The meetings ----
+
+' Returns 1 when the sprite at LEFT and TOP is within CATCH_PIXELS of the player.
+FUNCTION IS_NEAR(LEFT AS UWORD, TOP AS UWORD) AS UBYTE
+  ' A distance below 0 wraps to a large one.
+  IF LEFT - PLAYER_LEFT + CATCH_PIXELS >= CATCH_PIXELS * 2 THEN RETURN 0
+  RETURN TOP - PLAYER_TOP + CATCH_PIXELS < CATCH_PIXELS * 2
+END FUNCTION
+
+' Sends the dozy cat CAT back to the basket.
+SUB TAG_CAT(CAT AS UBYTE)
+  CAT_DOZY(CAT) = 0
+  CAT_ERRAND(CAT) = ERRAND.HOMING
+  ADD_SCORE(CAT_POINTS)
+  CAT_POINTS = CAT_POINTS << 1
+  SWEEP(SOUND_VOICE.EVENTS, 2900, -75, 24, SAWTOOTH)
+END SUB
+
+' A cat near the player has caught it, and all stand still. When the cat is dozy the player tags it. A
+' ball of yarn does nothing.
+SUB MEET_CATS()
+  DIM CAT AS UBYTE
+  FOR CAT = 0 TO LAST_CAT
+    IF IS_NEAR(CAT_LEFT(CAT), CAT_TOP(CAT)) THEN
+      SELECT CASE CAT_ERRAND(CAT)
+        CASE ERRAND.ROAMING, ERRAND.LEAVING
+          IF CAT_DOZY(CAT) THEN
+            TAG_CAT(CAT)
+          ELSE
+            PAUSE = PAUSE_FRAMES
+            SWEEP(SOUND_VOICE.EVENTS, 24000, -420, 46, NOISE)
+          ENDIF
+      END SELECT
+    ENDIF
+  NEXT
+END SUB
+
+' ---- The cheese ----
+
+' Writes the cheese's shape and colors, and puts its sprite in its place, not shown.
+SUB MAKE_CHEESE()
+  VERA.ADDRESS_LOW = $80
+  VERA.ADDRESS_MIDDLE = SHAPES_HIGH + 3         ' past the cats' 512 bytes and the yarn's 128
+  VERA.ADDRESS_HIGH = $10                       ' 1 byte on after each write
+  SHAPE_ROW("................")
+  SHAPE_ROW("................")
+  SHAPE_ROW("................")
+  SHAPE_ROW("..........5555..")
+  SHAPE_ROW("........5533335.")
+  SHAPE_ROW("......553333335.")
+  SHAPE_ROW("....553333333335")
+  SHAPE_ROW("..55333333333335")
+  SHAPE_ROW(".555555555555555")
+  SHAPE_ROW(".511111441111115")
+  SHAPE_ROW(".511111441111445")
+  SHAPE_ROW(".514411111111445")
+  SHAPE_ROW(".514411114411115")
+  SHAPE_ROW(".522222222222225")
+  SHAPE_ROW(".555555555555555")
+  SHAPE_ROW("................")
+  VERA.PALETTE(CHEESE_PAINT * 16 + 1, $0FC2)
+  VERA.PALETTE(CHEESE_PAINT * 16 + 2, $0E91)    ' its shade
+  VERA.PALETTE(CHEESE_PAINT * 16 + 3, $0FE7)    ' its top
+  VERA.PALETTE(CHEESE_PAINT * 16 + 4, $0B60)    ' the holes
+  VERA.PALETTE(CHEESE_PAINT * 16 + 5, $0630)    ' its edge
+  VERA.SPRITE_SET(CHEESE, WIDTH, 1)             ' 16 pixels
+  VERA.SPRITE_SET(CHEESE, HEIGHT, 1)
+  VERA.SPRITE_SET(CHEESE, PALETTE, CHEESE_PAINT)
+  VERA.SPRITE_SHAPE(CHEESE, CHEESE_SHAPE)
+  VERA.SPRITE_MOVE(CHEESE, CHEESE_LEFT, CHEESE_TOP)
+END SUB
+
+' Takes the cheese away.
+SUB HIDE_CHEESE()
+  CHEESE_WAIT = 0
+  VERA.SPRITE_SET(CHEESE, DEPTH, 0)
+END SUB
+
+' Lets the player take the cheese when it is near. Takes the cheese away after its time.
+SUB MEET_CHEESE()
+  DIM POINTS AS UWORD
+  IF CHEESE_WAIT = 0 THEN RETURN
+  CHEESE_WAIT = CHEESE_WAIT - 1
+  IF IS_NEAR(CHEESE_LEFT, CHEESE_TOP) THEN
+    POINTS = MAZE
+    ADD_SCORE(POINTS * CHEESE_POINTS)
+    SWEEP(SOUND_VOICE.EVENTS, 3600, 420, 14, TRIANGLE)
+    CHEESE_WAIT = 0
+  ENDIF
+  IF CHEESE_WAIT = 0 THEN HIDE_CHEESE()
+END SUB
+
+' ---- The sounds ----
+
+' Sets the tones of the letters A to G: C is the C above middle C, and A and B are above it.
+SUB MAKE_TONES()
+  LETTER_TONES(0) = 2362                        ' A, 880 Hz
+  LETTER_TONES(1) = 2652
+  LETTER_TONES(2) = 1405                        ' C, 523 Hz
+  LETTER_TONES(3) = 1577
+  LETTER_TONES(4) = 1770
+  LETTER_TONES(5) = 1875
+  LETTER_TONES(6) = 2105
+END SUB
+
+' Plays TONE on VOICE, which is FOOD, EVENTS or TUNE, and adds CHANGE to it in each frame. It takes
+' FRAMES frames, and the last is quiet.
+SUB SWEEP(VOICE AS UBYTE, TONE AS UWORD, CHANGE AS WORD, FRAMES AS UBYTE, WAVE AS UBYTE)
+  VOICE_TONE(VOICE) = TONE
+  VOICE_CHANGE(VOICE) = CHANGE
+  VOICE_FRAMES(VOICE) = FRAMES
+  VOICE_WAVE(VOICE) = WAVE
+END SUB
+
+' Plays the notes of NOTES$, a literal, FRAMES frames each: letters A to G, and a to g an octave up.
+SUB PLAY_TUNE(NOTES$ AS CONST, FRAMES AS UBYTE)
+  TUNE_AT = @NOTES$ + 2                         ' past the size and the length
+  TUNE_LEFT = LEN(NOTES$)
+  TUNE_FRAMES = FRAMES
+  VOICE_FRAMES(SOUND_VOICE.TUNE) = 0            ' ends the note of the tune before it
+END SUB
+
+' Plays the hum of the cats for one frame: a rattle while a ball of yarn rolls, a purr while they are
+' dozy, and the heart of the rat, two beats a second, while they hunt. It is quiet while all stand still.
+SUB PLAY_HUM()
+  DIM CAT, BALLS, BEAT, WAVE AS UBYTE, TONE AS UWORD
+  TONE = 0
+  WAVE = TRIANGLE
+  IF PAUSE = 0 AND LIVES <> 0 THEN
+    BALLS = 0
+    FOR CAT = 0 TO LAST_CAT
+      SELECT CASE CAT_ERRAND(CAT)
+        CASE ERRAND.HOMING, ERRAND.ENTERING
+          BALLS = 1
+      END SELECT
+    NEXT
+    HUM_FRAME = HUM_FRAME + 1
+    BEAT = HUM_FRAME AND 31
+    IF BALLS THEN
+      TONE = 1900
+      IF HUM_FRAME AND 2 THEN TONE = 2500
+    ELSEIF DOZY_WAIT <> 0 THEN
+      WAVE = SAWTOOTH
+      IF BEAT < 24 THEN TONE = 150
+      IF BEAT < 24 AND (BEAT AND 2) <> 0 THEN TONE = 190
+    ELSE
+      IF BEAT < 5 THEN TONE = 420
+      IF BEAT >= 9 AND BEAT < 14 THEN TONE = 340
+    ENDIF
+  ENDIF
+  IF TONE = 0 THEN
+    QUIET(SOUND_VOICE.HUM)
+  ELSE
+    NOTE(SOUND_VOICE.HUM, TONE, HUM_VOLUME, WAVE)
+  ENDIF
+END SUB
+
+' Plays all the sounds for one frame.
+SUB PLAY_SOUNDS()
+  DIM VOICE, LETTER, FRAMES AS UBYTE, TONE AS UWORD
+  IF TUNE_LEFT <> 0 AND VOICE_FRAMES(SOUND_VOICE.TUNE) = 0 THEN
+    LETTER = ContentsAt(TUNE_AT)
+    TUNE_AT = TUNE_AT + 1
+    TUNE_LEFT = TUNE_LEFT - 1
+    TONE = LETTER_TONES((LETTER AND 31) - 1)
+    IF LETTER AND 32 THEN TONE = TONE << 1      ' a small letter
+    SWEEP(SOUND_VOICE.TUNE, TONE, 0, TUNE_FRAMES, PULSE)
+  ENDIF
+  FOR VOICE = SOUND_VOICE.FOOD TO SOUND_VOICE.TUNE
+    FRAMES = VOICE_FRAMES(VOICE)
+    IF FRAMES <> 0 THEN
+      FRAMES = FRAMES - 1
+      VOICE_FRAMES(VOICE) = FRAMES
+      IF FRAMES = 0 THEN
+        QUIET(VOICE)
+      ELSE
+        TONE = VOICE_TONE(VOICE)
+        NOTE(VOICE, TONE, LOUDEST, VOICE_WAVE(VOICE))
+        VOICE_TONE(VOICE) = TONE + VOICE_CHANGE(VOICE)
+      ENDIF
+    ENDIF
+  NEXT
+  PLAY_HUM()
+END SUB
+
+' Ends every sound.
+SUB END_SOUNDS()
+  DIM VOICE AS UBYTE
+  FOR VOICE = SOUND_VOICE.FOOD TO SOUND_VOICE.HUM
+    QUIET(VOICE)
+  NEXT
+END SUB
+
+' ---- The game ----
+
+' Prints VALUE right-aligned in SIZE cells from COLUMN of ROW.
+SUB SHOW_NUMBER(ROW AS UBYTE, COLUMN AS UBYTE, VALUE AS UWORD, SIZE AS UBYTE)
+  VERA.PRINTAT(ROW, COLUMN, STR.PADL(STR$(VALUE), SIZE), TEXT_COLOR)
+END SUB
+
+' Adds POINTS, in tens, to the score and prints it. The last 0 is on the screen from the start.
+SUB ADD_SCORE(POINTS AS UWORD)
+  SCORE = SCORE + POINTS
+  SHOW_NUMBER(0, 6, SCORE, 5)
+END SUB
+
+' Reads the choices that GAMEKIT saved. What the file does not have is as the first choice of
+' RATRACE-OPT.DEF.
+SUB READ_OPTIONS()
+  DIM FILE AS UWORD, LINE$ * 40
+  FIRST_LIVES = 3
+  CAT_SPEED = NORMAL_CATS
+  SOUND_MASK = 63
+  FILE = OPEN(DOS.PROGRAM_FOLDER() + "RATRACE-OPT.DAT", O.READ)
+  IF FILE = NOFILE THEN RETURN
+  DO WHILE NOT EOF(FILE)
+    LINPUT #FILE, LINE$
+    SELECT CASE LINE$
+      CASE "LIVES=4"
+        FIRST_LIVES = 4
+      CASE "LIVES=5"
+        FIRST_LIVES = 5
+      CASE "SPEED=Slow"
+        CAT_SPEED = SLOW_CATS
+      CASE "SPEED=Fast"
+        CAT_SPEED = FAST_CATS
+      CASE "SOUND=Off"
+        SOUND_MASK = 0
+    END SELECT
+  LOOP
+  CLOSE FILE
+END SUB
+
+' Puts the player and the cats at their starts.
+SUB START_ALL()
+  START_PLAYER()
+  START_CATS()
+  HIDE_CHEESE()
+END SUB
+
+' Starts maze MAZE at the next VSYNC. The meter does not count the time that the drawing takes.
+SUB START_MAZE()
+  MAKE_MAZE()
+  DRAW_MAZE()
+  SHOW_NUMBER(0, 29, MAZE, 3)
+  ROAM_SPEED = ((MAZE - 1) >> 3) * REPEAT_SPEED + CAT_SPEED
+  START_ALL()
+  LAST_TICK = DOS.TICKS()
+  NEXT_FRAME()
+END SUB
+
+' Starts a new game.
+SUB START_GAME()
+  VERA.FILL(1, 0, 33, 1, 32, TEXT_COLOR)        ' GAME OVER and No high score
+  SCORE = 0
+  ADD_SCORE(0)
+  LIVES = FIRST_LIVES
+  SHOW_NUMBER(0, 38, LIVES, 2)
+  BOSS_USED = 0
+  MAZE = 1
+  START_MAZE()
+  PLAY_TUNE("CCEGcGEFAcAGc", 6)
+END SUB
+
+' Goes on after a pause: with the next maze when no crumb is left, and if not with one life less.
+SUB GO_ON()
+  IF CRUMBS_LEFT = 0 THEN
+    MAZE = MAZE + 1
+    START_MAZE()
+    RETURN
+  ENDIF
+  IF BOSS_USED = 0 THEN LIVES = LIVES - 1
+  SHOW_NUMBER(0, 38, LIVES, 2)
+  IF LIVES = 0 THEN
+    VERA.PRINTAT(1, 4, "GAME OVER", TEXT_COLOR)
+    PLAY_TUNE("gfedcBAG", 12)
+    OVER_WAIT = OVER_FRAMES
+  ELSE
+    START_ALL()
+  ENDIF
+END SUB
+
+' Chains to GAMEKIT for the screen that SCREEN$ names. It returns only when there is no GAMEKIT.
+SUB CHAIN_GAMEKIT(SCREEN$ AS CONST)
+  DIM TAIL$ * 120
+  TAIL$ = " " + CHR$(34) + DOS.PROGRAM_FOLDER() + "RATRACE" + CHR$(34) + SCREEN$
+  DOS.CHAIN(DOS.PROGRAM_FOLDER() + "GAMEKIT.COM", TAIL$)
+  DOS.CHAIN("C:\games\GAMEKIT.COM", TAIL$)
+END SUB
+
+' Shows the scores. It returns only when there is no GAMEKIT, and Space then starts a new game.
+SUB SHOW_SCORES()
+  END_SOUNDS()
+  VIDEO = VIDEO AND $DF                         ' see the trap at the end of the program
+  CHAIN_GAMEKIT(" SCORE" + STR$(SCORE) + "0")
+  VIDEO = VIDEO OR $20
+  VERA.PRINTAT(1, 16, "Space: a new game", TEXT_COLOR)
+  LAST_TICK = DOS.TICKS()
+END SUB
+
+' ---- The frame meter ----
+
+' Waits for the VSYNC after the frame in work. It does not wait when that VSYNC is past.
+SUB NEXT_FRAME()
+  DIM TICK AS UWORD
+  DO
+    TICK = DOS.TICKS()
+  LOOP UNTIL TICK <> LAST_TICK
+  LAST_TICK = TICK
+END SUB
+
+' Returns the line that VERA draws, 0 to 511. Lines 512 to 524 give 511.
+FUNCTION DRAWN_LINE() AS UWORD
+  DIM HIGH, LOW AS UBYTE
+  DO
+    HIGH = LINE_HIGH AND $40
+    LOW = LINE_LOW
+  LOOP UNTIL (LINE_HIGH AND $40) = HIGH
+  IF HIGH THEN RETURN 256 + LOW
+  RETURN LOW
+END FUNCTION
+
+' Ends the work of a frame: counts the lines since its VSYNC and the frames missed.
+SUB MEASURE()
+  DIM NOW, LINES, LATE AS UWORD
+  DO
+    NOW = DOS.TICKS()
+    LINES = DRAWN_LINE()
+  LOOP UNTIL DOS.TICKS() = NOW
+  IF LINES >= VSYNC_LINE THEN
+    LINES = LINES - VSYNC_LINE
+  ELSE
+    LINES = LINES + (FRAME_LINES - VSYNC_LINE)
+  ENDIF
+  LATE = NOW - LAST_TICK
+  LAST_TICK = NOW
+  MISSED = MISSED + LATE
+  IF LATE > 9 THEN LATE = 9                     ' the meter shows 999% at most
+  LINES = LATE * FRAME_LINES + LINES
+  IF LINES > LONGEST THEN LONGEST = LINES
+  IF LINES > PEAK THEN PEAK = LINES
+END SUB
+
+' Prints the meter once in METER_FRAMES calls.
+SUB SHOW_METER()
+  METER_WAIT = METER_WAIT - 1
+  IF METER_WAIT <> 0 THEN RETURN
+  METER_WAIT = METER_FRAMES
+  SHOW_NUMBER(METER_ROW, 5, LONGEST * 4 / 21, 4)   ' 100 / 525, in percent
+  SHOW_NUMBER(METER_ROW, 16, PEAK * 4 / 21, 4)
+  SHOW_NUMBER(METER_ROW, 29, MISSED, 4)
+  LONGEST = 0
+END SUB
+
+' ---- The program ----
+
+IF ARGS.PARAMETER() <> "PLAY" THEN CHAIN_GAMEKIT("")
+
+' Screen 2 has 320 by 240 pixels and text of 40 columns. TILES shows the maze in its bitmap's place.
+VERA.SCREEN(2)
+VERA.FILL(0, 0, 40, 30, 32, TEXT_COLOR)
+VERA.VMEMSET(MAP, 0, MAP_BYTES)
+MAKE_PICTURES()
+MAKE_PLAYER()
+MAKE_CATS()
+MAKE_CHEESE()
+MAKE_TONES()
+TILES(MAP_64_BY_32, MAP, PICTURES)
+VERA.PRINTAT(0, 0, "Score      0  RATRACE    Maze    Lives", TEXT_COLOR)
+VERA.PRINTAT(METER_ROW, 0, "Frame    %  Peak    %  Missed", TEXT_COLOR)
+
+READ_OPTIONS()
+METER_WAIT = METER_FRAMES
+DOS.STOP_KEY(CATCH)                             ' Ctrl+C would end the program with its voices on
+START_GAME()
+DO
+  NEXT_FRAME()
+  SHOW_PLAYER()                                 ' first, while VERA draws no line of the maze
+  SHOW_CATS()
+  READ_KEYS()
+  IF HELD AND KEYS.HELD_KEY.ESC THEN EXIT DO
+  IF DOS.STOP_PRESSED() THEN EXIT DO
+  IF LIVES = 0 THEN
+    IF OVER_WAIT = 0 THEN
+      IF HELD AND KEYS.HELD_KEY.SPACE THEN START_GAME()
+    ELSE
+      OVER_WAIT = OVER_WAIT - 1
+      IF OVER_WAIT = 0 THEN SHOW_SCORES()
+    ENDIF
+  ELSEIF PAUSE <> 0 THEN
+    PAUSE = PAUSE - 1
+    IF PAUSE = 0 THEN GO_ON()
+  ELSEIF BOSS_MAZE <> 0 THEN
+    BOSS_USED = 1
+    VERA.PRINTAT(1, 16, "No high score", TEXT_COLOR)
+    MAZE = BOSS_MAZE
+    START_MAZE()
+  ELSE
+    MOVE_PLAYER()
+    MOVE_CATS()
+    MEET_CATS()
+    MEET_CHEESE()
+    IF CRUMBS_LEFT = 0 THEN
+      PAUSE = PAUSE_FRAMES
+      PLAY_TUNE("CEGcEGce", 6)                  ' shorter than the pause
+    ENDIF
+  ENDIF
+  PLAY_SOUNDS()
+  MEASURE()
+  SHOW_METER()
+LOOP
+
+END_SOUNDS()
+
+' Trap: the title takes an Esc that is still held as its own, and ends.
+TO_TITLE = HELD AND KEYS.HELD_KEY.ESC
+DO WHILE HELD AND KEYS.HELD_KEY.ESC
+  READ_KEYS()
+LOOP
+
+' HELD_KEYS leaves the run's first character key waiting for GETKEY. Reading the keys here keeps
+' it from the prompt.
+DO WHILE KEYS.GETEXTKEY() <> 0
+LOOP
+' Trap: with layer 1 off the DOS sets up the whole screen when the program ends, and that gives
+' the palette back. With layer 1 on, colors 33 to 182 stay changed.
+VIDEO = VIDEO AND $DF
+IF TO_TITLE THEN CHAIN_GAMEKIT("")

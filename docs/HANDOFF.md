@@ -19,6 +19,22 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-01, RATRACE, the second maze game in SysBAS, has its theme. It is built and not committed:
+
+- `C:\games\ratrace\RATRACE.COM`, source `src/utils/ratrace/RATRACE.SYB`, made from the source of MOONBASE. The player is a lab rat, and
+  4 cats hunt it. It has its own tiles, sprites, colors, tunes and sounds, the title and score pictures, the options and the about text. No asm.
+- The mines and the laser of MOONBASE are not in it. Catnip makes the cats dozy, and a dozy cat that the rat touches goes back to the
+  basket as a ball of yarn.
+- The rat has 2 shapes in place of 8. `SHOW_PLAYER` turns a shape over for each step.
+- Next: the levers that open and shut doors, its own rule in `docs/GAMES.md`. The 8 mazes are those of MOONBASE until then, since the doors
+  decide the mazes.
+- `GAME_PROGRAMS` in `tools/build.py` has the name. `tools/png2bmx.py` makes the two pictures from the PNG files beside the source. Run it by
+  hand when a PNG changes.
+- Seen in x16emu, a scratch copy steering itself: dozy and blinking cats, a tag, the yarn, the cheese, a catch, maze 2, GAME OVER to the high
+  scores. The title and the scores over their pictures. The game itself for 4 s: peak 16%, 0 missed. Not seen: the about text, the options,
+  the keys by hand, the sound by ear, real hardware.
+- The build: 2.57 s, outer 2.71 s.
+
 On 2027-01-01, the BASIC interpreter is named DOSBASIC. It is built and committed:
 
 - `C:\sys\DOSBASIC.COM` starts it, in place of `BASIC.COM`. Its banner is `DOSBASIC V0.1 -`, in place of `UX6502BASIC V0.1 -`.
