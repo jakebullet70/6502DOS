@@ -8,6 +8,7 @@
 ' -- each maze. With every dot eaten the next of the 4 mazes starts, and after the last the first.
 ' -- Points: a dot 10, a pellet 50, a fruit 100 times the number of the maze, and the ghosts of one
 ' -- pellet 200, 400, 800 and 1600.
+' -- It plays on voices 0 to 3 of VERA's 16: what the player eats, a catch, 3 tunes, and the ghosts.
 ' --     Arrow keys   the way to go, taken at the next cell that is open that way
 ' --     Space        a new game, after GAME OVER
 ' --     Esc          ends the program
@@ -169,6 +170,30 @@ DIM FRUIT_WAIT AS UWORD                         ' the frames it still shows
 ' SPRITE_PLACE sets them, in pixels.
 DIM SPRITE_LEFT, SPRITE_TOP AS UWORD
 
+' ---- The sound ----
+
+' VERA's 16 voices have 4 bytes each from VRAM $1F9C0: the tone in 2 bytes, the volume with the
+' two sides, the wave. A tone counts in steps of 0.3725 Hz: 440 Hz is 1181. A volume is 0 to 63, on a
+' logarithmic curve.
+CONST VOICES_LOW AS UBYTE = $C0, VOICES_MIDDLE AS UBYTE = $F9, BOTH_SIDES AS UBYTE = $C0
+CONST PULSE AS UBYTE = $3F, SAWTOOTH AS UBYTE = $7F, TRIANGLE AS UBYTE = $BF
+CONST LOUDEST AS UBYTE = 63, HUM_VOLUME AS UBYTE = 50
+
+' Each kind of sound has its own voice, so none cuts off another. The HUM is the ghosts, and it goes
+' on while they move.
+ENUM SOUND_VOICE
+  DOTS, EVENTS, TUNE, HUM
+END ENUM
+
+' What DOTS, EVENTS and TUNE play. VOICE_CHANGE is added to the tone in each frame. VOICE_FRAMES is
+' the frames left, and 0 when the voice is quiet.
+DIM VOICE_TONE(3) AS UWORD, VOICE_CHANGE(3) AS WORD, VOICE_FRAMES(3), VOICE_WAVE(3) AS UBYTE
+DIM HUM_FRAME AS UBYTE                          ' counts the frames of the hum
+
+' The rest of the tune: where its next letter is, the letters left, the frames of a note.
+DIM TUNE_AT AS UWORD, TUNE_LEFT, TUNE_FRAMES AS UBYTE
+DIM LETTER_TONES(7) AS UWORD                    ' of the letters A to G
+
 ' ---- The frame meter ----
 
 CONST VSYNC_LINE AS UWORD = 480, FRAME_LINES AS UWORD = 525
@@ -206,6 +231,30 @@ SUB PUT_TILE(COLUMN AS UBYTE, ROW AS UBYTE, PICTURE AS UBYTE, FLIP AS UBYTE)
   VERA.DATA0 = PICTURE
   VERA.DATA0 = FLIP OR TILE_COLORS
 END SUB
+
+' ---- Sound commands ----
+
+' Plays TONE on voice VOICE, 0 to 15, until QUIET or the next NOTE there. VOLUME is 0 to 63. WAVE is
+' PULSE, SAWTOOTH or TRIANGLE. The BEL of the DOS is on voice 15.
+SUB NOTE(VOICE AS UBYTE, TONE AS UWORD, VOLUME AS UBYTE, WAVE AS UBYTE)
+  VERA.ADDRESS_LOW = (VOICE << 2) + VOICES_LOW
+  VERA.ADDRESS_MIDDLE = VOICES_MIDDLE
+  VERA.ADDRESS_HIGH = $11                       ' 1 byte on after each write, VRAM $10000 and up
+  VERA.DATA0 = TONE
+  VERA.DATA0 = TONE >> 8
+  VERA.DATA0 = VOLUME OR BOTH_SIDES
+  VERA.DATA0 = WAVE
+END SUB
+
+' Ends the note of voice VOICE, 0 to 15.
+SUB QUIET(VOICE AS UBYTE)
+  VERA.ADDRESS_LOW = (VOICE << 2) + (VOICES_LOW + 2)
+  VERA.ADDRESS_MIDDLE = VOICES_MIDDLE
+  VERA.ADDRESS_HIGH = $11
+  VERA.DATA0 = 0
+END SUB
+
+' ---- The pictures ----
 
 ' Returns a byte of 2 pixels, the left one in the high 4 bits, from the 2 characters at TEXT_AT:
 ' "." is color 0, and "1" to "9" are colors 1 to 9.
@@ -522,8 +571,15 @@ SUB EAT(PLACE AS UWORD)
   IF KIND = PELLET THEN
     ADD_SCORE(PELLET_POINTS)
     SCARE_GHOSTS()
+    SWEEP(SOUND_VOICE.DOTS, 600, 200, 12, TRIANGLE)
   ELSE
     ADD_SCORE(DOT_POINTS)
+    ' One dot goes up, and the next down.
+    IF DOTS_LEFT AND 1 THEN
+      SWEEP(SOUND_VOICE.DOTS, 700, 250, 6, TRIANGLE)
+    ELSE
+      SWEEP(SOUND_VOICE.DOTS, 1700, -250, 6, TRIANGLE)
+    ENDIF
   ENDIF
   IF DOTS_LEFT = FRUIT_DOTS OR DOTS_LEFT = LAST_FRUIT_DOTS THEN
     FRUIT_WAIT = FRUIT_FRAMES
@@ -942,10 +998,12 @@ SUB MEET_GHOSTS()
         GHOST_ERRAND(GHOST) = ERRAND.EATEN
         ADD_SCORE(GHOST_POINTS)
         GHOST_POINTS = GHOST_POINTS << 1
+        SWEEP(SOUND_VOICE.EVENTS, 800, 180, 24, SAWTOOTH)
       ELSE
         SELECT CASE GHOST_ERRAND(GHOST)
           CASE ERRAND.ROAMING, ERRAND.LEAVING
             PAUSE = PAUSE_FRAMES
+            SWEEP(SOUND_VOICE.EVENTS, 3400, -70, 46, SAWTOOTH)
         END SELECT
       ENDIF
     ENDIF
@@ -1008,9 +1066,106 @@ SUB MEET_FRUIT()
   IF IS_NEAR(FRUIT_LEFT, FRUIT_TOP) THEN
     POINTS = MAZE
     ADD_SCORE(POINTS * FRUIT_POINTS)
+    SWEEP(SOUND_VOICE.EVENTS, 2400, 300, 14, PULSE)
     FRUIT_WAIT = 0
   ENDIF
   IF FRUIT_WAIT = 0 THEN HIDE_FRUIT()
+END SUB
+
+' ---- The sounds ----
+
+' Sets the tones of the letters A to G: C is the C above middle C, and A and B are above it.
+SUB MAKE_TONES()
+  LETTER_TONES(0) = 2362                        ' A, 880 Hz
+  LETTER_TONES(1) = 2652
+  LETTER_TONES(2) = 1405                        ' C, 523 Hz
+  LETTER_TONES(3) = 1577
+  LETTER_TONES(4) = 1770
+  LETTER_TONES(5) = 1875
+  LETTER_TONES(6) = 2105
+END SUB
+
+' Plays TONE on VOICE, which is DOTS, EVENTS or TUNE, and adds CHANGE to it in each frame. It takes
+' FRAMES frames, and the last is quiet.
+SUB SWEEP(VOICE AS UBYTE, TONE AS UWORD, CHANGE AS WORD, FRAMES AS UBYTE, WAVE AS UBYTE)
+  VOICE_TONE(VOICE) = TONE
+  VOICE_CHANGE(VOICE) = CHANGE
+  VOICE_FRAMES(VOICE) = FRAMES
+  VOICE_WAVE(VOICE) = WAVE
+END SUB
+
+' Plays the notes of NOTES$, a literal, FRAMES frames each: letters A to G, and a to g an octave up.
+SUB PLAY_TUNE(NOTES$ AS CONST, FRAMES AS UBYTE)
+  TUNE_AT = @NOTES$ + 2                         ' past the size and the length
+  TUNE_LEFT = LEN(NOTES$)
+  TUNE_FRAMES = FRAMES
+  VOICE_FRAMES(SOUND_VOICE.TUNE) = 0            ' ends the note of the tune before it
+END SUB
+
+' Plays the hum of the ghosts for one frame: fast and high while one is eaten, fast and low while
+' they are scared, and slowly up and down while they hunt. It is quiet while all stand still.
+SUB PLAY_HUM()
+  DIM GHOST, EYES AS UBYTE, TONE AS UWORD
+  IF PAUSE <> 0 OR LIVES = 0 THEN
+    QUIET(SOUND_VOICE.HUM)
+    RETURN
+  ENDIF
+  EYES = 0
+  FOR GHOST = 0 TO LAST_GHOST
+    SELECT CASE GHOST_ERRAND(GHOST)
+      CASE ERRAND.EATEN, ERRAND.ENTERING
+        EYES = 1
+    END SELECT
+  NEXT
+  HUM_FRAME = HUM_FRAME + 1
+  IF EYES THEN
+    TONE = HUM_FRAME AND 15
+    TONE = 3600 - TONE * 100
+  ELSEIF SCARED_WAIT <> 0 THEN
+    TONE = HUM_FRAME AND 7
+    TONE = 600 + TONE * 80
+  ELSE
+    TONE = HUM_FRAME AND 63
+    IF TONE > 31 THEN TONE = 63 - TONE
+    TONE = 1000 + TONE * 28
+  ENDIF
+  NOTE(SOUND_VOICE.HUM, TONE, HUM_VOLUME, TRIANGLE)
+END SUB
+
+' Plays all the sounds for one frame.
+SUB PLAY_SOUNDS()
+  DIM VOICE, LETTER, FRAMES AS UBYTE, TONE AS UWORD
+  IF TUNE_LEFT <> 0 AND VOICE_FRAMES(SOUND_VOICE.TUNE) = 0 THEN
+    LETTER = ContentsAt(TUNE_AT)
+    TUNE_AT = TUNE_AT + 1
+    TUNE_LEFT = TUNE_LEFT - 1
+    TONE = LETTER_TONES((LETTER AND 31) - 1)
+    IF LETTER AND 32 THEN TONE = TONE << 1      ' a small letter
+    SWEEP(SOUND_VOICE.TUNE, TONE, 0, TUNE_FRAMES, PULSE)
+  ENDIF
+  FOR VOICE = SOUND_VOICE.DOTS TO SOUND_VOICE.TUNE
+    FRAMES = VOICE_FRAMES(VOICE)
+    IF FRAMES <> 0 THEN
+      FRAMES = FRAMES - 1
+      VOICE_FRAMES(VOICE) = FRAMES
+      IF FRAMES = 0 THEN
+        QUIET(VOICE)
+      ELSE
+        TONE = VOICE_TONE(VOICE)
+        NOTE(VOICE, TONE, LOUDEST, VOICE_WAVE(VOICE))
+        VOICE_TONE(VOICE) = TONE + VOICE_CHANGE(VOICE)
+      ENDIF
+    ENDIF
+  NEXT
+  PLAY_HUM()
+END SUB
+
+' Ends every sound.
+SUB END_SOUNDS()
+  DIM VOICE AS UBYTE
+  FOR VOICE = SOUND_VOICE.DOTS TO SOUND_VOICE.HUM
+    QUIET(VOICE)
+  NEXT
 END SUB
 
 ' ---- The game ----
@@ -1052,6 +1207,7 @@ SUB START_GAME()
   SHOW_NUMBER(0, 38, LIVES, 2)
   MAZE = 1
   START_MAZE()
+  PLAY_TUNE("CEGEFAcAGBdBc", 6)
 END SUB
 
 ' Goes on after a pause: with the next maze when every dot is eaten, and if not with one life less.
@@ -1065,6 +1221,7 @@ SUB GO_ON()
   SHOW_NUMBER(0, 38, LIVES, 2)
   IF LIVES = 0 THEN
     VERA.PRINTAT(1, 4, "GAME OVER   Space: a new game", TEXT_COLOR)
+    PLAY_TUNE("cBAGFEDC", 12)
   ELSE
     START_ALL()
   ENDIF
@@ -1134,11 +1291,13 @@ MAKE_PICTURES()
 MAKE_PLAYER()
 MAKE_GHOSTS()
 MAKE_FRUIT()
+MAKE_TONES()
 TILES(MAP_64_BY_32, MAP, PICTURES)
 VERA.PRINTAT(0, 0, "Score      0     CHOMP   Maze    Lives", TEXT_COLOR)
 VERA.PRINTAT(METER_ROW, 0, "Frame    %  Peak    %  Missed", TEXT_COLOR)
 
 METER_WAIT = METER_FRAMES
+DOS.STOP_KEY(CATCH)                             ' Ctrl+C would end the program with its voices on
 START_GAME()
 DO
   NEXT_FRAME()
@@ -1146,6 +1305,7 @@ DO
   SHOW_GHOSTS()
   READ_KEYS()
   IF HELD AND KEYS.HELD_KEY.ESC THEN EXIT DO
+  IF DOS.STOP_PRESSED() THEN EXIT DO
   IF LIVES = 0 THEN
     IF HELD AND KEYS.HELD_KEY.SPACE THEN START_GAME()
   ELSEIF PAUSE <> 0 THEN
@@ -1156,11 +1316,17 @@ DO
     MOVE_GHOSTS()
     MEET_GHOSTS()
     MEET_FRUIT()
-    IF DOTS_LEFT = 0 THEN PAUSE = PAUSE_FRAMES
+    IF DOTS_LEFT = 0 THEN
+      PAUSE = PAUSE_FRAMES
+      PLAY_TUNE("GcecGceg", 6)                  ' shorter than the pause
+    ENDIF
   ENDIF
+  PLAY_SOUNDS()
   MEASURE()
   SHOW_METER()
 LOOP
+
+END_SOUNDS()
 
 ' HELD_KEYS leaves the run's first character key waiting for GETKEY. Reading the keys here keeps
 ' it from the prompt.

@@ -34,10 +34,10 @@ On 2027-01-01, one `AS` in a DIM or VAR types the names before it that have none
 - The build with `--card`, every program compiled: 30.79 s, outer 30.96 s. No program on the card changed but `CHOMP.COM`, whose source
   changed too.
 
-On 2027-01-01, CHOMP is begun, a maze game in SysBAS. Steps 1 to 4 are committed.
+On 2027-01-01, CHOMP is begun, a maze game in SysBAS. Steps 1 to 5 are committed.
 CHOMP is a working name:
 
-- The source is `src/utils/chomp/CHOMP.SYB`, and the program is `C:\games\CHOMP.COM`, 14578 bytes. `GAME_PROGRAMS` in `tools/build.py` names
+- The source is `src/utils/chomp/CHOMP.SYB`, and the program is `C:\games\CHOMP.COM`, 16102 bytes. `GAME_PROGRAMS` in `tools/build.py` names
   the programs that go to `card/games`.
 - Step 1, done: the maze of 20 by 13 cells, its 120 dots and pellets, the frame meter, and Esc. It has no asm of its own, and the kernel is as
   before. `TILES` and `PUT_TILE` are in the program. They go to `lib/VERA.SYI` once they have proved good.
@@ -59,19 +59,29 @@ CHOMP is a working name:
   - Points: a dot 10, a pellet 50, the ghosts of one pellet 200 to 1600, a fruit 100 times the number of the maze. `SCORE` counts in tens.
   - With no life left, GAME OVER shows, and Space starts a new game. Maze 5 is maze 1 again. The ghosts do not get faster.
   - Ghosts, scared ghosts, eaten ghosts and the fruit have the paints 3 to 10 of the palette, colors 48 to 175.
+- Step 5, done: sound on VERA's voices 0 to 3. No asm. The BEL of the DOS keeps voice 15.
+  - `NOTE(voice, tone, volume, wave)` plays until `QUIET(voice)`. A tone counts in steps of 0.3725 Hz. They are in the program, and go to
+    `lib/VERA.SYI` with `TILES` once they have proved good.
+  - `ENUM SOUND_VOICE` gives each kind of sound its voice: DOTS, EVENTS for a ghost or a fruit eaten and a catch, TUNE, and HUM for the
+    ghosts. `SWEEP` starts a tone that changes in each frame, `PLAY_TUNE` a tune from a string of letters, and `PLAY_SOUNDS` plays one frame.
+  - The 3 tunes are at the start of a game, at the end of a maze and at GAME OVER. The game does not wait for them.
+  - The hum is slow up and down, low and fast while the ghosts are scared, and high and fast while one is eaten. `HUM_VOLUME` is 50 of 63.
+  - Ctrl+C ends the game as Esc does, by `DOS.STOP_KEY(CATCH)`. In the mode ENDS it would end the program with its voices on.
 - **Trap.** `TURN_GHOST` can send an eaten ghost round in a ring for ever in a maze of another form. The checklist is at `MAKE_MAZE`. The 4
   mazes have been checked from every cell and every way: an eaten ghost is home in at most 31 cells.
-- Open, in this order: 5, sound, with `NOTE` and `QUIET` on VERA's 16 voices; 6, a comparison on the Pi 4.
+- Open: 6, a comparison on the Pi 4.
 - The game to compare with is Chase Vault 1.0 by SlithyMatt, in `C:\8bitProgramming\chasevault\game`. It runs on the stock ROM R49 only. It is
   GPL-3.0, and 6502DOS is MIT: take no code and no pictures from it.
 - Seen in x16emu, on a scratch copy of the card, with a script in place of the keys: each part of step 4, and the meter at 13% to 18%
   with 0 missed, 12% to 16% before it. In two runs of 40,000 frames over the 4 mazes no ghost is where it must not be, the score is
   right in each frame, and the dots left are right at each restart. They have 61 catches and 71 ghosts eaten. The pictures take 37 ticks at the start, and a maze 9.
-  Not tested: steps 3 and 4 with the keyboard, and the Pi.
+- Seen in x16emu for step 5, with a script in place of the keys and each voice recorded to a WAV file by itself: every sound has its pitch
+  and its length, and all voices are quiet after the end. The peak of the meter is 20% with 0 missed. Nobody has listened to it.
+  Not tested: steps 3 to 5 with the keyboard, Ctrl+C in the game, and the Pi.
 - `CHOMP.SYB` has the short form of DIM in 32 lines, and the program is the same byte for byte. It does not compile without
   `sm_dim_shared_type`, which is committed.
 - CHOMP has no topic in `HELP.HLP` and does not take `-?`. README says that `C:\games` is empty. A release would hold CHOMP as it is.
-- The build with `--card`, with CHOMP compiled in it: 2.95 s, outer 3.12 s. CHOMP alone, with `--only CHOMP`: 0.87 s, outer 1.03 s.
+- The build with `--card`, with CHOMP compiled in it: 2.98 s, outer 3.15 s. CHOMP alone, with `--only CHOMP`: 0.87 s, outer 1.03 s.
 
 On 2027-01-01, the compiled BASIC is named SysBAS, UXCBASIC before. All 3 steps are built, tested and committed:
 
