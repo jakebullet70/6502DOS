@@ -182,6 +182,7 @@ XBASE, and `HELPSYSBAS` covers SysBAS.
 | `C:\source\xbase` | XBASE programs; `bugs`, the sample |
 | `C:\games` | `GAMEKIT.COM`, the title, the options, the high scores and the about text that all games share; a folder for each game |
 | `C:\games\moonbase` | MOONBASE, a maze game in SysBAS |
+| `C:\games\ratrace` | RATRACE, a maze game in SysBAS with levers that open and shut doors |
 | `C:\games\chompjr` | CHOMP JR, a maze game in BASIC, and the demo of how a BASIC program calls `GAMEKIT`. See below |
 | `C:\apps` | Empty, for your programs |
 
