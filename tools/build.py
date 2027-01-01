@@ -36,7 +36,7 @@ card/sys/basic/HELPBAS.HLP gets card/sys/basic/HELPBAS.IDX, the index that HELPB
 tools/sybhelp.py writes card/sys/sysbas/HELPSYSBAS.HLP from SYSBAS/help/SYSBAS-HELP.md, and it gets
 card/sys/sysbas/HELPSYSBAS.IDX, the index that HELPSYSBAS -R writes. Each
 src/utils/FOLDER/NAME.SYB, a utility, compiles to card/sys/NAME.COM, one of GAME_PROGRAMS to
-card/games/NAME.COM, and the files of
+card/games/NAME/NAME.COM, GAMEKIT to card/games/GAMEKIT.COM, and the files of
 src/utils/FOLDER are copied to card/source/sysbas/FOLDER. Each test named in SHOWN_TESTS, tests/NAME.SYB,
 compiles to card/sys/NAME.COM as well. CMDSHELL.COM, ROMSHELL.COM and BASIC.COM are copied to card/sys.
 
@@ -116,7 +116,8 @@ CARD_FOLDERS = ("help", "sys/temp", "sys/themes", "sys/basic", "sys/xbase", "sys
 THEME_PROGRAMS = ("THEMED", "FONTEDIT")
 # The utilities of src/utils that go to card/sys/xbase, the cmdlets XBASE.COM looks up.
 XBASE_PROGRAMS = ("MODSTRU", "APPFROM")
-# The programs of src/utils that go to card/games.
+# The programs of src/utils that go to card/games: GAMEKIT, which the games share, and each game in a
+# folder of its own name.
 GAME_PROGRAMS = ("MOONBASE", "GAMEKIT")
 # The programs still in test: each goes to card/source/sysbas/NAME, beside its source, and not to card/sys.
 # A name taken out goes back to card/sys, or to card/sys/themes for THEME_PROGRAMS.
@@ -158,7 +159,7 @@ def targets():
     """Each program the build makes, as (name, group, source, program), in build order. Groups:
     bas, src/bas/NAME.SYB to build/bas/NAME.COM; scom, src/scom/NAME.SYB to card/sys/NAME.SCOM;
     dos, src/dos/NAME.SYB to card/sys/NAME.COM; sys, themes, xbase and games, src/utils/FOLDER/NAME.SYB
-    to card/sys, card/sys/themes, card/sys/xbase or card/games; trial, TRIAL_PROGRAMS of dos, sys and themes
+    to card/sys, card/sys/themes, card/sys/xbase, card/games or card/games/NAME; trial, TRIAL_PROGRAMS of dos, sys and themes
     to card/source/sysbas/NAME; test, SHOWN_TESTS to card/sys; rom, the programs in ROM banks,
     made only by a full build, with their stubs in build/bas."""
     found = []
@@ -180,6 +181,8 @@ def targets():
         folder = os.path.join(SYS_OUT, group) if group != "sys" else SYS_OUT
         if name in GAME_PROGRAMS:
             group, folder = "games", os.path.join(CARD, "games")
+            if name != "GAMEKIT":
+                folder = os.path.join(folder, name.lower())
         add(group, [source], folder, ".COM")
     add("test", [os.path.join(ROOT, "tests", name + ".SYB") for name in SHOWN_TESTS], SYS_OUT, ".COM")
     found.append(("BASIC", "rom", os.path.join(MSBASIC_SRC, "msbasic.s"), os.path.join(BAS_OUT, "BASIC.COM")))
@@ -242,17 +245,17 @@ def write_help_index(source, target):
 
 def compile_utils():
     """Compile each src/utils/FOLDER/NAME.SYB to card/sys/NAME.COM, card/sys/themes/NAME.COM
-    for THEME_PROGRAMS, card/sys/xbase/NAME.COM for XBASE_PROGRAMS, or card/games/NAME.COM for
-    GAME_PROGRAMS, copy the files of
+    for THEME_PROGRAMS, card/sys/xbase/NAME.COM for XBASE_PROGRAMS, or card/games/NAME/NAME.COM for
+    GAME_PROGRAMS, with GAMEKIT in card/games, copy the files of
     src/utils/FOLDER to card/source/sysbas/FOLDER, compile each of TRIAL_PROGRAMS to
     card/source/sysbas/NAME and copy its source there, and compile each test of SHOWN_TESTS to
     card/sys/NAME.COM. Return the folder card/source."""
     os.makedirs(os.path.join(SYS_OUT, "themes"), exist_ok=True)
     os.makedirs(os.path.join(SYS_OUT, "xbase"), exist_ok=True)
-    os.makedirs(os.path.join(CARD, "games"), exist_ok=True)
     for name, group, source, program in targets():
-        if group == "trial":
+        if group in ("trial", "games"):
             os.makedirs(os.path.dirname(program), exist_ok=True)
+        if group == "trial":
             shutil.copy2(source, os.path.dirname(program))
     compile_group("sys", "themes", "xbase", "games", "trial", "test")
     for folder in sorted(glob.glob(os.path.join(UTILS, "*", ""))):

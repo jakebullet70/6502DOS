@@ -36,14 +36,14 @@ and one rule of its own. None has a round eater with a mouth, ghosts with eyes, 
 the title with its menu, and shows and keeps the high scores and the options.
 
 - A game chains to it with `DOS.CHAIN`, and it chains back to the game. The tail is the path of the game
-  without `.COM`, then the screen: `"C:\games\MOONBASE" SCORE 12500`. With no screen named it shows the title.
+  without `.COM`, then the screen: `"C:\games\moonbase\MOONBASE" SCORE 12500`. With no screen named it shows the title.
   `OPTIONS` in place of `SCORE 12500` starts with the options. O on the scores shows them too.
 - The menu of the title is Play, Options, High scores, About and Quit. Options is there only when the game has a `.DEF` file,
   and About only when it has an about text. Esc on the scores, the options and the about text goes to the title, and Esc on the title ends the program.
 - GAMEKIT starts the game with the tail `PLAY`. A game that starts without it chains to GAMEKIT for the title.
   When that returns there is no GAMEKIT, and the game starts.
 - A game looks for it in its own folder first, then in `C:\games`. `CHAIN_GAMEKIT` in MOONBASE is the example.
-- The files of a game are in its folder:
+- Each game has a folder in `C:\games`, and its files are in it:
 
 | File | What it holds |
 |---|---|

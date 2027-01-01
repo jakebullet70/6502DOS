@@ -39,8 +39,8 @@
 ' -- Exit code 0.
 ' --
 ' -- From a prompt:
-' --     C:\games\MOONBASE
-' --     C:\games\MOONBASE PLAY
+' --     C:\games\moonbase\MOONBASE
+' --     C:\games\moonbase\MOONBASE PLAY
 '=============================================================================================
 #INCLUDE "DOS.SYI"
 #INCLUDE "HEAP.SYI"

@@ -3,7 +3,7 @@
 ' -- the screens that all games share: the title with its menu, the 10 best scores of a game, and its
 ' -- options, over the game's own pictures. A game chains to it when it starts and when it is over.
 ' -- GAMEKIT chains back to the game with the parameter PLAY, which starts it with no title.
-' --     GAME         the path of the game without .COM: C:\games\MOONBASE. Alone it shows the title
+' --     GAME         the path of the game without .COM: C:\games\moonbase\MOONBASE. Alone it shows the title
 ' --     SCORE N      a new score, 0 to 4294967295. One of the 10 best asks for the player's name
 ' --                  and is saved.
 ' --     OPTIONS      starts with the options and not with the scores
@@ -47,8 +47,8 @@
 ' -- Exit code 0, 1 when the game cannot start again, 4 for a bad parameter.
 ' --
 ' -- From a prompt:
-' --     C:\games\GAMEKIT C:\games\MOONBASE
-' --     C:\games\GAMEKIT C:\games\MOONBASE SCORE 12500
+' --     C:\games\GAMEKIT C:\games\moonbase\MOONBASE
+' --     C:\games\GAMEKIT C:\games\moonbase\MOONBASE SCORE 12500
 '=============================================================================================
 #INCLUDE "DOS.SYI"
 #INCLUDE "HEAP.SYI"

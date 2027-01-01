@@ -19,6 +19,15 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-01, MOONBASE has its own folder, `C:\games\moonbase`. It is built and committed:
+
+- `GAMEKIT.COM` stays in `C:\games`. `targets()` in `tools/build.py` puts each other one of `GAME_PROGRAMS` in `card/games/NAME`, in
+  lower case. The pictures, the texts and the saved options are in the new folder too.
+- No code of the two programs is changed, only the paths in their comments and in `docs/GAMES.md`.
+- The example of BMXVIEW in `HELP.HLP`, `docs/REFERENCE.md` and `BMXVIEW.SYB` still has the old path of `MOONBASE-TITLE.BMX`.
+- Seen in x16emu from the new folder: the title, the options saved, a game to its end, a high score saved, and the about text.
+- The build with `--card`: 4.00 s, outer 4.18 s. `MOONBASE.COM` stays at 24.0 KB.
+
 On 2027-01-01, MOONBASE tells about its boss keys, and a game with one has no end. It is built and committed:
 
 - After a boss key `GO_ON` takes no life, so there is no GAME OVER, and Esc goes to the title. `SHOW_SCORES` has no case for it.
