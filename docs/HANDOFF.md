@@ -64,6 +64,8 @@ On 2027-01-01, CHOMPJR has a title picture, options and an about text. It is com
 
 - `CHOMPJR-TITLE.BMX`, `CHOMPJR-OPT.DEF` and `CHOMPJR-ABOUT.TXT` are in `card/games/chompjr`. `tools/png2bmx.py` makes the picture from
   `card/source/basic/CHOMPJR-TITLE.PNG`. Run it by hand when the PNG changes.
+- `CHOMPJR-HS.BMX`, from `card/source/basic/CHOMPJR-HS.PNG`, is the picture behind the scores and the options. Both screens are seen in
+  x16emu.
 - The options are Lives, Scared time and Sound. `OPTIONS` in `card/source/basic/CHOMPJR.bas` reads the choices. There is none for the speed of
   the ghosts: the main loop has 10 fixed frames for each of their cells.
 - Trap: `OPEN` of a missing file ends the program. `OPTIONS` opens `CHOMPJR-OPT.DAT` with mode 2 first, which makes an empty one.
