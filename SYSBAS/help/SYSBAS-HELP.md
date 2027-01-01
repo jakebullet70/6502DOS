@@ -65,7 +65,7 @@ This prints -2.
   type: FUNCTION HALF(N AS WORD) AS WORD, DIM A(3) AS LONG.
 - A number with no AS stops the compile with MISSING AS: name, so DIM B gives
   MISSING AS: B. The same holds for a CONST, a parameter and the result of a
-  FUNCTION.
+  FUNCTION. In a DIM, one AS can type several names. See [[Declarations]].
 
 ### Signed numbers
 
@@ -255,6 +255,29 @@ See [[Types]], [[Strings]], [[Control]].
 ## Declarations
 
 DIM and VAR mean the same thing. Every variable must be declared.
+
+One AS can type several names. A name with no AS takes the type of the next AS
+in its DIM.
+
+```
+DIM X, Y AS UWORD, COUNT AS UBYTE
+X = 300
+Y = X + 5
+COUNT = 2
+PRINT Y * COUNT
+```
+
+This prints 610. X and Y are UWORDs, and COUNT is a UBYTE.
+
+- Arrays and records share an AS too: DIM B(10), I AS UBYTE.
+- A $ name in the list is a string, with its own size:
+  DIM A, S$ * 20, B AS UWORD makes A and B UWORDs.
+- A name with no AS after it stops the compile with MISSING AS: name. DIM A AS
+  UBYTE, B gives MISSING AS: B.
+- A variable with AT does not share its AS. DIM A, B AS UBYTE AT $030F gives
+  MISSING AS: A.
+- Strings do not share a size. DIM A, B AS STRING * 20 gives NO SIZE FOR A.
+- Each CONST, parameter and TYPE field needs its own AS.
 
 ### DIM ... AT
 

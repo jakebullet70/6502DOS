@@ -19,6 +19,21 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-01, one `AS` in a DIM or VAR types the names before it that have none. It is built and committed:
+
+- `DIM NOW, LINES, LATE AS UWORD` makes three UWORDs. `DIM A, B AS UBYTE, C AS UWORD` makes two UBYTEs and a UWORD. A `$` name between them
+  stays a string. The code is `sm_dim_shared_type` in `SYSBAS/pysyb/syb_stmt.py`.
+- `MISSING AS: name` still stops a name with no `AS` after it, a name whose next `AS` has an `AT`, and a parameter of a SUB or FUNCTION with
+  no `AS` of its own. `DIM A, B AS STRING * 20` stops with `NO SIZE FOR A`.
+- Ten short forms, compiled beside their long forms, give the same program byte for byte. No test of the suite was run, and no new test covers
+  the short form.
+- 32 DIM lines of `CHOMP.SYB` have the short form, and `CHOMP.COM` is the same byte for byte as with the long form. `CHOMP.SYB` does not
+  compile without this change of `syb_stmt.py`, so this is committed before step 4 of CHOMP.
+- The rules are in the help, "Declarations" and "Types", and in "Declarations" of `SYSBAS/docs/SYSBAS.PLAN.md`. `--only HELPSYSBAS`: 0.10 s,
+  outer 0.30 s.
+- The build with `--card`, every program compiled: 30.79 s, outer 30.96 s. No program on the card changed but `CHOMP.COM`, whose source
+  changed too.
+
 On 2027-01-01, CHOMP is begun, a maze game in SysBAS. Steps 1 to 3 are committed.
 CHOMP is a working name:
 

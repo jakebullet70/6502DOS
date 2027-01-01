@@ -50,7 +50,8 @@ or `AS STRING`. Numbers have no marks (decided by the user, 2026-10-13).
 - A number with no `AS` stops the compile with `MISSING AS: name`: `DIM B` gives
   `MISSING AS: B`. The rule holds for a `CONST` (`CONST N AS UBYTE = 10`), a `SUB` or
   `FUNCTION` parameter (`SUB SHOW(N AS UBYTE)`) and a `FUNCTION`'s result
-  (`FUNCTION MAX(A AS UWORD, B AS UWORD) AS UWORD`). A `$` `FUNCTION` needs no `AS`.
+  (`FUNCTION MAX(A AS UWORD, B AS UWORD) AS UWORD`). A `$` `FUNCTION` needs no `AS`. In a
+  `DIM` or `VAR`, one `AS` can type several names ("Declarations", below).
 - A record field takes the same words: `COUNT AS UBYTE`.
 - `$` is the only mark. It is part of the name: `S` and `S$` are two names. A name declared
   with `AS` has no mark: after `VAR T AS STRING * 20` the name is `T`.
@@ -71,8 +72,16 @@ or `AS STRING`. Numbers have no marks (decided by the user, 2026-10-13).
 DIM A AS UWORD, B(10) AS UBYTE, L$ * 80
 VAR N AS UWORD, T(10) AS UBYTE
 DIM C AS UBYTE = 1, P AS UWORD = $1000
+DIM X, Y AS UWORD, COUNT AS UBYTE
 ```
 
+- A name with no mark and no `AS` takes the type of the next `AS` in its `DIM`: `X` and `Y`
+  are UWORDs (`sm_dim_shared_type` in `syb_stmt.py`). It holds for arrays and records. A `$`
+  name between them is a string.
+  - A name with no `AS` after it stops the compile with `MISSING AS: name`. So does a name
+    whose next `AS` has an `AT`: `DIM A, B AS UBYTE AT $030F` gives `MISSING AS: A`.
+  - Each string needs its own size: `DIM A, B AS STRING * 20` gives `NO SIZE FOR A`.
+  - Each `CONST`, parameter and record field needs its own `AS`.
 - Every variable must be declared before use. An undeclared name is a compile error, so a
   typo cannot make a new variable. A `SUB` or `FUNCTION` header declares its parameters.
 - `B(10) AS UBYTE` is a UBYTE array of 10 elements, `B(0)` to `B(9)`. `B(i)` is one
@@ -642,7 +651,8 @@ Settled on 2026-10-09:
   (decided 2026-10-13).
 - A number is typed by `AS` only. A string takes the `$` mark or `AS STRING`. A number with
   no `AS` is a compile error (decided by the user, 2026-10-13, step 4.9). `DIM` and `VAR` are
-  both valid, with several names per line.
+  both valid, with several names per line. One `AS` types the names before it that have none
+  (decided by the user, 2027-01-01).
 - Strings are Pascal style, `[max][len][data]`. Strings and arrays are passed to a `SUB` as
   pointers.
 - File I/O uses Unix-style handles. `READST` is gone. Modes and results are built-in constants.

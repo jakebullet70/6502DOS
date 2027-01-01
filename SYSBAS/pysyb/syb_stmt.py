@@ -275,7 +275,8 @@ def sm_var_kind():
 
 def sm_dim():
     """SM.DIM. DIM A AS UBYTE, B(10) AS UWORD, S$ / DIM P AS UBYTE AT $030F. A number needs
-    AS. DIM R AS ITEM [AT address] is in UXC-RECORD.BL."""
+    AS, its own or that of a later name: DIM A, B AS UWORD. DIM R AS ITEM [AT address] is in
+    UXC-RECORD.BL."""
     while True:
         syb_lex.lx_next()
         if g.tk_t != K_TT_NAME:
@@ -290,6 +291,8 @@ def sm_dim():
             sm_dim_count()
         if g.tk_t == K_TT_NAME and g.tk_s == "AS":
             syb_name.nm_as_type()
+        elif g.sm_ty == 0 and g.tk_t == K_TT_OP and g.tk_k == 44:
+            sm_dim_shared_type()
         if g.sm_ty >= K_TY_RECORD:
             syb_record.rd_dim()
         else:
@@ -297,6 +300,23 @@ def sm_dim():
         # SM.DIM.NEXT
         if g.tk_t != K_TT_OP or g.tk_k != 44:
             return
+
+
+def sm_dim_shared_type():
+    """SM.DIM.SHARED.TYPE. The type of a name with no mark and no AS, with the token at the
+    comma after it: that of the next AS in the line. Out: g.sm_ty, and the token at the same
+    comma. No AS in the rest of the line, or AT after the type, stops the compile."""
+    g.sm_dim_position = g.lx_p
+    while g.tk_t != K_TT_NAME or g.tk_s != "AS":
+        if g.tk_t == K_TT_EOL:
+            er_missing_as()
+        syb_lex.lx_next()
+    syb_name.nm_as_type()
+    if g.tk_t == K_TT_NAME and g.tk_s == "AT":
+        er_missing_as()
+    g.lx_p = g.sm_dim_position
+    g.tk_t = K_TT_OP
+    g.tk_k = 44
 
 
 def sm_dim_one():
