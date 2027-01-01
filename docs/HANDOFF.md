@@ -50,11 +50,11 @@ On 2027-01-01, GAMEKIT has the high scores of the games. It is built and committ
   4 lives in the game, and no sound at all in a recording with `SOUND=Off`. Not seen: how the slow and fast aliens play.
 - The builds with `--card`: 2.8 to 3.8 s.
 - The title screen is committed. MOONBASE chains to GAMEKIT at its start, which shows `MOONBASE-TITLE.BMX` and the menu Play,
-  Options, High scores, Quit. Play chains back with the tail `PLAY`. Esc on the scores and the options now goes to the title. Esc in the
-  game still ends at the prompt. `tools/png2bmx.py` makes the picture from `src/utils/moonbase/MOONBASE-TITLE.PNG`.
+  Options, High scores, Quit. Play chains back with the tail `PLAY`. Esc on the scores and the options goes to the title, and so
+  does Esc in the game, which is committed. Ctrl+C in the game ends at the prompt. `tools/png2bmx.py` makes the picture from `src/utils/moonbase/MOONBASE-TITLE.PNG`.
   Seen in x16emu: each line of the menu, both ways around it, a score and back to the title, the game from it, no GAMEKIT, no title
   picture, no options file, and a game that is not there. Not seen: a card that cannot be written, real hardware.
-- The build with `--card` with the title: 3.74 s, outer 3.91 s, then 2.84 s, outer 3.01 s.
+- The build with `--card` with the title: 3.74 s, outer 3.91 s, then 2.84 s, outer 3.01 s, then 3.26 s, outer 3.43 s.
 
 On 2027-01-01, a program can chain: end, and run another in its place. It is built and committed:
 

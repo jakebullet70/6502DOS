@@ -15,7 +15,7 @@
 ' -- the aliens.
 ' --     Arrow keys   the way to go, taken at the next cell that is open that way
 ' --     Space        lays a mine where the rover is
-' --     Esc          ends the program
+' --     Esc          ends the game and shows the title. Without GAMEKIT it ends the program
 ' -- It starts by chaining to GAMEKIT, which shows the title and chains back with the parameter PLAY. That
 ' -- starts the game. After GAME OVER it chains to GAMEKIT again, for the high scores.
 ' -- GAMEKIT.COM is in the folder of MOONBASE or in C:\games. Without it the game starts with no title,
@@ -230,6 +230,7 @@ DIM MISSED AS UWORD
 DIM METER_WAIT AS UBYTE
 
 DIM HELD, MINE_KEY AS UBYTE                     ' MINE_KEY is not 0 when Space went down
+DIM TO_TITLE AS UBYTE                           ' not 0 when Esc ended the game
 
 ' ---- Tile commands ----
 
@@ -1526,6 +1527,12 @@ LOOP
 
 END_SOUNDS()
 
+' Trap: the title takes an Esc that is still held as its own, and ends.
+TO_TITLE = HELD AND KEYS.HELD_KEY.ESC
+DO WHILE HELD AND KEYS.HELD_KEY.ESC
+  READ_KEYS()
+LOOP
+
 ' HELD_KEYS leaves the run's first character key waiting for GETKEY. Reading the keys here keeps
 ' it from the prompt.
 DO WHILE KEYS.GETEXTKEY() <> 0
@@ -1533,3 +1540,4 @@ LOOP
 ' Trap: with layer 1 off the DOS sets up the whole screen when the program ends, and that gives
 ' the palette back. With layer 1 on, colors 33 to 184 stay changed.
 VIDEO = VIDEO AND $DF
+IF TO_TITLE THEN CHAIN_GAMEKIT("")
