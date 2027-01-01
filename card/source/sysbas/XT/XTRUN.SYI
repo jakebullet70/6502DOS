@@ -24,6 +24,7 @@ DIM RUN_TEXT AS STRING * 72
 SUB RUN_CHILD(PATH$ AS CONST, TAIL$ AS CONST)
   DOS.SET_COLOR(START_COLOR)
   PRINT CONS.CLEAR_SCREEN$;
+  CURSOR ON                                     ' a child starts with the cursor of its parent
   DOS.EXEC(PATH$, TAIL$)
   CHILD_ERROR = DOS.ERROR
   CHILD_EXIT = 0

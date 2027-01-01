@@ -27,6 +27,8 @@ On 2027-01-01, `BMXVIEW.COM` shows BMX pictures, and XT runs it. It is built and
   with more sizes and 256 colors.
 - V and Ctrl-V in XT run it in place of VIEW on a `.BMX` file: `RUN_ON_NAME` in `XTRUN.SYI`.
 - The build with `--card`: 5.90 s, outer 6.11 s.
+- `RUN_CHILD` in `XTRUN.SYI` has `CURSOR ON` before the `EXEC`, since a child starts with the cursor of its parent: TED from XT
+  had none. Seen by the user, and committed. The build with `--card`: 4.76 s, outer 4.94 s.
 
 On 2027-01-01, the maze of MOONBASE looks like the inside of a base. It is built and committed:
 
