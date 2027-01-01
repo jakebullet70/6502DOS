@@ -8,7 +8,7 @@ operand.
 
 - A 6502DOS program owns `$22-$7F`, 94 bytes, and `$A9-$FF`, 87 bytes. `$02-$21` are the API
   registers `r0` to `r15`. The kernel owns `$80-$A8`.
-- `SOUND` uses `$A9-$C4`, segment `SNDZP` of `sound.s`. `$C5-$FF` is free, 59 bytes.
+- `SOUND` uses `$A9-$F6`, segment `SNDZP` of `sound.s`. `$F7-$FF` is free, 9 bytes.
 - The `sim` build uses 162 bytes: `$00-$12`, `$5B-$DF` and `$F0-$F9`.
 - `$13-$5A` is unused in `sim`: `INPUTBUFFER` is at `$0200`.
 

@@ -2109,6 +2109,13 @@ SOUND voice,tone,frames[,change[,wave[,volume]]]
   Without them the tone stays, the wave is 0 and the volume 63.
   SOUND 0,1181,30
   SOUND 1,3400,46,-70,1
+SOUND notes$,frames
+  Plays a tune on voice 2 while the program goes on, 48 notes at most. A note
+  is a letter A to G, or a to g an octave up. C is 523 Hz, and A and B are
+  above it.
+  frames is how long a note is, and its last frame is quiet.
+  SOUND "",0 ends the tune, and so does a sound on voice 2.
+  SOUND "CEGEFAcAGBdBc",6
 ```
 
 ### BASIC SPRITE

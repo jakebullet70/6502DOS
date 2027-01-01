@@ -184,8 +184,9 @@ The `6502dos` target has a second keyword list (`CONFIG_TOKEN2`, 55 bytes), with
 $FF and a byte from $01 to $1F, so it holds 31 keywords. It takes statements only. A keyword is one line
 behind `TOKEN2_ADDRESS_TABLE` in `token.s`, `keyword_addr "SOUND", SOUND`, and costs its name and 2 bytes.
 
-`SOUND voice,tone,frames[,change[,wave[,volume]]]` (`CONFIG_SOUND`, 293 bytes) is in the `6502dos` target
-only. It plays a sound on one of 4 voices while the program goes on. `sound.s` has the ranges.
+`SOUND voice,tone,frames[,change[,wave[,volume]]]` (`CONFIG_SOUND`, 428 bytes) is in the `6502dos` target
+only. It plays a sound on one of 4 voices while the program goes on. `SOUND notes$,frames` plays a tune on
+voice 2. `sound.s` has the ranges.
 
 `MOUSE n` and `MOUSE(n)` (`CONFIG_MOUSE`, 131 bytes) are in the `6502dos` target only, one keyword for the
 statement and the function. `MOUSE 1` turns the mouse on. `MOUSE(0)` to `MOUSE(3)` give x, y, the buttons

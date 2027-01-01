@@ -1221,3 +1221,17 @@ are allowed in this target only.
 - `HELPBAS.HLP` has the topic `SOUND`.
 - `sim` is byte for byte as before.
 - Bank 2 holds 14364 bytes, and 2020 bytes are free.
+
+## SOUND plays a tune (+135 bytes in 6502dos)
+
+- `SOUND notes$,frames` plays a tune on voice 2, as a pulse wave at volume 63, while the program goes on. A note
+  is a letter A to G, or a to g an octave up, and takes `frames` frames. The last of them is quiet.
+- `SND_TUNE` copies the letters to `SND_NOTES`, the last one first, so the string may change or move while the
+  tune plays. There are 48 at most. A longer string or another character is ?ILLEGAL QUANTITY.
+- `SND_PLAY` starts the next note when voice 2 rests.
+- A sound on voice 2 ends the tune, and so do `SOUND "",0`, `QUIT` and the cold start. A tune goes on after the
+  end of a program and after Ctrl+C.
+- RAM: 50 bytes of zero page, $C5 to $F6. The free bytes of BASIC stay the same.
+- `HELPBAS.HLP` tells about the tune in the topic `SOUND`.
+- `sim` is byte for byte as before.
+- Bank 2 holds 14499 bytes, and 1885 bytes are free.
