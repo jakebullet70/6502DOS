@@ -1201,3 +1201,23 @@ are allowed in this target only.
 - A character $FF that ends a `REM` is not listed.
 - `sim` is byte for byte as before.
 - Bank 2 holds 14071 bytes, and 2313 bytes are free.
+
+## SOUND (+293 bytes in 6502dos)
+
+- `SOUND voice,tone,frames[,change[,wave[,volume]]]`, under `CONFIG_SOUND` (`sound.s`), in `6502dos` only. It
+  is the first keyword of the second list.
+- It plays on VERA's voices 0 to 3 while the program goes on. The tone is in steps of 0.3725 Hz. `change` is
+  added to it in each frame. The last frame is quiet.
+- `SND_PLAY` plays a frame. The kernel calls it once a frame through the IRQ hook, `setvect` 0. The first
+  `SOUND` sets the hook, and a program without `SOUND` has none.
+- The hook is 10 bytes in RAM, `SND_HOOK`, since the kernel calls it with ROM bank 0 selected. It selects bank
+  2, calls `SND_PLAY` and selects bank 0 again.
+- `SND_PLAY` keeps `VERA_CTRL` and the address of port 0. It and the hook take about 150 cycles of a frame,
+  and 68 more for each voice that sounds.
+- `QUIT` ends the sounds, and so does the cold start (`SND_OFF`). A sound goes on after the end of a program
+  and after Ctrl+C, for its 255 frames at most.
+- RAM: 28 bytes of zero page from $A9, which 6502DOS gives to the program, and the 10 bytes of the hook in
+  `IORAM`. The free bytes of BASIC stay the same.
+- `HELPBAS.HLP` has the topic `SOUND`.
+- `sim` is byte for byte as before.
+- Bank 2 holds 14364 bytes, and 2020 bytes are free.

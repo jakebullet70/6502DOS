@@ -6,8 +6,9 @@ operand.
 
 ## The limits
 
-- A 6502DOS program owns `$22-$7F`: 94 bytes. `$02-$21` are the API registers `r0` to `r15`.
-  The kernel owns `$80-$FF`.
+- A 6502DOS program owns `$22-$7F`, 94 bytes, and `$A9-$FF`, 87 bytes. `$02-$21` are the API
+  registers `r0` to `r15`. The kernel owns `$80-$A8`.
+- `SOUND` uses `$A9-$C4`, segment `SNDZP` of `sound.s`. `$C5-$FF` is free, 59 bytes.
 - The `sim` build uses 162 bytes: `$00-$12`, `$5B-$DF` and `$F0-$F9`.
 - `$13-$5A` is unused in `sim`: `INPUTBUFFER` is at `$0200`.
 
@@ -125,7 +126,7 @@ is the order of `sim`.
 | `$085B` | 5 | `INPUTBUFFER-5` to `-1` |
 | `$0860` | 81 | `INPUTBUFFER`: `LINE_MAX` 80 characters and the CR |
 | `$0900` | | A 0 byte, then the program text at `$0901` |
-| `$9C00` | 645 | Segment `IORAM`: the `handle_io.s` data, the GOTO and variable caches, the DOS variables. `MEMSIZ` is `$9C00`. |
+| `$9C00` | 754 | Segment `IORAM`: the `handle_io.s` data, the GOTO and variable caches, the DOS variables, `SOUND`'s IRQ hook. `MEMSIZ` is `$9C00`. |
 
 `INPUTBUFFER` must not cross a page, and no program text or string may share its page.
 `CONFIG_INPUTBUFFER_0200` stays on: it copies `LINNUM` in front of the buffer, as any buffer

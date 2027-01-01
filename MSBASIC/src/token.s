@@ -279,6 +279,9 @@ UNFNC_ATN:
 KW1_COUNT := <(*-DUMMY_START)
         .segment "VECTORS"
 TOKEN2_ADDRESS_TABLE:
+.ifdef CONFIG_SOUND
+		keyword_addr "SOUND", SOUND
+.endif
 
         .segment "DUMMY"
 KW2_COUNT := <(*-DUMMY_START-KW1_COUNT)

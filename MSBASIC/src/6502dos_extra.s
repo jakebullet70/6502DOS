@@ -579,6 +579,11 @@ QUIT:
         .byte   $2C			; skip the ldx
 @zero:
         ldx     #0
+.ifdef CONFIG_SOUND
+        phx
+        jsr     SND_OFF
+        plx
+.endif
         txa
         jmp     API_EXIT		; returns only with no parent, to NEWSTT
 .endif
@@ -798,6 +803,9 @@ HELP_NONE:
 ; prompt follows.
 ; ----------------------------------------------------------------------------
 DOS_BOOT:
+.ifdef CONFIG_SOUND
+        jsr     SND_OFF
+.endif
         ldx     #0
         stx     DOS_BUFLEN		; K_READ: DOS_BUF empty
         stx     DOS_BUFPOS

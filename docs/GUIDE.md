@@ -1297,6 +1297,7 @@ COPY C:\startup.old C:\startup.cmd
 | Texts | `LEFT$` `RIGHT$` `MID$` `LEN` `INSTR` `CHR$` `ASC` `STR$` `UCASE$` `LCASE$` `RPT$` |
 | Pictures | `SCREEN` `PSET` `POINT` `LINE` `FRAME` `RECT` `CIRCLE` `CHAR` |
 | Sprites | `SPRITE` `SPRITEHIT` |
+| Sound | `SOUND` |
 | Memory | `PEEK` `POKE` `DEEK` `DOKE` `SYS` `FRE` `VPEEK` `VPOKE` `VLOAD` `VMEMSET` `MEMCPYMV` `MEMCPYVM` |
 | Time | `PAUSE` `WAIT` |
 

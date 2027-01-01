@@ -408,6 +408,18 @@ SHR(a,n)
 :SIN
 SIN(n)
   Returns the sine of n, n in radians.
+:SOUND
+SOUND voice,tone,frames[,change[,wave[,volume]]]
+  Plays a sound while the program goes on. Voices 0 to 3 play together, one
+  sound each.
+  tone is the pitch, 0 to 65535: hertz times 2.684, so 1181 is an A, 440 Hz.
+  frames is how long, 0 to 255, in 60ths of a second. The last frame is quiet,
+  and 0 ends the sound of the voice.
+  change is added to the tone in each frame, so the pitch slides.
+  wave is 0 pulse, 1 sawtooth, 2 triangle or 3 noise. volume is 0 to 63.
+  Without them the tone stays, the wave is 0 and the volume 63.
+  SOUND 0,1181,30
+  SOUND 1,3400,46,-70,1
 :SPRITE
 SPRITE n clause [clause...]
 SPRITE CLEAR HIT

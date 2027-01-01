@@ -64,6 +64,9 @@ UPPER:
 .ifdef CONFIG_VERA
 .include "vera.s"
 .endif
+.ifdef CONFIG_SOUND
+.include "sound.s"
+.endif
 
 .ifdef CONFIG_BITFN
 .include "bitfn.s"
