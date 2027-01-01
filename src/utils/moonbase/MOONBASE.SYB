@@ -14,8 +14,10 @@
 ' -- It plays on voices 0 to 3 of VERA's 16: what the rover digs up, a shot or a catch, 3 tunes, and
 ' -- the aliens.
 ' --     Arrow keys   the way to go, taken at the next cell that is open that way
-' --     Space        lays a mine where the rover is, and after GAME OVER starts a new game
+' --     Space        lays a mine where the rover is
 ' --     Esc          ends the program
+' -- After GAME OVER it chains to GAMEKIT, which shows the high scores and starts a new game.
+' -- GAMEKIT.COM is in the folder of MOONBASE or in C:\games. Without it Space starts a new game.
 ' -- The maze is 20 by 13 cells of 16 by 16 pixels. A cell is four tiles of 8 by 8, one a corner,
 ' -- and a corner is one picture turned over. Layer 0 shows the tiles, and layer 1 the text over
 ' -- them: 2 text rows above the maze and 2 below it.
@@ -87,6 +89,8 @@ DIM LIVES AS UBYTE                              ' with the one in play. 0 is the
 DIM MAZE AS UBYTE                               ' from 1, and on past the last of the 4 mazes
 DIM PAUSE AS UBYTE                              ' not 0 while all stand still, after a catch or
                                                 ' the last piece of ore
+CONST OVER_FRAMES AS UBYTE = 120
+DIM OVER_WAIT AS UBYTE                          ' the frames of GAME OVER before the high scores
 
 ' ---- The player ----
 
@@ -1347,11 +1351,26 @@ SUB GO_ON()
   LIVES = LIVES - 1
   SHOW_NUMBER(0, 38, LIVES, 2)
   IF LIVES = 0 THEN
-    VERA.PRINTAT(1, 4, "GAME OVER   Space: a new game", TEXT_COLOR)
+    VERA.PRINTAT(1, 4, "GAME OVER", TEXT_COLOR)
     PLAY_TUNE("ecAFEDEA", 12)
+    OVER_WAIT = OVER_FRAMES
   ELSE
     START_ALL()
   ENDIF
+END SUB
+
+' Chains to GAMEKIT with the score. It returns only when there is no GAMEKIT, and Space then starts a
+' new game.
+SUB SHOW_SCORES()
+  DIM TAIL$ * 120
+  END_SOUNDS()
+  TAIL$ = " " + CHR$(34) + DOS.PROGRAM_FOLDER() + "MOONBASE" + CHR$(34) + " SCORE" + STR$(SCORE) + "0"
+  VIDEO = VIDEO AND $DF                         ' see the trap at the end of the program
+  DOS.CHAIN(DOS.PROGRAM_FOLDER() + "GAMEKIT.COM", TAIL$)
+  DOS.CHAIN("C:\games\GAMEKIT.COM", TAIL$)
+  VIDEO = VIDEO OR $20
+  VERA.PRINTAT(1, 16, "Space: a new game", TEXT_COLOR)
+  LAST_TICK = DOS.TICKS()
 END SUB
 
 ' ---- The frame meter ----
@@ -1435,7 +1454,12 @@ DO
   IF HELD AND KEYS.HELD_KEY.ESC THEN EXIT DO
   IF DOS.STOP_PRESSED() THEN EXIT DO
   IF LIVES = 0 THEN
-    IF HELD AND KEYS.HELD_KEY.SPACE THEN START_GAME()
+    IF OVER_WAIT = 0 THEN
+      IF HELD AND KEYS.HELD_KEY.SPACE THEN START_GAME()
+    ELSE
+      OVER_WAIT = OVER_WAIT - 1
+      IF OVER_WAIT = 0 THEN SHOW_SCORES()
+    ENDIF
   ELSEIF PAUSE <> 0 THEN
     PAUSE = PAUSE - 1
     IF PAUSE = 0 THEN GO_ON()

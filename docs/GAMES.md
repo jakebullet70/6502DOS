@@ -1,6 +1,6 @@
 # Games
 
-The ideas for games in SysBAS, and the design of the two programs that they share. MOONBASE is the first
+The ideas for games in SysBAS, and the design of the program that they share. MOONBASE is the first
 game. The user wants to make a few of the others.
 
 ## Maze games
@@ -30,18 +30,20 @@ and one rule of its own. None has a round eater with a mouth, ghosts with eyes, 
 - Moonbase is also the name of a city-building game of 1990 for MS-DOS, and MoonBase Commander a game of
   2002. Other games have the name BOOKWORM. The other names have not been looked up.
 
-## The shared programs
+## The shared program
 
-`HISCORE.COM` shows and keeps the high scores of any game, and `GAMEOPT.COM` its options. Neither is
-written. A game starts them with `DOS.EXEC` and gives its own name, and `HISCORE` gets the score too.
+`C:\games\GAMEKIT.COM`, source `src/utils/gamekit/GAMEKIT.SYB`, has the screens that all games share. It shows
+and keeps the high scores. The options and the title screen are not written.
 
-- A game looks for the program in its own folder first, then in `C:\sys`.
+- A game chains to it with `DOS.CHAIN`, and it chains back to the game. The tail is the path of the game
+  without `.COM`, then the screen: `"C:\games\MOONBASE" SCORE 12500`. With no screen named it shows the scores.
+- A game looks for it in its own folder first, then in `C:\games`. `SHOW_SCORES` in MOONBASE is the example.
 - The files of a game are in its folder:
 
 | File | What it holds |
 |---|---|
 | `NAME-HS.BMX` | the picture behind the scores |
-| `NAME-HS.DAT` | the 10 best names and scores |
+| `NAME-HS.DAT` | the 10 best, a line each: `NAME\|SCORE` |
 | `NAME-OPT.DEF` | the options to show |
 | `NAME-OPT.DAT` | the choices made, lines of `KEY=VALUE` |
 
@@ -53,15 +55,12 @@ SPEED|Ghost speed|Slow,Normal,Fast|Normal
 SOUND|Sound|On,Off|On
 ```
 
-- Proposed, not agreed: a third program, `GAMETITLE.COM`, shows the picture `NAME-TITLE.BMX` and a menu: Play,
-  Options, High scores, Quit. It ends with the choice as its exit code, and the game starts the program
-  for that choice. At most 4 programs run one inside another, so the title does not start them itself.
-- **Trap.** `EXEC` gives the game its RAM back, but not VRAM. The game draws its screen again after it.
+- Proposed: the title screen shows the picture `NAME-TITLE.BMX` and a menu: Play, Options, High scores, Quit.
 
 ## The picture format
 
 The pictures are BMX files, the bitmap format of the X16 community: a header of 32 bytes, the palette,
-then the pixels. 6502DOS has no reader for it yet. `VERA.VLOAD` reads the pixels from the file to VRAM.
+then the pixels. `SHOW_PICTURE` in GAMEKIT reads it. `VERA.VLOAD` reads the pixels from the file to VRAM.
 
 - A picture of 320 by 240 pixels in 16 colors is 38,464 bytes. It fits screen 2.
 - The header, from the BMX library of Prog8: `BMX`, the version 1, the bits a pixel, VERA's color depth,
@@ -69,4 +68,5 @@ then the pixels. 6502DOS has no reader for it yet. `VERA.VLOAD` reads the pixels
   pixels in 2 bytes, the compression, the border color.
 - The specification is at `cx16forum.com/forum/viewtopic.php?t=6945`. It has not been read, and its
   terms are not known. Take no code from Prog8's library.
-- A tool for the PC that makes a BMX file from a PNG file is still to write.
+- `tools/png2bmx.py IN.PNG OUT.BMX` makes one from a PNG file of at most 16 colors. Its colors go to 16 to 31 of
+  the palette, since the text uses 0 to 15. `tools/build.py` does not run it.

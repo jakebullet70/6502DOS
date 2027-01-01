@@ -34,6 +34,18 @@ On 2027-01-01, one `AS` in a DIM or VAR types the names before it that have none
 - The build with `--card`, every program compiled: 30.79 s, outer 30.96 s. No program on the card changed but `CHOMP.COM`, whose source
   changed too.
 
+On 2027-01-01, GAMEKIT has the high scores of the games. It is built and committed:
+
+- The user asked for one program in place of `HISCORE.COM`, `GAMEOPT.COM` and `GAMETITLE.COM`, and not in `C:\sys`. It is
+  `C:\games\GAMEKIT.COM`, source `src/utils/gamekit/GAMEKIT.SYB`, 7138 bytes. The design is in `docs/GAMES.md`. No asm.
+- MOONBASE chains to it 2 s after GAME OVER with the score. It shows the 10 best over `MOONBASE-HS.BMX`, asks a name for a new one,
+  and saves `MOONBASE-HS.DAT`. Space chains back to the game, Esc ends. Without GAMEKIT, MOONBASE starts a new game with Space as before.
+- `tools/png2bmx.py` makes the picture from `src/utils/moonbase/MOONBASE-HS.PNG`. Run it by hand when the PNG changes.
+- Seen in x16emu on the host folder: a game to its end, a name typed, a score in the middle of a full table, one too low, no `.DAT`, no
+  picture, no GAMEKIT, the game in another folder than GAMEKIT, and the way back to the game. Not seen: a card that cannot be written.
+- The build with `--card`: 3.68 s, then 3.15 s.
+- The next step is the options in GAMEKIT, then the title screen.
+
 On 2027-01-01, a program can chain: end, and run another in its place. It is built and committed:
 
 - `DOS.CHAIN(PATH, TAIL)` in `lib/DOS.SYI` sets `PSP_CHAIN`, $020A, and calls `exec`. `exec` clears the byte, opens the file, ends the caller
@@ -64,8 +76,7 @@ On 2027-01-01, CHOMP is MOONBASE, with a theme of its own. The theme is built an
   `MOONBASE.COM` is 18671 bytes. The build with `--card`: 3.04 s.
 - Seen in x16emu, 4 games of 42 s with random keys and Space: never more than 3 mines, an alien on a mine leaves as a pod, and the score
   goes up by 200 each. The peak of the meter is 21% in the pictures looked at, with 0 missed.
-- The next step is `HISCORE.COM`, then `GAMEOPT.COM`. The user has agreed to both. Their design and the ideas for more games are in
-  `docs/GAMES.md`. `GAMETITLE.COM` is proposed there, not agreed.
+- The ideas for more games are in `docs/GAMES.md`.
 
 On 2027-01-01, CHOMP is begun, a maze game in SysBAS. Steps 1 to 5 are committed.
 CHOMP is a working name:

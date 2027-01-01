@@ -1,0 +1,296 @@
+'=============================================================================================
+' -- GAMEKIT
+' -- the screens that all games share. It shows the 10 best scores of a game over the game's own
+' -- picture. A game chains to it when it is over, and it chains back to the game.
+' --     GAME         the path of the game without .COM: C:\games\MOONBASE
+' --     SCORE N      a new score, 0 to 4294967295. One of the 10 best asks for the player's name
+' --                  and is saved.
+' -- The files of the game are beside it:
+' --     GAME-HS.BMX  the picture, 320 by 240 pixels in 16 colors, as tools/png2bmx.py makes it.
+' --                  Its colors start at color 16 or later: 0 to 15 are those of the text. The
+' --                  scores are on a black screen when there is no such picture.
+' --     GAME-HS.DAT  the scores, the best first, a line each: the name, |, the score
+' -- Keys:
+' --     Enter        ends the name
+' --     Space        starts the game again
+' --     Esc          ends the program
+' -- Exit code 0, 1 when the game cannot start again, 4 for a bad parameter.
+' --
+' -- From a prompt:
+' --     C:\games\GAMEKIT C:\games\MOONBASE
+' --     C:\games\GAMEKIT C:\games\MOONBASE SCORE 12500
+'=============================================================================================
+#INCLUDE "DOS.SYI"
+#INCLUDE "HEAP.SYI"
+#INCLUDE "ARGS.SYI"
+#INCLUDE "KEYS.SYI"
+#INCLUDE "STR.SYI"
+#INCLUDE "VERA.SYI"
+
+' ---- The screen ----
+
+' VERA's output and the layers that are on, $10 layer 0 and $20 layer 1. It needs VERA.CONTROL 0.
+DIM VIDEO AS UBYTE AT $9F29
+CONST PICTURE_LAYER AS UBYTE = $10, TEXT_LAYER AS UBYTE = $20
+
+' For a bitmap on layer 0: the first color of its 16, divided by 16.
+DIM PICTURE_PAINT AS UBYTE AT $9F31
+
+' The text is on layer 1, over the picture. Its background is color 0, which lets the picture through.
+CONST COLUMNS AS UBYTE = 40, NAME_ROW AS UBYTE = 0, TITLE_ROW AS UBYTE = 2, FIRST_ROW AS UBYTE = 4
+CONST MESSAGE_ROW AS UBYTE = 15, KEYS_ROW AS UBYTE = 16
+CONST RANK_COLUMN AS UBYTE = 5, PLAYER_COLUMN AS UBYTE = 9, SCORE_COLUMN AS UBYTE = 21
+CONST SCORE_WIDTH AS UBYTE = 10
+CONST BLANK AS UBYTE = 32
+
+' ---- The picture file ----
+
+' The header of a BMX file: the places of its fields.
+ENUM BMX
+  LETTERS = 0, VERSION = 3, BITS = 4, WIDTH = 6, HEIGHT = 8, COLORS = 10, FIRST_COLOR = 11
+  PIXELS = 12, PACKED = 14, HEADER_SIZE = 32
+END ENUM
+DIM HEADER(BMX.HEADER_SIZE) AS UBYTE
+CONST VERA_COLORS AS ULONG = $1FA00             ' 2 bytes a color
+CONST PICTURE_WIDTH AS UWORD = 320, PICTURE_HEIGHT AS UWORD = 240, PICTURE_BYTES AS UWORD = 38400
+
+' ---- The scores ----
+
+' Entry 0 is the best. A name has NAME_BYTES bytes in NAMES: its length, then its text. An entry
+' with the score 0 is not taken.
+CONST ENTRIES AS UBYTE = 10, NAME_SIZE AS UBYTE = 10, NAME_BYTES AS UBYTE = 16
+CONST NOT_PLACED AS UBYTE = 255
+DIM SCORES(ENTRIES) AS ULONG, NAMES(160) AS UBYTE
+DIM NEW_SCORE AS ULONG, HAS_SCORE AS UBYTE
+DIM PLACED AS UBYTE                             ' the entry of NEW_SCORE, or NOT_PLACED
+
+DIM GAME$ * 80, PARAMETER$ * 80
+DIM KEY AS UWORD
+
+' ---- The picture ----
+
+' Returns 1 when HEADER is that of a picture that GAMEKIT can show.
+FUNCTION PICTURE_FITS() AS UBYTE
+  DIM FIELDS AS UWORD
+  FIELDS = @HEADER
+  IF HEADER(0) <> ASC("B") OR HEADER(1) <> ASC("M") OR HEADER(2) <> ASC("X") THEN RETURN 0
+  IF HEADER(BMX.VERSION) <> 1 OR HEADER(BMX.BITS) <> 4 OR HEADER(BMX.PACKED) <> 0 THEN RETURN 0
+  IF ContentsAtW(FIELDS + BMX.WIDTH) <> PICTURE_WIDTH THEN RETURN 0
+  RETURN ContentsAtW(FIELDS + BMX.HEIGHT) = PICTURE_HEIGHT
+END FUNCTION
+
+' Shows the game's picture on screen 2. A missing file, or one that does not fit, leaves the screen
+' black.
+SUB SHOW_PICTURE()
+  DIM PICTURE, COLOR_BYTES, FIRST_COLOR AS UWORD
+  PICTURE = DOS.OPEN_FILE(GAME$ + "-HS.BMX", DOS.ACCESS_READ)
+  IF DOS.ERROR <> 0 THEN RETURN
+  DOS.READ_FILE(PICTURE, @HEADER, BMX.HEADER_SIZE)
+  IF PICTURE_FITS() THEN
+    VIDEO = VIDEO AND ($FF - PICTURE_LAYER)     ' dark while the picture comes in
+    COLOR_BYTES = HEADER(BMX.COLORS)
+    COLOR_BYTES = COLOR_BYTES << 1
+    FIRST_COLOR = HEADER(BMX.FIRST_COLOR)
+    VERA.VLOAD(PICTURE, VERA_COLORS + (FIRST_COLOR << 1), COLOR_BYTES)
+    DOS.SEEK(PICTURE, 0, ContentsAtW(@HEADER + BMX.PIXELS), 0)
+    VERA.VLOAD(PICTURE, 0, PICTURE_BYTES)
+    PICTURE_PAINT = FIRST_COLOR >> 4
+    VIDEO = VIDEO OR PICTURE_LAYER
+  ENDIF
+  DOS.CLOSE_FILE(PICTURE)
+END SUB
+
+' ---- The scores ----
+
+' Returns the name of entry ENTRY.
+FUNCTION NAME_OF(ENTRY AS UBYTE) AS STRING
+  DIM PLACE AS UWORD, LETTERS AS UBYTE, TEXT$ * 16
+  PLACE = ENTRY
+  PLACE = @NAMES + PLACE * NAME_BYTES
+  LETTERS = ContentsAt(PLACE)
+  TEXT$ = ""
+  DO WHILE LETTERS <> 0
+    PLACE = PLACE + 1
+    TEXT$ = TEXT$ + CHR$(ContentsAt(PLACE))
+    LETTERS = LETTERS - 1
+  LOOP
+  RETURN TEXT$
+END FUNCTION
+
+' Sets the name of entry ENTRY to TEXT$, cut to NAME_SIZE characters.
+SUB SET_NAME(ENTRY AS UBYTE, TEXT$ AS CONST)
+  DIM PLACE AS UWORD, LETTERS, LETTER AS UBYTE
+  PLACE = ENTRY
+  PLACE = @NAMES + PLACE * NAME_BYTES
+  LETTERS = LEN(TEXT$)
+  IF LETTERS > NAME_SIZE THEN LETTERS = NAME_SIZE   ' a line of the file can have more
+  ContentsAt(PLACE) = LETTERS
+  FOR LETTER = 1 TO LETTERS
+    ContentsAt(PLACE + LETTER) = ASC(MID$(TEXT$, LETTER, 1))
+  NEXT
+END SUB
+
+' Reads the game's scores. Without a file every entry stays not taken.
+SUB READ_SCORES()
+  DIM FILE AS UWORD, ENTRY, BAR AS UBYTE, LINE$ * 40
+  FILE = OPEN(GAME$ + "-HS.DAT", O.READ)
+  IF FILE = NOFILE THEN RETURN
+  ENTRY = 0
+  DO WHILE ENTRY < ENTRIES AND NOT EOF(FILE)
+    LINPUT #FILE, LINE$
+    BAR = INSTR(LINE$, "|")
+    IF BAR <> 0 THEN
+      SET_NAME(ENTRY, LEFT$(LINE$, BAR - 1))
+      SCORES(ENTRY) = LVAL(MID$(LINE$, BAR + 1))
+      ENTRY = ENTRY + 1
+    ENDIF
+  LOOP
+  CLOSE FILE
+END SUB
+
+' Writes the entries that are taken. Returns 0 when the file cannot be made.
+FUNCTION WRITE_SCORES() AS UBYTE
+  DIM FILE AS UWORD, ENTRY AS UBYTE
+  FILE = OPEN(GAME$ + "-HS.DAT", O.WRITE)
+  IF FILE = NOFILE THEN RETURN 0
+  FOR ENTRY = 0 TO ENTRIES - 1
+    IF SCORES(ENTRY) <> 0 THEN PRINT #FILE, NAME_OF(ENTRY) + "|" + LTRIM$(STR$(SCORES(ENTRY)))
+  NEXT
+  CLOSE FILE
+  RETURN 1
+END FUNCTION
+
+' Makes room for NEW_SCORE below the scores that are as good or better, and puts it there with an
+' empty name. Sets PLACED.
+SUB PLACE_SCORE()
+  DIM ENTRY AS UBYTE
+  PLACED = NOT_PLACED
+  IF NEW_SCORE <= SCORES(ENTRIES - 1) THEN RETURN
+  ENTRY = ENTRIES - 1
+  DO WHILE ENTRY <> 0
+    IF SCORES(ENTRY - 1) >= NEW_SCORE THEN EXIT DO
+    SCORES(ENTRY) = SCORES(ENTRY - 1)
+    SET_NAME(ENTRY, NAME_OF(ENTRY - 1))
+    ENTRY = ENTRY - 1
+  LOOP
+  SCORES(ENTRY) = NEW_SCORE
+  SET_NAME(ENTRY, "")
+  PLACED = ENTRY
+END SUB
+
+' ---- The text ----
+
+' Prints TEXT$ in the middle of row ROW, and clears the rest of the row.
+SUB SHOW_MIDDLE(ROW AS UBYTE, TEXT$ AS CONST, COLOR AS UBYTE)
+  VERA.PRINTAT(ROW, 0, STR.PADC(TEXT$, COLUMNS), COLOR)
+END SUB
+
+' Prints entry ENTRY on its row. The new one is yellow.
+SUB SHOW_ENTRY(ENTRY AS UBYTE)
+  DIM COLOR AS UBYTE
+  COLOR = DOS.WHITE
+  IF ENTRY = PLACED THEN COLOR = DOS.YELLOW
+  VERA.PRINTAT(FIRST_ROW + ENTRY, RANK_COLUMN, STR.PADL(STR$(ENTRY + 1), 3), COLOR)
+  IF SCORES(ENTRY) = 0 THEN
+    VERA.PRINTAT(FIRST_ROW + ENTRY, PLAYER_COLUMN, "-", COLOR)
+  ELSE
+    VERA.PRINTAT(FIRST_ROW + ENTRY, PLAYER_COLUMN, NAME_OF(ENTRY), COLOR)
+    VERA.PRINTAT(FIRST_ROW + ENTRY, SCORE_COLUMN, STR.PADL(STR$(SCORES(ENTRY)), SCORE_WIDTH), COLOR)
+  ENDIF
+END SUB
+
+' Prints the name of the game, the title and the 10 entries.
+SUB SHOW_SCORES()
+  DIM FOLDER_END, LETTER, CODE, ENTRY AS UBYTE
+  FOLDER_END = 0
+  FOR LETTER = 1 TO LEN(GAME$)
+    CODE = ASC(MID$(GAME$, LETTER, 1))
+    IF CODE = ASC("\") OR CODE = ASC("/") OR CODE = ASC(":") THEN FOLDER_END = LETTER
+  NEXT
+  SHOW_MIDDLE(NAME_ROW, MID$(GAME$, FOLDER_END + 1), DOS.YELLOW)
+  SHOW_MIDDLE(TITLE_ROW, "HIGH SCORES", DOS.CYAN)
+  FOR ENTRY = 0 TO ENTRIES - 1
+    SHOW_ENTRY(ENTRY)
+  NEXT
+END SUB
+
+' Drops the keys that wait, such as those of the game.
+SUB DROP_KEYS()
+  DO WHILE KEYS.GETEXTKEY() <> 0
+  LOOP
+END SUB
+
+' Waits for a key. WAITKEY would show the console's cursor at the top of the screen.
+FUNCTION NEXT_KEY() AS UWORD
+  DIM PRESSED AS UWORD
+  DO
+    PRESSED = KEYS.GETEXTKEY()
+  LOOP UNTIL PRESSED <> 0
+  RETURN PRESSED
+END FUNCTION
+
+' Reads the name of entry PLACED on its row, up to Enter or Esc.
+SUB ASK_NAME()
+  DIM PLAYER$ * 16, LETTERS AS UBYTE
+  SHOW_MIDDLE(MESSAGE_ROW, "One of the 10 best!", DOS.YELLOW)
+  SHOW_MIDDLE(KEYS_ROW, "Type your name, then Enter", DOS.WHITE)
+  PLAYER$ = ""
+  DO
+    LETTERS = LEN(PLAYER$)
+    VERA.PRINTAT(FIRST_ROW + PLACED, PLAYER_COLUMN, STR.PADR(PLAYER$ + "_", NAME_SIZE + 1), DOS.YELLOW)
+    KEY = NEXT_KEY()
+    SELECT CASE KEY
+      CASE KEYS.ENTER, KEYS.ESC
+        EXIT DO
+      CASE KEYS.BACKSPACE
+        IF LETTERS <> 0 THEN PLAYER$ = LEFT$(PLAYER$, LETTERS - 1)
+      CASE KEYS.SPACE
+        IF LETTERS <> 0 AND LETTERS < NAME_SIZE THEN PLAYER$ = PLAYER$ + " "
+      CASE ASC("|")                             ' ends the name in the file
+      CASE 33 TO 126
+        IF LETTERS < NAME_SIZE THEN PLAYER$ = PLAYER$ + CHR$(KEY)
+    END SELECT
+  LOOP
+  IF PLAYER$ = "" THEN PLAYER$ = "PLAYER"
+  SET_NAME(PLACED, PLAYER$)
+  VERA.PRINTAT(FIRST_ROW + PLACED, PLAYER_COLUMN, STR.PADR(PLAYER$, NAME_SIZE + 1), DOS.YELLOW)
+  SHOW_MIDDLE(MESSAGE_ROW, "", DOS.WHITE)
+  IF WRITE_SCORES() = 0 THEN SHOW_MIDDLE(MESSAGE_ROW, "The scores cannot be saved", DOS.YELLOW)
+END SUB
+
+' ---- The program ----
+
+GAME$ = ARGS.PARAMETER()
+IF GAME$ = "" THEN ARGS.FAIL(ARGS.EXIT_CODE.BAD_PARAMETER, ARGS.MISSING$)
+PARAMETER$ = ARGS.PARAMETER()
+IF PARAMETER$ <> "" THEN
+  IF PARAMETER$ <> "SCORE" THEN ARGS.FAIL(ARGS.EXIT_CODE.BAD_PARAMETER, ARGS.INVALID$)
+  NEW_SCORE = LVAL(ARGS.PARAMETER())
+  HAS_SCORE = 1
+ENDIF
+
+READ_SCORES()
+PLACE_SCORE()
+VERA.SCREEN(2)
+VERA.FILL(0, 0, COLUMNS, 30, BLANK, DOS.WHITE)
+SHOW_PICTURE()
+SHOW_SCORES()
+DROP_KEYS()
+IF PLACED <> NOT_PLACED THEN
+  ASK_NAME()
+ELSEIF HAS_SCORE THEN
+  SHOW_MIDDLE(MESSAGE_ROW, "Your score:" + STR$(NEW_SCORE), DOS.YELLOW)
+ENDIF
+SHOW_MIDDLE(KEYS_ROW, "Space: play    Esc: quit", DOS.WHITE)
+
+DO
+  KEY = NEXT_KEY()
+LOOP UNTIL KEY = KEYS.SPACE OR KEY = KEYS.ESC
+' Trap: with layer 1 off the DOS sets up the whole screen when the program ends, and that gives
+' the palette back.
+VIDEO = VIDEO AND ($FF - TEXT_LAYER)
+IF KEY = KEYS.SPACE THEN
+  DOS.CHAIN(GAME$ + ".COM", "")
+  VERA.SCREEN(0)
+  ARGS.FAIL(ARGS.EXIT_CODE.FAILED, DOS.ERRMSG(DOS.ERROR))
+ENDIF

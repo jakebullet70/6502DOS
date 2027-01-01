@@ -117,7 +117,7 @@ THEME_PROGRAMS = ("THEMED", "FONTEDIT")
 # The utilities of src/utils that go to card/sys/xbase, the cmdlets XBASE.COM looks up.
 XBASE_PROGRAMS = ("MODSTRU", "APPFROM")
 # The programs of src/utils that go to card/games.
-GAME_PROGRAMS = ("MOONBASE",)
+GAME_PROGRAMS = ("MOONBASE", "GAMEKIT")
 # The programs still in test: each goes to card/source/sysbas/NAME, beside its source, and not to card/sys.
 # A name taken out goes back to card/sys, or to card/sys/themes for THEME_PROGRAMS.
 TRIAL_PROGRAMS = ("EDIT", "FONTEDIT")
