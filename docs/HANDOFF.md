@@ -34,6 +34,20 @@ On 2027-01-01, one `AS` in a DIM or VAR types the names before it that have none
 - The build with `--card`, every program compiled: 30.79 s, outer 30.96 s. No program on the card changed but `CHOMP.COM`, whose source
   changed too.
 
+On 2027-01-01, CHOMP is MOONBASE, with a theme of its own. The theme is built and committed:
+
+- The source is `src/utils/moonbase/MOONBASE.SYB`, and the program is `C:\games\MOONBASE.COM`, 17861 bytes, 16102 as CHOMP. `CHOMP.COM` and
+  `C:\source\sysbas\CHOMP` are gone from the card. The entries below have the old name and the old names in the source: a ghost is an
+  alien, a dot is ore, a pellet is a laser charge, a fruit is a crystal, and the pen is the nest.
+- The player is a rover, 8 shapes at VRAM $0A000. The 4 aliens have a shape each at $0A400, and the program turns it over for the next step
+  of the legs. A shot alien goes back to the nest as an escape pod, $0A600. The crystal is at $0A680. The rover has paint 11.
+- New tiles, colors, tunes and sounds. The rules, the speeds and the 4 mazes are as before. No asm.
+- Seen in x16emu, 4 games of 42 s with random keys: the rover, the aliens, the scared aliens, the pod and the crystal. The peak of the
+  meter is 21% in the pictures looked at, with 0 missed. Nobody has listened to the sounds. Only maze 1 was reached.
+- The build with `--card`: 3.15 s.
+- The next step is the rule of MOONBASE: the rover lays mines, 3 in each maze. Then `HISCORE.COM` and `GAMEOPT.COM`, which the user has
+  agreed to. Their design and the ideas for more games are in `docs/GAMES.md`.
+
 On 2027-01-01, CHOMP is begun, a maze game in SysBAS. Steps 1 to 5 are committed.
 CHOMP is a working name:
 

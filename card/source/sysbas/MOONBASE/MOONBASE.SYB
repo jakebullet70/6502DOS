@@ -1,14 +1,16 @@
 '=============================================================================================
-' -- CHOMP
-' -- a maze game on VERA's tiles and sprites, 320 by 240 pixels. The player goes through the maze
-' -- and eats its dots. Four ghosts hunt the player. A ghost that catches the player takes one of
-' -- its 3 lives and sends all five back to their starts. The dots eaten stay eaten.
-' -- After a power pellet the ghosts are scared for some seconds, and the player can eat them. The
-' -- eyes of an eaten ghost go back to the pen, and a new ghost comes out. A fruit shows twice in
-' -- each maze. With every dot eaten the next of the 4 mazes starts, and after the last the first.
-' -- Points: a dot 10, a pellet 50, a fruit 100 times the number of the maze, and the ghosts of one
-' -- pellet 200, 400, 800 and 1600.
-' -- It plays on voices 0 to 3 of VERA's 16: what the player eats, a catch, 3 tunes, and the ghosts.
+' -- MOONBASE
+' -- a maze game on VERA's tiles and sprites, 320 by 240 pixels. The player is a rover that goes
+' -- through the tunnels of the moon and digs up their ore. Four aliens hunt it. An alien that
+' -- catches the rover takes one of its 3 lives and sends all five back to their starts. The ore dug
+' -- up stays away.
+' -- A laser charge scares the aliens for some seconds, and the rover can shoot them. The escape pod
+' -- of a shot alien flies back to the nest, and a new alien comes out. A crystal shows twice in each
+' -- maze. With all the ore dug up the next of the 4 mazes starts, and after the last the first.
+' -- Points: a piece of ore 10, a laser charge 50, a crystal 100 times the number of the maze, and
+' -- the aliens of one charge 200, 400, 800 and 1600.
+' -- It plays on voices 0 to 3 of VERA's 16: what the rover digs up, a shot or a catch, 3 tunes, and
+' -- the aliens.
 ' --     Arrow keys   the way to go, taken at the next cell that is open that way
 ' --     Space        a new game, after GAME OVER
 ' --     Esc          ends the program
@@ -24,7 +26,7 @@
 ' -- Exit code 0.
 ' --
 ' -- From a prompt:
-' --     C:\games\CHOMP
+' --     C:\games\MOONBASE
 '=============================================================================================
 #INCLUDE "DOS.SYI"
 #INCLUDE "KEYS.SYI"
@@ -54,7 +56,7 @@ CONST MAP_64_BY_32 AS UBYTE = $12               ' with 4 bits a pixel
 CONST TILE_COLORS AS UBYTE = $20, FIRST_COLOR AS UBYTE = 32
 
 ' What a cell holds. Each but WALL is also the number of its picture.
-CONST EMPTY AS UBYTE = 0, WALL AS UBYTE = 1, DOT AS UBYTE = 2, PELLET AS UBYTE = 3
+CONST EMPTY AS UBYTE = 0, WALL AS UBYTE = 1, ORE AS UBYTE = 2, CHARGE AS UBYTE = 3
 CONST DOOR AS UBYTE = 4
 
 ' The pictures of a wall's top left corner, by the walls beside it, above it and across from it.
@@ -68,19 +70,19 @@ CONST INNER AS UBYTE = 8
 CONST MAZE_WIDTH AS UBYTE = 20, MAZE_HEIGHT AS UBYTE = 13
 CONST ONE_ROW AS UWORD = 32
 DIM CELLS(480) AS UBYTE
-DIM DOTS_LEFT AS UBYTE                          ' dots and pellets
+DIM ORE_LEFT AS UBYTE                          ' pieces of ore and laser charges
 
 ' ---- The game ----
 
 ' The score counts in tens: 65535 shows as 655350, and the next point makes it 0.
-CONST DOT_POINTS AS UBYTE = 1, PELLET_POINTS AS UBYTE = 5
-CONST FRUIT_POINTS AS UBYTE = 10, FIRST_GHOST AS UBYTE = 20
+CONST ORE_POINTS AS UBYTE = 1, CHARGE_POINTS AS UBYTE = 5
+CONST CRYSTAL_POINTS AS UBYTE = 10, FIRST_ALIEN AS UBYTE = 20
 CONST FIRST_LIVES AS UBYTE = 3, PAUSE_FRAMES AS UBYTE = 60
 DIM SCORE AS UWORD
 DIM LIVES AS UBYTE                              ' with the one in play. 0 is the end of the game.
 DIM MAZE AS UBYTE                               ' from 1, and on past the last of the 4 mazes
 DIM PAUSE AS UBYTE                              ' not 0 while all stand still, after a catch or
-                                                ' the last dot
+                                                ' the last piece of ore
 
 ' ---- The player ----
 
@@ -93,15 +95,18 @@ END ENUM
 DIM CELL_STEP(4) AS UWORD
 CONST CELL_PIXELS AS UBYTE = 16
 
-' The player is sprite 0. Its 6 shapes of 128 bytes are at VRAM $0A000. SPRITE_SHAPE counts in 32
-' bytes.
+' The player, the rover, is sprite 0. Its 8 shapes of 128 bytes are at VRAM $0A000. SPRITE_SHAPE
+' counts in 32 bytes. A paint is 16 colors of the palette: paint 11 is colors 176 to 191.
 CONST PLAYER AS UBYTE = 0
 CONST SHAPES_HIGH AS UBYTE = $A0, PLAYER_SHAPES AS UWORD = $0500
-CONST BODY AS UBYTE = 7, BODY_EDGE AS UBYTE = 8, EYE AS UBYTE = 9
+CONST ROVER_PAINT AS UBYTE = 11, TREAD AS UBYTE = 1, TREAD_LIGHT AS UBYTE = 2
 
-' The speed is in sixteenths of a pixel a frame. The dot of the next cell goes at EAT_PIXEL.
+' The picture of the rover on its way to the right, a color a pixel, row by row.
+DIM ROVER(256) AS UBYTE
+
+' The speed is in sixteenths of a pixel a frame. The ore of the next cell goes at DIG_PIXEL.
 CONST PLAYER_START AS UWORD = 10 * ONE_ROW + 10
-CONST PLAYER_SPEED AS UBYTE = 24, EAT_PIXEL AS UBYTE = 12
+CONST PLAYER_SPEED AS UBYTE = 24, DIG_PIXEL AS UBYTE = 12
 
 ' The player is PLAYER_PIXEL pixels, 0 to 15, past the cell at PLAYER_PLACE in CELLS, the way
 ' FACING. WANTED is the way of the last arrow key.
@@ -109,63 +114,63 @@ DIM PLAYER_PLACE AS UWORD, PLAYER_PIXEL, PLAYER_PART AS UBYTE
 DIM FACING, WANTED AS ENUM.WAY
 DIM PLAYER_LEFT, PLAYER_TOP AS UWORD            ' its place on the screen
 
-' ---- The ghosts ----
+' ---- The aliens ----
 
-' How each ghost hunts: CHASER goes to the player, AMBUSHER to 4 cells ahead of the player, and
+' How each alien hunts: CHASER goes to the player, AMBUSHER to 4 cells ahead of the player, and
 ' FLANKER to the far side of the player from CHASER. SHY goes to the player from afar, and to its
 ' corner when it is near.
-ENUM GHOST_KIND
+ENUM ALIEN_KIND
   CHASER, AMBUSHER, FLANKER, SHY
 END ENUM
-CONST LAST_GHOST AS UBYTE = 3, AHEAD_CELLS AS UBYTE = 4, SHY_CELLS AS UBYTE = 8
+CONST LAST_ALIEN AS UBYTE = 3, AHEAD_CELLS AS UBYTE = 4, SHY_CELLS AS UBYTE = 8
 
-' What a ghost does. LEAVING goes out of the pen, EATEN to the cell above the door, and ENTERING
-' from there into the pen. LEAVING and ENTERING, the last two, can go through the door.
+' What an alien does. LEAVING goes out of the nest, SHOT to the cell above the door, and ENTERING
+' from there into the nest. LEAVING and ENTERING, the last two, can go through the door.
 ENUM ERRAND
-  ROAMING, EATEN, LEAVING, ENTERING
+  ROAMING, SHOT, LEAVING, ENTERING
 END ENUM
 
-' Ghost 0 to 3 is sprite 1 to 4. The 6 shapes follow the player's. A paint is 16 colors of the
-' palette: paint 3 is colors 48 to 63. Each ghost has its own from GHOST_PAINTS on.
-CONST GHOST_SPRITE AS UBYTE = 1, GHOST_SHAPES AS UWORD = PLAYER_SHAPES + 24
-CONST GHOST_PAINTS AS UBYTE = 3, SCARED_PAINT AS UBYTE = 7, BLINK_PAINT AS UBYTE = 8
-CONST EATEN_PAINT AS UBYTE = 9
-CONST GHOST_BODY AS UBYTE = 1, GHOST_WHITE AS UBYTE = 2, GHOST_PUPIL AS UBYTE = 3
+' Alien 0 to 3 is sprite 1 to 4. Each has one shape, which follow the player's, and the escape pod of
+' a shot alien follows them. Each alien has its own paint from ALIEN_PAINTS on.
+CONST ALIEN_SPRITE AS UBYTE = 1, ALIEN_SHAPES AS UWORD = PLAYER_SHAPES + 32, POD AS UBYTE = 4
+CONST ALIEN_PAINTS AS UBYTE = 3, SCARED_PAINT AS UBYTE = 7, BLINK_PAINT AS UBYTE = 8
+CONST POD_PAINT AS UBYTE = 9
+CONST ALIEN_BODY AS UBYTE = 1, ALIEN_EYE AS UBYTE = 2, ALIEN_DARK AS UBYTE = 3
 
-' CHASER starts above the door, and the others in the pen, at columns 10 to 12.
-CONST EXIT_COLUMN AS UBYTE = 10, EXIT_ROW AS UBYTE = 4, PEN_ROW AS UBYTE = 6
+' CHASER starts above the door, and the others in the nest, at columns 10 to 12.
+CONST EXIT_COLUMN AS UBYTE = 10, EXIT_ROW AS UBYTE = 4, NEST_ROW AS UBYTE = 6
 
-' The speed is in sixteenths of a pixel a frame. The ghosts go to their corners for SCATTER_FRAMES,
-' then hunt for HUNT_FRAMES, and so on. A ghost within CATCH_PIXELS across and down has the player.
-CONST GHOST_SPEED AS UBYTE = 22, PEN_FRAMES AS UWORD = 180
+' The speed is in sixteenths of a pixel a frame. The aliens go to their corners for SCATTER_FRAMES,
+' then hunt for HUNT_FRAMES, and so on. An alien within CATCH_PIXELS across and down has the player.
+CONST ALIEN_SPEED AS UBYTE = 22, NEST_FRAMES AS UWORD = 180
 CONST SCATTER_FRAMES AS UWORD = 300, HUNT_FRAMES AS UWORD = 1200
 CONST CATCH_PIXELS AS UBYTE = 8
 
-' Scared ghosts go slowly, and the eyes of an eaten ghost fast. Scared ghosts blink for the last
+' Scared aliens go slowly, and the escape pod of a shot one fast. Scared aliens blink for the last
 ' BLINK_FRAMES.
-CONST SCARED_SPEED AS UBYTE = 12, EATEN_SPEED AS UBYTE = 48, BLINK_FRAMES AS UBYTE = 90
+CONST SCARED_SPEED AS UBYTE = 12, POD_SPEED AS UBYTE = 48, BLINK_FRAMES AS UBYTE = 90
 
-' Each ghost is GHOST_PIXEL pixels past its cell, the WAY in GHOST_GOING, as the player is.
-' GHOST_WAIT is the frames it still waits. GHOST_ERRAND is its ERRAND. GHOST_SCARED is 1 while the
-' player can eat it. GHOST_PAINT is the paint its sprite has.
-DIM GHOST_PLACE(4) AS UWORD, GHOST_PIXEL(4), GHOST_PART(4) AS UBYTE
-DIM GHOST_GOING(4) AS UBYTE, GHOST_WAIT(4) AS UWORD, GHOST_ERRAND(4) AS UBYTE
-DIM GHOST_SCARED(4), GHOST_PAINT(4) AS UBYTE
-DIM GHOST_LEFT(4), GHOST_TOP(4) AS UWORD
+' Each alien is ALIEN_PIXEL pixels past its cell, the WAY in ALIEN_GOING, as the player is.
+' ALIEN_WAIT is the frames it still waits. ALIEN_ERRAND is its ERRAND. ALIEN_SCARED is 1 while the
+' player can shoot it. ALIEN_PAINT is the paint its sprite has.
+DIM ALIEN_PLACE(4) AS UWORD, ALIEN_PIXEL(4), ALIEN_PART(4) AS UBYTE
+DIM ALIEN_GOING(4) AS UBYTE, ALIEN_WAIT(4) AS UWORD, ALIEN_ERRAND(4) AS UBYTE
+DIM ALIEN_SCARED(4), ALIEN_PAINT(4) AS UBYTE
+DIM ALIEN_LEFT(4), ALIEN_TOP(4) AS UWORD
 DIM SCATTER AS UBYTE, MODE_WAIT AS UWORD
 DIM TARGET_COLUMN, TARGET_ROW AS BYTE           ' AIM sets them. They can be outside the maze.
-DIM SCARED_WAIT AS UWORD                        ' the frames the ghosts stay scared
-DIM GHOST_POINTS AS UWORD                       ' for the next scared ghost eaten, in tens
-DIM SEED AS UWORD                               ' of the random ways of the scared ghosts
+DIM SCARED_WAIT AS UWORD                        ' the frames the aliens stay scared
+DIM ALIEN_POINTS AS UWORD                       ' for the next alien shot, in tens
+DIM SEED AS UWORD                               ' of the random ways of the scared aliens
 
-' ---- The fruit ----
+' ---- The crystal ----
 
-' The fruit is sprite 5, in the cell below the pen. Its shape follows the ghosts'. It shows when
-' DOTS_LEFT comes to FRUIT_DOTS and to LAST_FRUIT_DOTS.
-CONST FRUIT AS UBYTE = 5, FRUIT_SHAPE AS UWORD = GHOST_SHAPES + 24, FRUIT_PAINT AS UBYTE = 10
-CONST FRUIT_LEFT AS UWORD = 144, FRUIT_TOP AS UWORD = 128
-CONST FRUIT_DOTS AS UBYTE = 80, LAST_FRUIT_DOTS AS UBYTE = 40, FRUIT_FRAMES AS UWORD = 600
-DIM FRUIT_WAIT AS UWORD                         ' the frames it still shows
+' The crystal is sprite 5, in the cell below the nest. Its shape follows the pod's. It shows when
+' ORE_LEFT comes to CRYSTAL_ORE and to LAST_CRYSTAL_ORE.
+CONST CRYSTAL AS UBYTE = 5, CRYSTAL_SHAPE AS UWORD = ALIEN_SHAPES + 20, CRYSTAL_PAINT AS UBYTE = 10
+CONST CRYSTAL_LEFT AS UWORD = 144, CRYSTAL_TOP AS UWORD = 128
+CONST CRYSTAL_ORE AS UBYTE = 80, LAST_CRYSTAL_ORE AS UBYTE = 40, CRYSTAL_FRAMES AS UWORD = 600
+DIM CRYSTAL_WAIT AS UWORD                         ' the frames it still shows
 
 ' SPRITE_PLACE sets them, in pixels.
 DIM SPRITE_LEFT, SPRITE_TOP AS UWORD
@@ -177,15 +182,16 @@ DIM SPRITE_LEFT, SPRITE_TOP AS UWORD
 ' logarithmic curve.
 CONST VOICES_LOW AS UBYTE = $C0, VOICES_MIDDLE AS UBYTE = $F9, BOTH_SIDES AS UBYTE = $C0
 CONST PULSE AS UBYTE = $3F, SAWTOOTH AS UBYTE = $7F, TRIANGLE AS UBYTE = $BF
+CONST NOISE AS UBYTE = $FF
 CONST LOUDEST AS UBYTE = 63, HUM_VOLUME AS UBYTE = 50
 
-' Each kind of sound has its own voice, so none cuts off another. The HUM is the ghosts, and it goes
+' Each kind of sound has its own voice, so none cuts off another. The HUM is the aliens, and it goes
 ' on while they move.
 ENUM SOUND_VOICE
-  DOTS, EVENTS, TUNE, HUM
+  ORE, EVENTS, TUNE, HUM
 END ENUM
 
-' What DOTS, EVENTS and TUNE play. VOICE_CHANGE is added to the tone in each frame. VOICE_FRAMES is
+' What ORE, EVENTS and TUNE play. VOICE_CHANGE is added to the tone in each frame. VOICE_FRAMES is
 ' the frames left, and 0 when the voice is quiet.
 DIM VOICE_TONE(3) AS UWORD, VOICE_CHANGE(3) AS WORD, VOICE_FRAMES(3), VOICE_WAVE(3) AS UBYTE
 DIM HUM_FRAME AS UBYTE                          ' counts the frames of the hum
@@ -280,6 +286,16 @@ SUB PIXELS(PICTURE AS UBYTE, ROW AS UBYTE, PIXELS$ AS CONST)
   NEXT
 END SUB
 
+' Writes 16 pixels of a sprite's shape from PIXELS$, where VERA's data port 0 is.
+SUB SHAPE_ROW(PIXELS$ AS CONST)
+  DIM TEXT_AT AS UWORD, PAIR AS UBYTE
+  TEXT_AT = @PIXELS$ + 2                        ' past the size and the length
+  FOR PAIR = 0 TO 7
+    VERA.DATA0 = PIXEL_PAIR(TEXT_AT)
+    TEXT_AT = TEXT_AT + 2
+  NEXT
+END SUB
+
 ' Writes the pictures, each the top left corner of a cell, and their colors.
 SUB MAKE_PICTURES()
   DIM ROW AS UBYTE
@@ -292,47 +308,61 @@ SUB MAKE_PICTURES()
     PIXELS(EDGE_ABOVE, ROW, "33333333")
   NEXT
 
+  PIXELS(FULL, 2, "33332333")
+  PIXELS(FULL, 6, "32333333")
+
+  PIXELS(EDGE_BESIDE, 2, "..122333")
+  PIXELS(EDGE_BESIDE, 3, "..122323")
+
   PIXELS(EDGE_ABOVE, 0, "........")
   PIXELS(EDGE_ABOVE, 1, "........")
   PIXELS(EDGE_ABOVE, 2, "11111111")
   PIXELS(EDGE_ABOVE, 3, "22222222")
+  PIXELS(EDGE_ABOVE, 4, "33223333")
+  PIXELS(EDGE_ABOVE, 6, "33333233")
 
   PIXELS(INNER, 0, "..123333")
   PIXELS(INNER, 1, ".1223333")
   PIXELS(INNER, 2, "11223333")
   PIXELS(INNER, 3, "22233333")
+  PIXELS(INNER, 5, "33332333")
 
   PIXELS(OUTER, 2, "....1111")
   PIXELS(OUTER, 3, "...12222")
   PIXELS(OUTER, 4, "..122333")
-  PIXELS(OUTER, 5, "..123333")
+  PIXELS(OUTER, 5, "..123323")
   PIXELS(OUTER, 6, "..123333")
   PIXELS(OUTER, 7, "..123333")
 
-  PIXELS(DOT, 6, ".......4")
-  PIXELS(DOT, 7, "......44")
+  PIXELS(ORE, 5, ".......4")
+  PIXELS(ORE, 6, "......45")
+  PIXELS(ORE, 7, ".....455")
 
-  PIXELS(PELLET, 2, "......55")
-  PIXELS(PELLET, 3, "....5555")
-  PIXELS(PELLET, 4, "...55555")
-  PIXELS(PELLET, 5, "...55555")
-  PIXELS(PELLET, 6, "..555555")
-  PIXELS(PELLET, 7, "..555555")
+  PIXELS(CHARGE, 1, ".......7")
+  PIXELS(CHARGE, 2, "......78")
+  PIXELS(CHARGE, 3, ".....788")
+  PIXELS(CHARGE, 4, "....7889")
+  PIXELS(CHARGE, 5, "...78899")
+  PIXELS(CHARGE, 6, "..788999")
+  PIXELS(CHARGE, 7, ".7889999")
 
-  PIXELS(DOOR, 7, "66666666")
+  PIXELS(DOOR, 7, "66..666.")
 
-  VERA.PALETTE(FIRST_COLOR + 1, $047F)          ' a wall's edge
-  VERA.PALETTE(FIRST_COLOR + 2, $0027)          ' inside the edge
-  VERA.PALETTE(FIRST_COLOR + 3, $0013)          ' the wall
-  VERA.PALETTE(FIRST_COLOR + 4, $0FCA)          ' a dot
-  VERA.PALETTE(FIRST_COLOR + 5, $0FE8)          ' a pellet
-  VERA.PALETTE(FIRST_COLOR + 6, $0F8C)          ' the door
+  VERA.PALETTE(FIRST_COLOR + 1, $0BBC)          ' the edge of the moon rock
+  VERA.PALETTE(FIRST_COLOR + 2, $0778)          ' inside the edge, and the specks
+  VERA.PALETTE(FIRST_COLOR + 3, $0445)          ' the rock
+  VERA.PALETTE(FIRST_COLOR + 4, $0B62)          ' ore
+  VERA.PALETTE(FIRST_COLOR + 5, $0FC5)          ' the light on it
+  VERA.PALETTE(FIRST_COLOR + 6, $0F42)          ' the door, a beam
+  VERA.PALETTE(FIRST_COLOR + 7, $006A)          ' a laser charge, from its edge to its middle
+  VERA.PALETTE(FIRST_COLOR + 8, $02CF)
+  VERA.PALETTE(FIRST_COLOR + 9, $0EFF)
 END SUB
 
 ' ---- The maze ----
 
-' Fills row ROW of CELLS from CELLS$, 20 cells: "#" is a wall, "." a dot, "o" a pellet, "-" the
-' door, and a space is empty. Counts the dots and the pellets in DOTS_LEFT.
+' Fills row ROW of CELLS from CELLS$, 20 cells: "#" is a wall, "." a piece of ore, "o" a laser
+' charge, "-" the door, and a space is empty. Counts the ore and the charges in ORE_LEFT.
 SUB MAZE_ROW(ROW AS UBYTE, CELLS$ AS CONST)
   DIM COLUMN, KIND AS UBYTE
   DIM TEXT_AT, PLACE AS UWORD
@@ -345,11 +375,11 @@ SUB MAZE_ROW(ROW AS UBYTE, CELLS$ AS CONST)
       CASE 35                                   ' "#"
         KIND = WALL
       CASE 46                                   ' "."
-        KIND = DOT
-        DOTS_LEFT = DOTS_LEFT + 1
+        KIND = ORE
+        ORE_LEFT = ORE_LEFT + 1
       CASE 111                                  ' "o"
-        KIND = PELLET
-        DOTS_LEFT = DOTS_LEFT + 1
+        KIND = CHARGE
+        ORE_LEFT = ORE_LEFT + 1
       CASE 45                                   ' "-"
         KIND = DOOR
     END SELECT
@@ -358,12 +388,12 @@ SUB MAZE_ROW(ROW AS UBYTE, CELLS$ AS CONST)
 END SUB
 
 ' Fills CELLS with maze MAZE: 1 to 4, and then the 4 again.
-' Checklist for a maze: the door, the pen and the cell above the door, column 10 of row 4, stay where
-' they are. Column 10 of rows 8 and 10, for the fruit and the player's start, is open, and so is
-' column 9 of row 10. It has 81 to 255 dots and pellets and no dead ends. The eyes of an eaten ghost
-' get to the cell above the door from everywhere: TURN_GHOST can go round in a ring.
+' Checklist for a maze: the door, the nest and the cell above the door, column 10 of row 4, stay
+' where they are. Column 10 of rows 8 and 10, for the crystal and the player's start, is open, and so
+' is column 9 of row 10. It has 81 to 255 pieces of ore and charges and no dead ends. The escape pod
+' gets to the cell above the door from everywhere: TURN_ALIEN can go round in a ring.
 SUB MAKE_MAZE()
-  DOTS_LEFT = 0
+  ORE_LEFT = 0
   MAZE_ROW(1,  "####################")
   SELECT CASE (MAZE - 1) AND 3
     CASE 0
@@ -503,44 +533,64 @@ END SUB
 
 ' ---- The player ----
 
-' Returns the color of a pixel of the player, 0 where the maze shows. ALONG is 0 to 15 from the
-' back to the front, and ACROSS 0 to 15 from the side of the eye. MOUTH is 0 closed, 1 half open,
-' 2 open.
-FUNCTION PLAYER_COLOR(ALONG AS UBYTE, ACROSS AS UBYTE, MOUTH AS UBYTE) AS UBYTE
-  DIM FRONT, SIDE, DISTANCE AS WORD
-  FRONT = ALONG                                 ' both in half pixels from the middle
-  FRONT = FRONT * 2 - 15
-  SIDE = ACROSS
-  SIDE = SIDE * 2 - 15
-  DISTANCE = FRONT * FRONT + SIDE * SIDE        ' squared
-  IF DISTANCE > 196 THEN RETURN 0
-  IF ALONG >= 7 AND ALONG <= 8 AND ACROSS >= 3 AND ACROSS <= 4 THEN RETURN EYE
-  IF MOUTH <> 0 THEN
-    IF SIDE < 0 THEN SIDE = -SIDE
-    IF SIDE * (3 - MOUTH) < FRONT + 3 THEN RETURN 0
-  ENDIF
-  IF DISTANCE > 130 THEN RETURN BODY_EDGE
-  RETURN BODY
+' Fills row ROW, 0 to 15, of ROVER from PIXELS$, 16 pixels: "." is color 0, and "1" to "9" are
+' colors 1 to 9.
+SUB ROVER_ROW(ROW AS UBYTE, PIXELS$ AS CONST)
+  DIM COLUMN, COLOR AS UBYTE, TEXT_AT AS UWORD
+  TEXT_AT = @PIXELS$ + 2                        ' past the size and the length
+  ROW = ROW << 4
+  FOR COLUMN = 0 TO 15
+    COLOR = ContentsAt(TEXT_AT + COLUMN)
+    IF COLOR = 46 THEN COLOR = 0                ' "."
+    ROVER(ROW + COLUMN) = COLOR AND 15
+  NEXT
+END SUB
+
+' Returns the color of a pixel of the rover, 0 where the maze shows. ALONG is 0 to 15 from the back
+' to the front, and ACROSS 0 to 15 from its left side. The light marks of the treads are ROLL pixels
+' back, 0 to 3.
+FUNCTION ROVER_COLOR(ALONG AS UBYTE, ACROSS AS UBYTE, ROLL AS UBYTE) AS UBYTE
+  DIM COLOR AS UBYTE
+  COLOR = ROVER((ACROSS << 4) + ALONG)
+  IF COLOR = TREAD AND ((ALONG + ROLL) AND 2) <> 0 THEN RETURN TREAD_LIGHT
+  RETURN COLOR
 END FUNCTION
 
-' Writes the player's shapes and colors: the 3 mouths to the right, then the 3 down. Left and up
-' are the same shapes turned over.
+' Writes the rover's shapes and colors: 4 to the right, each with its treads a pixel on, then the
+' same 4 down. Left and up are these shapes turned over.
 SUB MAKE_PLAYER()
-  DIM DOWNWARD, MOUTH, ROW, COLUMN AS UBYTE
+  DIM DOWNWARD, ROLL, ROW, COLUMN AS UBYTE
   DIM LEFT_PIXEL, RIGHT_PIXEL AS UBYTE
+  ROVER_ROW(0, "................")
+  ROVER_ROW(1, ".11111..11111...")
+  ROVER_ROW(2, ".11111..11111...")
+  ROVER_ROW(3, ".11111..11111...")
+  ROVER_ROW(4, "..4444444444....")
+  ROVER_ROW(5, ".473333333334...")
+  ROVER_ROW(6, ".4733355555346..")
+  ROVER_ROW(7, ".4773358885366..")
+  ROVER_ROW(8, ".4773355555366..")
+  ROVER_ROW(9, ".4733355555346..")
+  ROVER_ROW(10, ".473333333334...")
+  ROVER_ROW(11, "..4444444444....")
+  ROVER_ROW(12, ".11111..11111...")
+  ROVER_ROW(13, ".11111..11111...")
+  ROVER_ROW(14, ".11111..11111...")
+  ROVER_ROW(15, "................")
+
   VERA.ADDRESS_LOW = 0
   VERA.ADDRESS_MIDDLE = SHAPES_HIGH
   VERA.ADDRESS_HIGH = $10                       ' 1 byte on after each write
   FOR DOWNWARD = 0 TO 1
-    FOR MOUTH = 0 TO 2
+    FOR ROLL = 0 TO 3
       FOR ROW = 0 TO 15
         FOR COLUMN = 0 TO 14 STEP 2
           IF DOWNWARD THEN
-            LEFT_PIXEL = PLAYER_COLOR(ROW, COLUMN, MOUTH)
-            RIGHT_PIXEL = PLAYER_COLOR(ROW, COLUMN + 1, MOUTH)
+            LEFT_PIXEL = ROVER_COLOR(ROW, COLUMN, ROLL)
+            RIGHT_PIXEL = ROVER_COLOR(ROW, COLUMN + 1, ROLL)
           ELSE
-            LEFT_PIXEL = PLAYER_COLOR(COLUMN, ROW, MOUTH)
-            RIGHT_PIXEL = PLAYER_COLOR(COLUMN + 1, ROW, MOUTH)
+            LEFT_PIXEL = ROVER_COLOR(COLUMN, ROW, ROLL)
+            RIGHT_PIXEL = ROVER_COLOR(COLUMN + 1, ROW, ROLL)
           ENDIF
           VERA.DATA0 = (LEFT_PIXEL << 4) OR RIGHT_PIXEL
         NEXT
@@ -548,9 +598,14 @@ SUB MAKE_PLAYER()
     NEXT
   NEXT
 
-  VERA.PALETTE(FIRST_COLOR + BODY, $08E4)
-  VERA.PALETTE(FIRST_COLOR + BODY_EDGE, $0493)
-  VERA.PALETTE(FIRST_COLOR + EYE, $0012)
+  VERA.PALETTE(ROVER_PAINT * 16 + TREAD, $0555)
+  VERA.PALETTE(ROVER_PAINT * 16 + TREAD_LIGHT, $0AAA)
+  VERA.PALETTE(ROVER_PAINT * 16 + 3, $0EEF)     ' the hull
+  VERA.PALETTE(ROVER_PAINT * 16 + 4, $099B)     ' its shade
+  VERA.PALETTE(ROVER_PAINT * 16 + 5, $026C)     ' the window
+  VERA.PALETTE(ROVER_PAINT * 16 + 6, $0FF7)     ' the lamps
+  VERA.PALETTE(ROVER_PAINT * 16 + 7, $0F72)     ' the stripe
+  VERA.PALETTE(ROVER_PAINT * 16 + 8, $08DF)     ' the light in the window
 END SUB
 
 ' Returns 1 when the player can go into the cell at PLACE in CELLS.
@@ -560,30 +615,25 @@ FUNCTION IS_OPEN(PLACE AS UWORD) AS UBYTE
   RETURN KIND <> WALL AND KIND <> DOOR
 END FUNCTION
 
-' Eats what is in the cell at PLACE in CELLS. The cell is open.
-SUB EAT(PLACE AS UWORD)
+' Digs up what is in the cell at PLACE in CELLS. The cell is open.
+SUB DIG(PLACE AS UWORD)
   DIM KIND AS UBYTE
   KIND = CELLS(PLACE)
   IF KIND = EMPTY THEN RETURN
   CELLS(PLACE) = EMPTY
-  DOTS_LEFT = DOTS_LEFT - 1
+  ORE_LEFT = ORE_LEFT - 1
   DRAW_CELL(PLACE AND 31, PLACE >> 5)
-  IF KIND = PELLET THEN
-    ADD_SCORE(PELLET_POINTS)
-    SCARE_GHOSTS()
-    SWEEP(SOUND_VOICE.DOTS, 600, 200, 12, TRIANGLE)
+  IF KIND = CHARGE THEN
+    ADD_SCORE(CHARGE_POINTS)
+    SCARE_ALIENS()
+    SWEEP(SOUND_VOICE.ORE, 900, 400, 14, PULSE)
   ELSE
-    ADD_SCORE(DOT_POINTS)
-    ' One dot goes up, and the next down.
-    IF DOTS_LEFT AND 1 THEN
-      SWEEP(SOUND_VOICE.DOTS, 700, 250, 6, TRIANGLE)
-    ELSE
-      SWEEP(SOUND_VOICE.DOTS, 1700, -250, 6, TRIANGLE)
-    ENDIF
+    ADD_SCORE(ORE_POINTS)
+    SWEEP(SOUND_VOICE.ORE, 2600, -300, 5, TRIANGLE)
   ENDIF
-  IF DOTS_LEFT = FRUIT_DOTS OR DOTS_LEFT = LAST_FRUIT_DOTS THEN
-    FRUIT_WAIT = FRUIT_FRAMES
-    VERA.SPRITE_SET(FRUIT, DEPTH, 2)            ' over the maze and under the text
+  IF ORE_LEFT = CRYSTAL_ORE OR ORE_LEFT = LAST_CRYSTAL_ORE THEN
+    CRYSTAL_WAIT = CRYSTAL_FRAMES
+    VERA.SPRITE_SET(CRYSTAL, DEPTH, 2)            ' over the maze and under the text
   ENDIF
 END SUB
 
@@ -603,7 +653,7 @@ SUB START_PLAYER()
   PLAYER_TOP = SPRITE_TOP
   VERA.SPRITE_SET(PLAYER, WIDTH, 1)             ' 16 pixels
   VERA.SPRITE_SET(PLAYER, HEIGHT, 1)
-  VERA.SPRITE_SET(PLAYER, PALETTE, 2)           ' the colors of the tiles
+  VERA.SPRITE_SET(PLAYER, PALETTE, ROVER_PAINT)
   VERA.SPRITE_SET(PLAYER, DEPTH, 2)             ' over the maze and under the text
 END SUB
 
@@ -634,7 +684,7 @@ SUB STEP_PLAYER()
   ENDIF
 
   PLAYER_PIXEL = PLAYER_PIXEL + 1
-  IF PLAYER_PIXEL = EAT_PIXEL THEN EAT(PLAYER_PLACE + CELL_STEP(FACING))
+  IF PLAYER_PIXEL = DIG_PIXEL THEN DIG(PLAYER_PLACE + CELL_STEP(FACING))
   IF PLAYER_PIXEL = CELL_PIXELS THEN
     PLAYER_PIXEL = 0
     PLAYER_PLACE = NEXT_PLACE(PLAYER_PLACE, FACING)
@@ -653,12 +703,11 @@ SUB MOVE_PLAYER()
   PLAYER_TOP = SPRITE_TOP
 END SUB
 
-' Shows the player where it is. The mouth goes half open, open, half open and closed in each cell.
+' Shows the player where it is. The treads turn a pixel for each pixel of the way.
 SUB SHOW_PLAYER()
   DIM SHAPE AS UWORD, FLIP_BITS AS UBYTE
-  SHAPE = (PLAYER_PIXEL >> 2) + 1
-  IF SHAPE > 2 THEN SHAPE = 4 - SHAPE
-  IF FACING >= WAY.DOWN THEN SHAPE = SHAPE + 3
+  SHAPE = PLAYER_PIXEL AND 3
+  IF FACING >= WAY.DOWN THEN SHAPE = SHAPE + 4
   FLIP_BITS = 0
   IF FACING = WAY.LEFT THEN FLIP_BITS = 1
   IF FACING = WAY.UP THEN FLIP_BITS = 2
@@ -667,148 +716,193 @@ SUB SHOW_PLAYER()
   VERA.SPRITE_MOVE(PLAYER, PLAYER_LEFT, PLAYER_TOP)
 END SUB
 
-' ---- The ghosts ----
-
-' Returns the color of a pixel of a ghost, 0 where the maze shows. LOOK is the way of the eyes: 0
-' right, 1 down, 2 up. FEET is 0 or 2, the two pictures of its feet.
-FUNCTION GHOST_COLOR(COLUMN AS UBYTE, ROW AS UBYTE, LOOK AS UBYTE, FEET AS UBYTE) AS UBYTE
-  DIM SIDE, HEIGHT AS WORD, PUPIL_COLUMN, PUPIL_ROW AS UBYTE
-  IF ROW < 8 THEN
-    SIDE = COLUMN                               ' both in half pixels from the middle
-    SIDE = SIDE * 2 - 15
-    HEIGHT = ROW
-    HEIGHT = HEIGHT * 2 - 15
-    IF SIDE * SIDE + HEIGHT * HEIGHT > 196 THEN RETURN 0
-  ELSE
-    IF COLUMN = 0 OR COLUMN = 15 OR ROW = 15 THEN RETURN 0
-    IF ROW >= 13 AND ((COLUMN + FEET) AND 3) < 2 THEN RETURN 0
-  ENDIF
-
-  ' The eyes are columns 3 to 6 and 9 to 12, rows 4 to 8, with their corners cut.
-  IF COLUMN > 7 THEN COLUMN = COLUMN - 6
-  IF COLUMN < 3 OR COLUMN > 6 OR ROW < 4 OR ROW > 8 THEN RETURN GHOST_BODY
-  PUPIL_COLUMN = 4
-  PUPIL_ROW = 6
-  IF LOOK = 0 THEN PUPIL_COLUMN = 5
-  IF LOOK = 1 THEN PUPIL_ROW = 7
-  IF LOOK = 2 THEN PUPIL_ROW = 4
-  ' 2 by 2 pixels. A difference below 0 wraps to a large one.
-  IF COLUMN - PUPIL_COLUMN < 2 AND ROW - PUPIL_ROW < 2 THEN RETURN GHOST_PUPIL
-  IF (COLUMN = 3 OR COLUMN = 6) AND (ROW = 4 OR ROW = 8) THEN RETURN GHOST_BODY
-  RETURN GHOST_WHITE
-END FUNCTION
+' ---- The aliens ----
 
 ' Sets the 3 colors of paint PAINT.
-SUB MIX_PAINT(PAINT AS UBYTE, BODY_COLOR AS UWORD, WHITE_COLOR AS UWORD, PUPIL_COLOR AS UWORD)
+SUB MIX_PAINT(PAINT AS UBYTE, BODY_COLOR AS UWORD, EYE_COLOR AS UWORD, DARK_COLOR AS UWORD)
   PAINT = PAINT << 4
-  VERA.PALETTE(PAINT + GHOST_BODY, BODY_COLOR)
-  VERA.PALETTE(PAINT + GHOST_WHITE, WHITE_COLOR)
-  VERA.PALETTE(PAINT + GHOST_PUPIL, PUPIL_COLOR)
+  VERA.PALETTE(PAINT + ALIEN_BODY, BODY_COLOR)
+  VERA.PALETTE(PAINT + ALIEN_EYE, EYE_COLOR)
+  VERA.PALETTE(PAINT + ALIEN_DARK, DARK_COLOR)
 END SUB
 
-' Writes the ghosts' shapes, for each way of the eyes the two pictures of the feet, and their
-' colors. To the left is the shape to the right turned over. SHOW_GHOSTS shows the sprites.
-SUB MAKE_GHOSTS()
-  DIM GHOST, LOOK, FEET, ROW, COLUMN AS UBYTE
-  DIM LEFT_PIXEL, RIGHT_PIXEL AS UBYTE
+' Writes the shapes of the 4 aliens and of the escape pod, and their colors. SHOW_ALIENS turns a
+' shape over for the next step of its legs, so the legs of the two sides differ.
+SUB MAKE_ALIENS()
+  DIM ALIEN AS UBYTE
   VERA.ADDRESS_LOW = 0
-  VERA.ADDRESS_MIDDLE = SHAPES_HIGH + 3         ' past the player's 768 bytes
+  VERA.ADDRESS_MIDDLE = SHAPES_HIGH + 4         ' past the player's 1024 bytes
   VERA.ADDRESS_HIGH = $10                       ' 1 byte on after each write
-  FOR LOOK = 0 TO 2
-    FOR FEET = 0 TO 2 STEP 2
-      FOR ROW = 0 TO 15
-        FOR COLUMN = 0 TO 14 STEP 2
-          LEFT_PIXEL = GHOST_COLOR(COLUMN, ROW, LOOK, FEET)
-          RIGHT_PIXEL = GHOST_COLOR(COLUMN + 1, ROW, LOOK, FEET)
-          VERA.DATA0 = (LEFT_PIXEL << 4) OR RIGHT_PIXEL
-        NEXT
-      NEXT
-    NEXT
-  NEXT
-  MIX_PAINT(GHOST_PAINTS + GHOST_KIND.CHASER, $0F34, $0FFF, $0029)
-  MIX_PAINT(GHOST_PAINTS + GHOST_KIND.AMBUSHER, $0C6F, $0FFF, $0029)
-  MIX_PAINT(GHOST_PAINTS + GHOST_KIND.FLANKER, $03DD, $0FFF, $0029)
-  MIX_PAINT(GHOST_PAINTS + GHOST_KIND.SHY, $0F92, $0FFF, $0029)
-  MIX_PAINT(SCARED_PAINT, $022F, $0FCA, $022F)
-  MIX_PAINT(BLINK_PAINT, $0EEF, $0F34, $0EEF)
-  MIX_PAINT(EATEN_PAINT, $0000, $0FFF, $0029)
-  FOR GHOST = 0 TO LAST_GHOST
-    VERA.SPRITE_SET(GHOST + GHOST_SPRITE, WIDTH, 1)   ' 16 pixels
-    VERA.SPRITE_SET(GHOST + GHOST_SPRITE, HEIGHT, 1)
+  ' CHASER, a crawler.
+  SHAPE_ROW("................")
+  SHAPE_ROW("..1..........1..")
+  SHAPE_ROW("...1........1...")
+  SHAPE_ROW("....11111111....")
+  SHAPE_ROW("..111111111111..")
+  SHAPE_ROW(".11122111122111.")
+  SHAPE_ROW(".11123111132111.")
+  SHAPE_ROW(".11111111111111.")
+  SHAPE_ROW("..111133331111..")
+  SHAPE_ROW("11.1111111111.1.")
+  SHAPE_ROW("1..1...11..1..11")
+  SHAPE_ROW("..1....1.1..1..1")
+  SHAPE_ROW(".11...11..1..11.")
+  SHAPE_ROW("......1...11....")
+  SHAPE_ROW("................")
+  SHAPE_ROW("................")
+  ' AMBUSHER, a squid.
+  SHAPE_ROW("................")
+  SHAPE_ROW("......1111......")
+  SHAPE_ROW("....11111111....")
+  SHAPE_ROW("...1111111111...")
+  SHAPE_ROW("..111122221111..")
+  SHAPE_ROW("..111222222111..")
+  SHAPE_ROW("..111223322111..")
+  SHAPE_ROW("..111223322111..")
+  SHAPE_ROW("..111122221111..")
+  SHAPE_ROW("...1111111111...")
+  SHAPE_ROW("...1111111111...")
+  SHAPE_ROW("..11.11.11.11...")
+  SHAPE_ROW("..1..1...1..1...")
+  SHAPE_ROW("..11.11..11.11..")
+  SHAPE_ROW("...1..1...1..1..")
+  SHAPE_ROW("..11.11..11.11..")
+  ' FLANKER, a beetle with 3 eyes.
+  SHAPE_ROW("..2..........2..")
+  SHAPE_ROW("...1........1...")
+  SHAPE_ROW("....1..11..1....")
+  SHAPE_ROW("....11111111....")
+  SHAPE_ROW("...1111111111...")
+  SHAPE_ROW("..122112211221..")
+  SHAPE_ROW("..123112311231..")
+  SHAPE_ROW("..111111111111..")
+  SHAPE_ROW("...1111111111...")
+  SHAPE_ROW("....13333331....")
+  SHAPE_ROW("....11111111....")
+  SHAPE_ROW("...11.1111.11...")
+  SHAPE_ROW("..11...11...11..")
+  SHAPE_ROW("..1....11....1..")
+  SHAPE_ROW(".11....1......11")
+  SHAPE_ROW("......11........")
+  ' SHY, a slug.
+  SHAPE_ROW("...22......22...")
+  SHAPE_ROW("..2232....2322..")
+  SHAPE_ROW("..2222....2222..")
+  SHAPE_ROW("...11......11...")
+  SHAPE_ROW("...11......11...")
+  SHAPE_ROW("....11....11....")
+  SHAPE_ROW("....11111111....")
+  SHAPE_ROW("...1111111111...")
+  SHAPE_ROW("..111111111111..")
+  SHAPE_ROW("..113333333311..")
+  SHAPE_ROW("..113232323311..")
+  SHAPE_ROW("..111333333111..")
+  SHAPE_ROW(".11111111111111.")
+  SHAPE_ROW(".111111111111111")
+  SHAPE_ROW("1111.111.1111.11")
+  SHAPE_ROW("11....1...11....")
+  ' The escape pod.
+  SHAPE_ROW("................")
+  SHAPE_ROW("................")
+  SHAPE_ROW("................")
+  SHAPE_ROW("................")
+  SHAPE_ROW("......1111......")
+  SHAPE_ROW(".....122221.....")
+  SHAPE_ROW("....12233221....")
+  SHAPE_ROW("....12333321....")
+  SHAPE_ROW("....12333321....")
+  SHAPE_ROW("....12233221....")
+  SHAPE_ROW(".....122221.....")
+  SHAPE_ROW("......1111......")
+  SHAPE_ROW("................")
+  SHAPE_ROW("................")
+  SHAPE_ROW("................")
+  SHAPE_ROW("................")
+
+  MIX_PAINT(ALIEN_PAINTS + ALIEN_KIND.CHASER, $05D2, $0FFF, $0131)
+  MIX_PAINT(ALIEN_PAINTS + ALIEN_KIND.AMBUSHER, $0A5F, $0FFC, $0203)
+  MIX_PAINT(ALIEN_PAINTS + ALIEN_KIND.FLANKER, $0F53, $0FFF, $0300)
+  MIX_PAINT(ALIEN_PAINTS + ALIEN_KIND.SHY, $0DD3, $0FFF, $0420)
+  MIX_PAINT(SCARED_PAINT, $09DF, $0035, $0035)
+  MIX_PAINT(BLINK_PAINT, $0F8B, $0FFF, $0402)
+  MIX_PAINT(POD_PAINT, $0678, $0BEF, $0F72)
+  FOR ALIEN = 0 TO LAST_ALIEN
+    VERA.SPRITE_SET(ALIEN + ALIEN_SPRITE, WIDTH, 1)   ' 16 pixels
+    VERA.SPRITE_SET(ALIEN + ALIEN_SPRITE, HEIGHT, 1)
   NEXT
 END SUB
 
-' Puts the place of ghost GHOST on the screen in GHOST_LEFT and GHOST_TOP.
-SUB PLACE_GHOST(GHOST AS UBYTE)
-  SPRITE_PLACE(GHOST_PLACE(GHOST), GHOST_GOING(GHOST), GHOST_PIXEL(GHOST))
-  GHOST_LEFT(GHOST) = SPRITE_LEFT
-  GHOST_TOP(GHOST) = SPRITE_TOP
+' Puts the place of alien ALIEN on the screen in ALIEN_LEFT and ALIEN_TOP.
+SUB PLACE_ALIEN(ALIEN AS UBYTE)
+  SPRITE_PLACE(ALIEN_PLACE(ALIEN), ALIEN_GOING(ALIEN), ALIEN_PIXEL(ALIEN))
+  ALIEN_LEFT(ALIEN) = SPRITE_LEFT
+  ALIEN_TOP(ALIEN) = SPRITE_TOP
 END SUB
 
-' Puts the ghosts at their starts. They leave the pen one after another.
-SUB START_GHOSTS()
-  DIM GHOST AS UBYTE, PLACE, WAIT AS UWORD
-  PLACE = PEN_ROW * ONE_ROW + EXIT_COLUMN - 1
+' Puts the aliens at their starts. They leave the nest one after another.
+SUB START_ALIENS()
+  DIM ALIEN AS UBYTE, PLACE, WAIT AS UWORD
+  PLACE = NEST_ROW * ONE_ROW + EXIT_COLUMN - 1
   WAIT = 0
-  FOR GHOST = 0 TO LAST_GHOST
-    GHOST_PLACE(GHOST) = PLACE + GHOST
-    GHOST_PIXEL(GHOST) = 0
-    GHOST_PART(GHOST) = 0
-    GHOST_GOING(GHOST) = WAY.UP
-    GHOST_WAIT(GHOST) = WAIT
-    GHOST_ERRAND(GHOST) = ERRAND.LEAVING
-    GHOST_SCARED(GHOST) = 0
-    WAIT = WAIT + PEN_FRAMES
+  FOR ALIEN = 0 TO LAST_ALIEN
+    ALIEN_PLACE(ALIEN) = PLACE + ALIEN
+    ALIEN_PIXEL(ALIEN) = 0
+    ALIEN_PART(ALIEN) = 0
+    ALIEN_GOING(ALIEN) = WAY.UP
+    ALIEN_WAIT(ALIEN) = WAIT
+    ALIEN_ERRAND(ALIEN) = ERRAND.LEAVING
+    ALIEN_SCARED(ALIEN) = 0
+    WAIT = WAIT + NEST_FRAMES
   NEXT
-  GHOST_PLACE(GHOST_KIND.CHASER) = EXIT_ROW * ONE_ROW + EXIT_COLUMN
-  GHOST_ERRAND(GHOST_KIND.CHASER) = ERRAND.ROAMING
-  FOR GHOST = 0 TO LAST_GHOST
-    PLACE_GHOST(GHOST)
+  ALIEN_PLACE(ALIEN_KIND.CHASER) = EXIT_ROW * ONE_ROW + EXIT_COLUMN
+  ALIEN_ERRAND(ALIEN_KIND.CHASER) = ERRAND.ROAMING
+  FOR ALIEN = 0 TO LAST_ALIEN
+    PLACE_ALIEN(ALIEN)
   NEXT
   SCATTER = 1
   MODE_WAIT = SCATTER_FRAMES
   SCARED_WAIT = 0
 END SUB
 
-' Scares the ghosts that are not eaten: for 6 s in maze 1, for 1 s less in each maze after it, and
-' for 2 s from maze 5 on. Those out of the pen turn back.
-' Trap: a ghost in the middle of a cell does not turn back here. Past the tunnel it would leave the
+' Scares the aliens that are not shot: for 6 s in maze 1, for 1 s less in each maze after it, and
+' for 2 s from maze 5 on. Those out of the nest turn back.
+' Trap: an alien in the middle of a cell does not turn back here. Past the tunnel it would leave the
 ' maze.
-SUB SCARE_GHOSTS()
-  DIM GHOST, GOING, PIXEL AS UBYTE
-  GHOST_POINTS = FIRST_GHOST
+SUB SCARE_ALIENS()
+  DIM ALIEN, GOING, PIXEL AS UBYTE
+  ALIEN_POINTS = FIRST_ALIEN
   SCARED_WAIT = 120
   IF MAZE < 5 THEN SCARED_WAIT = 420 - MAZE * 60
-  FOR GHOST = 0 TO LAST_GHOST
-    SELECT CASE GHOST_ERRAND(GHOST)
+  FOR ALIEN = 0 TO LAST_ALIEN
+    SELECT CASE ALIEN_ERRAND(ALIEN)
       CASE ERRAND.LEAVING
-        GHOST_SCARED(GHOST) = 1
+        ALIEN_SCARED(ALIEN) = 1
       CASE ERRAND.ROAMING
-        GHOST_SCARED(GHOST) = 1
-        PIXEL = GHOST_PIXEL(GHOST)
+        ALIEN_SCARED(ALIEN) = 1
+        PIXEL = ALIEN_PIXEL(ALIEN)
         IF PIXEL <> 0 THEN
-          GOING = GHOST_GOING(GHOST)
-          GHOST_PLACE(GHOST) = GHOST_PLACE(GHOST) + CELL_STEP(GOING)
-          GHOST_PIXEL(GHOST) = CELL_PIXELS - PIXEL
-          GHOST_GOING(GHOST) = GOING XOR 1
+          GOING = ALIEN_GOING(ALIEN)
+          ALIEN_PLACE(ALIEN) = ALIEN_PLACE(ALIEN) + CELL_STEP(GOING)
+          ALIEN_PIXEL(ALIEN) = CELL_PIXELS - PIXEL
+          ALIEN_GOING(ALIEN) = GOING XOR 1
         ENDIF
     END SELECT
   NEXT
 END SUB
 
-' Puts the cell that ghost GHOST goes to in TARGET_COLUMN and TARGET_ROW.
-SUB AIM(GHOST AS UBYTE)
+' Puts the cell that alien ALIEN goes to in TARGET_COLUMN and TARGET_ROW.
+SUB AIM(ALIEN AS UBYTE)
   DIM PLACE AS UWORD, ACROSS, DOWN AS BYTE
   TARGET_COLUMN = EXIT_COLUMN
   TARGET_ROW = EXIT_ROW
-  SELECT CASE GHOST_ERRAND(GHOST)
-    CASE ERRAND.LEAVING, ERRAND.EATEN
+  SELECT CASE ALIEN_ERRAND(ALIEN)
+    CASE ERRAND.LEAVING, ERRAND.SHOT
       RETURN
     CASE ERRAND.ENTERING
-      TARGET_ROW = PEN_ROW
+      TARGET_ROW = NEST_ROW
       RETURN
   END SELECT
-  IF GHOST_SCARED(GHOST) THEN
+  IF ALIEN_SCARED(ALIEN) THEN
     SEED = SEED * 25173 + 13849
     TARGET_COLUMN = SEED >> 11                  ' any cell, 0 to 31
     TARGET_ROW = (SEED >> 7) AND 15
@@ -817,22 +911,22 @@ SUB AIM(GHOST AS UBYTE)
   IF SCATTER = 0 THEN
     TARGET_COLUMN = PLAYER_PLACE AND 31
     TARGET_ROW = PLAYER_PLACE >> 5
-    SELECT CASE GHOST
-      CASE GHOST_KIND.CHASER
+    SELECT CASE ALIEN
+      CASE ALIEN_KIND.CHASER
         RETURN
-      CASE GHOST_KIND.AMBUSHER
+      CASE ALIEN_KIND.AMBUSHER
         IF FACING = WAY.RIGHT THEN TARGET_COLUMN = TARGET_COLUMN + AHEAD_CELLS
         IF FACING = WAY.LEFT THEN TARGET_COLUMN = TARGET_COLUMN - AHEAD_CELLS
         IF FACING = WAY.DOWN THEN TARGET_ROW = TARGET_ROW + AHEAD_CELLS
         IF FACING = WAY.UP THEN TARGET_ROW = TARGET_ROW - AHEAD_CELLS
         RETURN
-      CASE GHOST_KIND.FLANKER
-        PLACE = GHOST_PLACE(GHOST_KIND.CHASER)
+      CASE ALIEN_KIND.FLANKER
+        PLACE = ALIEN_PLACE(ALIEN_KIND.CHASER)
         TARGET_COLUMN = TARGET_COLUMN * 2 - (PLACE AND 31)
         TARGET_ROW = TARGET_ROW * 2 - (PLACE >> 5)
         RETURN
-      CASE GHOST_KIND.SHY
-        PLACE = GHOST_PLACE(GHOST)
+      CASE ALIEN_KIND.SHY
+        PLACE = ALIEN_PLACE(ALIEN)
         ACROSS = TARGET_COLUMN - (PLACE AND 31)
         DOWN = TARGET_ROW - (PLACE >> 5)
         IF ACROSS < 0 THEN ACROSS = -ACROSS
@@ -842,22 +936,22 @@ SUB AIM(GHOST AS UBYTE)
   ENDIF
   ' Its corner of the maze.
   TARGET_COLUMN = 1
-  IF GHOST AND 1 THEN TARGET_COLUMN = MAZE_WIDTH
+  IF ALIEN AND 1 THEN TARGET_COLUMN = MAZE_WIDTH
   TARGET_ROW = 1
-  IF GHOST AND 2 THEN TARGET_ROW = MAZE_HEIGHT
+  IF ALIEN AND 2 THEN TARGET_ROW = MAZE_HEIGHT
 END SUB
 
-' Turns ghost GHOST, in the middle of a cell, the open way that brings it nearest to its target in
+' Turns alien ALIEN, in the middle of a cell, the open way that brings it nearest to its target in
 ' a straight line. It turns back only where no other way is open.
-SUB TURN_GHOST(GHOST AS UBYTE)
+SUB TURN_ALIEN(ALIEN AS UBYTE)
   DIM PLACE AS UWORD, KIND, GOING, BACK, BEST AS UBYTE
   DIM ACROSS, DOWN, GAIN, BEST_GAIN AS BYTE
-  PLACE = GHOST_PLACE(GHOST)
+  PLACE = ALIEN_PLACE(ALIEN)
   IF CAN_TURN(PLACE) = 0 THEN RETURN
-  AIM(GHOST)
+  AIM(ALIEN)
   ACROSS = TARGET_COLUMN - (PLACE AND 31)
   DOWN = TARGET_ROW - (PLACE >> 5)
-  BACK = GHOST_GOING(GHOST) XOR 1
+  BACK = ALIEN_GOING(ALIEN) XOR 1
   BEST = BACK
   BEST_GAIN = -128
   ' A step right changes the square of the distance by 1 - 2 * ACROSS, so the way with the largest
@@ -865,7 +959,7 @@ SUB TURN_GHOST(GHOST AS UBYTE)
   FOR GOING = WAY.RIGHT TO WAY.UP
     IF GOING <> BACK THEN
       KIND = CELLS(PLACE + CELL_STEP(GOING))
-      IF KIND <> WALL AND (KIND <> DOOR OR GHOST_ERRAND(GHOST) >= ERRAND.LEAVING) THEN
+      IF KIND <> WALL AND (KIND <> DOOR OR ALIEN_ERRAND(ALIEN) >= ERRAND.LEAVING) THEN
         GAIN = ACROSS
         IF GOING >= WAY.DOWN THEN GAIN = DOWN
         IF GOING AND 1 THEN GAIN = -GAIN
@@ -876,39 +970,39 @@ SUB TURN_GHOST(GHOST AS UBYTE)
       ENDIF
     ENDIF
   NEXT
-  GHOST_GOING(GHOST) = BEST
+  ALIEN_GOING(ALIEN) = BEST
 END SUB
 
-' Moves ghost GHOST one pixel.
-SUB STEP_GHOST(GHOST AS UBYTE)
+' Moves alien ALIEN one pixel.
+SUB STEP_ALIEN(ALIEN AS UBYTE)
   DIM PIXEL AS UBYTE, PLACE AS UWORD
-  IF GHOST_PIXEL(GHOST) = 0 THEN TURN_GHOST(GHOST)
-  PIXEL = GHOST_PIXEL(GHOST) + 1
+  IF ALIEN_PIXEL(ALIEN) = 0 THEN TURN_ALIEN(ALIEN)
+  PIXEL = ALIEN_PIXEL(ALIEN) + 1
   IF PIXEL = CELL_PIXELS THEN
     PIXEL = 0
-    PLACE = NEXT_PLACE(GHOST_PLACE(GHOST), GHOST_GOING(GHOST))
-    GHOST_PLACE(GHOST) = PLACE
-    SELECT CASE GHOST_ERRAND(GHOST)
+    PLACE = NEXT_PLACE(ALIEN_PLACE(ALIEN), ALIEN_GOING(ALIEN))
+    ALIEN_PLACE(ALIEN) = PLACE
+    SELECT CASE ALIEN_ERRAND(ALIEN)
       CASE ERRAND.LEAVING
-        IF PLACE >> 5 = EXIT_ROW THEN GHOST_ERRAND(GHOST) = ERRAND.ROAMING
-      CASE ERRAND.EATEN
+        IF PLACE >> 5 = EXIT_ROW THEN ALIEN_ERRAND(ALIEN) = ERRAND.ROAMING
+      CASE ERRAND.SHOT
         IF PLACE = EXIT_ROW * ONE_ROW + EXIT_COLUMN THEN
-          GHOST_ERRAND(GHOST) = ERRAND.ENTERING
-          GHOST_GOING(GHOST) = WAY.DOWN         ' TURN_GHOST never turns back
+          ALIEN_ERRAND(ALIEN) = ERRAND.ENTERING
+          ALIEN_GOING(ALIEN) = WAY.DOWN         ' TURN_ALIEN never turns back
         ENDIF
       CASE ERRAND.ENTERING
-        IF PLACE >> 5 = PEN_ROW THEN
-          GHOST_ERRAND(GHOST) = ERRAND.LEAVING
-          GHOST_GOING(GHOST) = WAY.UP
+        IF PLACE >> 5 = NEST_ROW THEN
+          ALIEN_ERRAND(ALIEN) = ERRAND.LEAVING
+          ALIEN_GOING(ALIEN) = WAY.UP
         ENDIF
     END SELECT
   ENDIF
-  GHOST_PIXEL(GHOST) = PIXEL
+  ALIEN_PIXEL(ALIEN) = PIXEL
 END SUB
 
-' Moves the ghosts for one frame. The time to hunt stands still while they are scared.
-SUB MOVE_GHOSTS()
-  DIM GHOST, PART, SPEED AS UBYTE
+' Moves the aliens for one frame. The time to hunt stands still while they are scared.
+SUB MOVE_ALIENS()
+  DIM ALIEN, PART, SPEED AS UBYTE
   IF SCARED_WAIT <> 0 THEN
     SCARED_WAIT = SCARED_WAIT - 1
   ELSE
@@ -919,62 +1013,61 @@ SUB MOVE_GHOSTS()
       IF SCATTER THEN MODE_WAIT = SCATTER_FRAMES
     ENDIF
   ENDIF
-  FOR GHOST = 0 TO LAST_GHOST
-    IF SCARED_WAIT = 0 THEN GHOST_SCARED(GHOST) = 0
-    IF GHOST_WAIT(GHOST) <> 0 THEN
-      GHOST_WAIT(GHOST) = GHOST_WAIT(GHOST) - 1
+  FOR ALIEN = 0 TO LAST_ALIEN
+    IF SCARED_WAIT = 0 THEN ALIEN_SCARED(ALIEN) = 0
+    IF ALIEN_WAIT(ALIEN) <> 0 THEN
+      ALIEN_WAIT(ALIEN) = ALIEN_WAIT(ALIEN) - 1
     ELSE
-      SPEED = GHOST_SPEED
-      IF GHOST_SCARED(GHOST) THEN SPEED = SCARED_SPEED
-      SELECT CASE GHOST_ERRAND(GHOST)
-        CASE ERRAND.EATEN, ERRAND.ENTERING
-          SPEED = EATEN_SPEED
+      SPEED = ALIEN_SPEED
+      IF ALIEN_SCARED(ALIEN) THEN SPEED = SCARED_SPEED
+      SELECT CASE ALIEN_ERRAND(ALIEN)
+        CASE ERRAND.SHOT, ERRAND.ENTERING
+          SPEED = POD_SPEED
       END SELECT
-      PART = GHOST_PART(GHOST) + SPEED
+      PART = ALIEN_PART(ALIEN) + SPEED
       DO WHILE PART >= 16
         PART = PART - 16
-        STEP_GHOST(GHOST)
+        STEP_ALIEN(ALIEN)
       LOOP
-      GHOST_PART(GHOST) = PART
-      PLACE_GHOST(GHOST)
+      ALIEN_PART(ALIEN) = PART
+      PLACE_ALIEN(ALIEN)
     ENDIF
   NEXT
 END SUB
 
-' Gives ghost GHOST its own colors, or those of a scared ghost, or those of an eaten one. An eaten
-' ghost has a black body behind the maze, so only its eyes show.
-SUB PAINT_GHOST(GHOST AS UBYTE)
-  DIM PAINT, LAYER AS UBYTE
-  PAINT = GHOST + GHOST_PAINTS
-  LAYER = 2                                     ' over the maze and under the text
-  IF GHOST_SCARED(GHOST) THEN
+' Gives alien ALIEN its own colors, or those of a scared alien, or those of the escape pod.
+SUB PAINT_ALIEN(ALIEN AS UBYTE)
+  DIM PAINT AS UBYTE
+  PAINT = ALIEN + ALIEN_PAINTS
+  IF ALIEN_SCARED(ALIEN) THEN
     PAINT = SCARED_PAINT
     IF SCARED_WAIT < BLINK_FRAMES AND (SCARED_WAIT AND 8) <> 0 THEN PAINT = BLINK_PAINT
   ENDIF
-  SELECT CASE GHOST_ERRAND(GHOST)
-    CASE ERRAND.EATEN, ERRAND.ENTERING
-      PAINT = EATEN_PAINT
-      LAYER = 1
+  SELECT CASE ALIEN_ERRAND(ALIEN)
+    CASE ERRAND.SHOT, ERRAND.ENTERING
+      PAINT = POD_PAINT
   END SELECT
-  IF PAINT = GHOST_PAINT(GHOST) THEN RETURN
-  GHOST_PAINT(GHOST) = PAINT
-  VERA.SPRITE_SET(GHOST + GHOST_SPRITE, PALETTE, PAINT)
-  VERA.SPRITE_SET(GHOST + GHOST_SPRITE, DEPTH, LAYER)
+  IF PAINT = ALIEN_PAINT(ALIEN) THEN RETURN
+  ALIEN_PAINT(ALIEN) = PAINT
+  VERA.SPRITE_SET(ALIEN + ALIEN_SPRITE, PALETTE, PAINT)
+  VERA.SPRITE_SET(ALIEN + ALIEN_SPRITE, DEPTH, 2)     ' over the maze and under the text
 END SUB
 
-' Shows the ghosts where they are. The feet change twice in each cell.
-SUB SHOW_GHOSTS()
-  DIM GHOST, SPRITE, GOING AS UBYTE, SHAPE AS UWORD
-  FOR GHOST = 0 TO LAST_GHOST
-    SPRITE = GHOST + GHOST_SPRITE
-    GOING = GHOST_GOING(GHOST)
-    SHAPE = GHOST_PIXEL(GHOST) >> 3
-    IF GOING = WAY.DOWN THEN SHAPE = SHAPE + 2
-    IF GOING = WAY.UP THEN SHAPE = SHAPE + 4
-    VERA.SPRITE_SHAPE(SPRITE, GHOST_SHAPES + (SHAPE << 2))
-    VERA.SPRITE_SET(SPRITE, FLIP, GOING = WAY.LEFT)
-    VERA.SPRITE_MOVE(SPRITE, GHOST_LEFT(GHOST), GHOST_TOP(GHOST))
-    PAINT_GHOST(GHOST)
+' Shows the aliens where they are. The legs take two steps in each cell. A shot alien shows as its
+' escape pod.
+SUB SHOW_ALIENS()
+  DIM ALIEN, SPRITE AS UBYTE, SHAPE AS UWORD
+  FOR ALIEN = 0 TO LAST_ALIEN
+    SPRITE = ALIEN + ALIEN_SPRITE
+    SHAPE = ALIEN
+    SELECT CASE ALIEN_ERRAND(ALIEN)
+      CASE ERRAND.SHOT, ERRAND.ENTERING
+        SHAPE = POD
+    END SELECT
+    VERA.SPRITE_SHAPE(SPRITE, ALIEN_SHAPES + (SHAPE << 2))
+    VERA.SPRITE_SET(SPRITE, FLIP, ALIEN_PIXEL(ALIEN) >> 3)
+    VERA.SPRITE_MOVE(SPRITE, ALIEN_LEFT(ALIEN), ALIEN_TOP(ALIEN))
+    PAINT_ALIEN(ALIEN)
   NEXT
 END SUB
 
@@ -987,89 +1080,79 @@ FUNCTION IS_NEAR(LEFT AS UWORD, TOP AS UWORD) AS UBYTE
   RETURN TOP - PLAYER_TOP + CATCH_PIXELS < CATCH_PIXELS * 2
 END FUNCTION
 
-' Lets the player eat the scared ghosts near it. Any other ghost near it, but an eaten one, has
+' Lets the player shoot the scared aliens near it. Any other alien near it, but an escape pod, has
 ' caught it: all stand still.
-SUB MEET_GHOSTS()
-  DIM GHOST AS UBYTE
-  FOR GHOST = 0 TO LAST_GHOST
-    IF IS_NEAR(GHOST_LEFT(GHOST), GHOST_TOP(GHOST)) THEN
-      IF GHOST_SCARED(GHOST) THEN
-        GHOST_SCARED(GHOST) = 0
-        GHOST_ERRAND(GHOST) = ERRAND.EATEN
-        ADD_SCORE(GHOST_POINTS)
-        GHOST_POINTS = GHOST_POINTS << 1
-        SWEEP(SOUND_VOICE.EVENTS, 800, 180, 24, SAWTOOTH)
+SUB MEET_ALIENS()
+  DIM ALIEN AS UBYTE
+  FOR ALIEN = 0 TO LAST_ALIEN
+    IF IS_NEAR(ALIEN_LEFT(ALIEN), ALIEN_TOP(ALIEN)) THEN
+      IF ALIEN_SCARED(ALIEN) THEN
+        ALIEN_SCARED(ALIEN) = 0
+        ALIEN_ERRAND(ALIEN) = ERRAND.SHOT
+        ADD_SCORE(ALIEN_POINTS)
+        ALIEN_POINTS = ALIEN_POINTS << 1
+        SWEEP(SOUND_VOICE.EVENTS, 9000, -350, 24, SAWTOOTH)
       ELSE
-        SELECT CASE GHOST_ERRAND(GHOST)
+        SELECT CASE ALIEN_ERRAND(ALIEN)
           CASE ERRAND.ROAMING, ERRAND.LEAVING
             PAUSE = PAUSE_FRAMES
-            SWEEP(SOUND_VOICE.EVENTS, 3400, -70, 46, SAWTOOTH)
+            SWEEP(SOUND_VOICE.EVENTS, 6000, -120, 46, NOISE)
         END SELECT
       ENDIF
     ENDIF
   NEXT
 END SUB
 
-' Writes 16 pixels of a sprite's shape from PIXELS$, where VERA's data port 0 is.
-SUB SHAPE_ROW(PIXELS$ AS CONST)
-  DIM TEXT_AT AS UWORD, PAIR AS UBYTE
-  TEXT_AT = @PIXELS$ + 2                        ' past the size and the length
-  FOR PAIR = 0 TO 7
-    VERA.DATA0 = PIXEL_PAIR(TEXT_AT)
-    TEXT_AT = TEXT_AT + 2
-  NEXT
-END SUB
-
-' Writes the fruit's shape and colors, and puts its sprite in its place, not shown.
-SUB MAKE_FRUIT()
-  VERA.ADDRESS_LOW = 0
-  VERA.ADDRESS_MIDDLE = SHAPES_HIGH + 6         ' past the ghosts' 768 bytes
+' Writes the crystal's shape and colors, and puts its sprite in its place, not shown.
+SUB MAKE_CRYSTAL()
+  VERA.ADDRESS_LOW = $80
+  VERA.ADDRESS_MIDDLE = SHAPES_HIGH + 6         ' past the aliens' 512 bytes and the pod's 128
   VERA.ADDRESS_HIGH = $10                       ' 1 byte on after each write
   SHAPE_ROW("................")
-  SHAPE_ROW("..........333...")
-  SHAPE_ROW(".........33.....")
-  SHAPE_ROW("........3.3.....")
-  SHAPE_ROW(".......3..3.....")
-  SHAPE_ROW("......3...3.....")
-  SHAPE_ROW(".....3.....3....")
-  SHAPE_ROW("..1111.....3....")
-  SHAPE_ROW(".1141111..1111..")
-  SHAPE_ROW(".141111111141111")
-  SHAPE_ROW(".111111211411111")
-  SHAPE_ROW(".111112211111111")
-  SHAPE_ROW(".211122.11111112")
-  SHAPE_ROW("..2222..21111122")
-  SHAPE_ROW(".........222222.")
+  SHAPE_ROW(".......33.......")
+  SHAPE_ROW("......3441......")
+  SHAPE_ROW("......3411......")
+  SHAPE_ROW("......3412..3...")
+  SHAPE_ROW("...3..3112.341..")
+  SHAPE_ROW("..341.3112.311..")
+  SHAPE_ROW("..341.3112.312..")
+  SHAPE_ROW("..311.3112.312..")
+  SHAPE_ROW("..3112311231122.")
+  SHAPE_ROW("..3112311231122.")
+  SHAPE_ROW("...31231123112..")
+  SHAPE_ROW("...31231123112..")
+  SHAPE_ROW("....3123112312..")
+  SHAPE_ROW(".....22222222...")
   SHAPE_ROW("................")
-  VERA.PALETTE(FRUIT_PAINT * 16 + 1, $0E23)     ' red
-  VERA.PALETTE(FRUIT_PAINT * 16 + 2, $0813)     ' its shade
-  VERA.PALETTE(FRUIT_PAINT * 16 + 3, $07B4)     ' the stem
-  VERA.PALETTE(FRUIT_PAINT * 16 + 4, $0FCC)     ' the light on it
-  VERA.SPRITE_SET(FRUIT, WIDTH, 1)              ' 16 pixels
-  VERA.SPRITE_SET(FRUIT, HEIGHT, 1)
-  VERA.SPRITE_SET(FRUIT, PALETTE, FRUIT_PAINT)
-  VERA.SPRITE_SHAPE(FRUIT, FRUIT_SHAPE)
-  VERA.SPRITE_MOVE(FRUIT, FRUIT_LEFT, FRUIT_TOP)
+  VERA.PALETTE(CRYSTAL_PAINT * 16 + 1, $0F4A)
+  VERA.PALETTE(CRYSTAL_PAINT * 16 + 2, $0A16)   ' its shade
+  VERA.PALETTE(CRYSTAL_PAINT * 16 + 3, $0F9C)   ' its edge
+  VERA.PALETTE(CRYSTAL_PAINT * 16 + 4, $0FFF)   ' the light on it
+  VERA.SPRITE_SET(CRYSTAL, WIDTH, 1)              ' 16 pixels
+  VERA.SPRITE_SET(CRYSTAL, HEIGHT, 1)
+  VERA.SPRITE_SET(CRYSTAL, PALETTE, CRYSTAL_PAINT)
+  VERA.SPRITE_SHAPE(CRYSTAL, CRYSTAL_SHAPE)
+  VERA.SPRITE_MOVE(CRYSTAL, CRYSTAL_LEFT, CRYSTAL_TOP)
 END SUB
 
-' Takes the fruit away.
-SUB HIDE_FRUIT()
-  FRUIT_WAIT = 0
-  VERA.SPRITE_SET(FRUIT, DEPTH, 0)
+' Takes the crystal away.
+SUB HIDE_CRYSTAL()
+  CRYSTAL_WAIT = 0
+  VERA.SPRITE_SET(CRYSTAL, DEPTH, 0)
 END SUB
 
-' Lets the player eat the fruit when it is near. Takes the fruit away after its time.
-SUB MEET_FRUIT()
+' Lets the player take the crystal when it is near. Takes the crystal away after its time.
+SUB MEET_CRYSTAL()
   DIM POINTS AS UWORD
-  IF FRUIT_WAIT = 0 THEN RETURN
-  FRUIT_WAIT = FRUIT_WAIT - 1
-  IF IS_NEAR(FRUIT_LEFT, FRUIT_TOP) THEN
+  IF CRYSTAL_WAIT = 0 THEN RETURN
+  CRYSTAL_WAIT = CRYSTAL_WAIT - 1
+  IF IS_NEAR(CRYSTAL_LEFT, CRYSTAL_TOP) THEN
     POINTS = MAZE
-    ADD_SCORE(POINTS * FRUIT_POINTS)
+    ADD_SCORE(POINTS * CRYSTAL_POINTS)
     SWEEP(SOUND_VOICE.EVENTS, 2400, 300, 14, PULSE)
-    FRUIT_WAIT = 0
+    CRYSTAL_WAIT = 0
   ENDIF
-  IF FRUIT_WAIT = 0 THEN HIDE_FRUIT()
+  IF CRYSTAL_WAIT = 0 THEN HIDE_CRYSTAL()
 END SUB
 
 ' ---- The sounds ----
@@ -1085,7 +1168,7 @@ SUB MAKE_TONES()
   LETTER_TONES(6) = 2105
 END SUB
 
-' Plays TONE on VOICE, which is DOTS, EVENTS or TUNE, and adds CHANGE to it in each frame. It takes
+' Plays TONE on VOICE, which is ORE, EVENTS or TUNE, and adds CHANGE to it in each frame. It takes
 ' FRAMES frames, and the last is quiet.
 SUB SWEEP(VOICE AS UBYTE, TONE AS UWORD, CHANGE AS WORD, FRAMES AS UBYTE, WAVE AS UBYTE)
   VOICE_TONE(VOICE) = TONE
@@ -1102,34 +1185,38 @@ SUB PLAY_TUNE(NOTES$ AS CONST, FRAMES AS UBYTE)
   VOICE_FRAMES(SOUND_VOICE.TUNE) = 0            ' ends the note of the tune before it
 END SUB
 
-' Plays the hum of the ghosts for one frame: fast and high while one is eaten, fast and low while
-' they are scared, and slowly up and down while they hunt. It is quiet while all stand still.
+' Plays the hum of the aliens for one frame: fast and high while an escape pod flies, an alarm of
+' two tones while they are scared, and two low beats a second while they hunt. It is quiet while all
+' stand still.
 SUB PLAY_HUM()
-  DIM GHOST, EYES AS UBYTE, TONE AS UWORD
-  IF PAUSE <> 0 OR LIVES = 0 THEN
+  DIM ALIEN, PODS, BEAT AS UBYTE, TONE AS UWORD
+  TONE = 0
+  IF PAUSE = 0 AND LIVES <> 0 THEN
+    PODS = 0
+    FOR ALIEN = 0 TO LAST_ALIEN
+      SELECT CASE ALIEN_ERRAND(ALIEN)
+        CASE ERRAND.SHOT, ERRAND.ENTERING
+          PODS = 1
+      END SELECT
+    NEXT
+    HUM_FRAME = HUM_FRAME + 1
+    IF PODS THEN
+      TONE = HUM_FRAME AND 7
+      TONE = 3000 + TONE * 150
+    ELSEIF SCARED_WAIT <> 0 THEN
+      TONE = 1100
+      IF HUM_FRAME AND 8 THEN TONE = 1500
+    ELSE
+      BEAT = HUM_FRAME AND 63
+      IF BEAT < 8 THEN TONE = 620
+      IF BEAT >= 16 AND BEAT < 24 THEN TONE = 480
+    ENDIF
+  ENDIF
+  IF TONE = 0 THEN
     QUIET(SOUND_VOICE.HUM)
-    RETURN
-  ENDIF
-  EYES = 0
-  FOR GHOST = 0 TO LAST_GHOST
-    SELECT CASE GHOST_ERRAND(GHOST)
-      CASE ERRAND.EATEN, ERRAND.ENTERING
-        EYES = 1
-    END SELECT
-  NEXT
-  HUM_FRAME = HUM_FRAME + 1
-  IF EYES THEN
-    TONE = HUM_FRAME AND 15
-    TONE = 3600 - TONE * 100
-  ELSEIF SCARED_WAIT <> 0 THEN
-    TONE = HUM_FRAME AND 7
-    TONE = 600 + TONE * 80
   ELSE
-    TONE = HUM_FRAME AND 63
-    IF TONE > 31 THEN TONE = 63 - TONE
-    TONE = 1000 + TONE * 28
+    NOTE(SOUND_VOICE.HUM, TONE, HUM_VOLUME, TRIANGLE)
   ENDIF
-  NOTE(SOUND_VOICE.HUM, TONE, HUM_VOLUME, TRIANGLE)
 END SUB
 
 ' Plays all the sounds for one frame.
@@ -1143,7 +1230,7 @@ SUB PLAY_SOUNDS()
     IF LETTER AND 32 THEN TONE = TONE << 1      ' a small letter
     SWEEP(SOUND_VOICE.TUNE, TONE, 0, TUNE_FRAMES, PULSE)
   ENDIF
-  FOR VOICE = SOUND_VOICE.DOTS TO SOUND_VOICE.TUNE
+  FOR VOICE = SOUND_VOICE.ORE TO SOUND_VOICE.TUNE
     FRAMES = VOICE_FRAMES(VOICE)
     IF FRAMES <> 0 THEN
       FRAMES = FRAMES - 1
@@ -1163,7 +1250,7 @@ END SUB
 ' Ends every sound.
 SUB END_SOUNDS()
   DIM VOICE AS UBYTE
-  FOR VOICE = SOUND_VOICE.DOTS TO SOUND_VOICE.HUM
+  FOR VOICE = SOUND_VOICE.ORE TO SOUND_VOICE.HUM
     QUIET(VOICE)
   NEXT
 END SUB
@@ -1181,11 +1268,11 @@ SUB ADD_SCORE(POINTS AS UWORD)
   SHOW_NUMBER(0, 6, SCORE, 5)
 END SUB
 
-' Puts the player and the ghosts at their starts.
+' Puts the player and the aliens at their starts.
 SUB START_ALL()
   START_PLAYER()
-  START_GHOSTS()
-  HIDE_FRUIT()
+  START_ALIENS()
+  HIDE_CRYSTAL()
 END SUB
 
 ' Starts maze MAZE at the next VSYNC. The meter does not count the time that the drawing takes.
@@ -1207,12 +1294,12 @@ SUB START_GAME()
   SHOW_NUMBER(0, 38, LIVES, 2)
   MAZE = 1
   START_MAZE()
-  PLAY_TUNE("CEGEFAcAGBdBc", 6)
+  PLAY_TUNE("AcegecAFAcfcA", 6)
 END SUB
 
-' Goes on after a pause: with the next maze when every dot is eaten, and if not with one life less.
+' Goes on after a pause: with the next maze when no ore is left, and if not with one life less.
 SUB GO_ON()
-  IF DOTS_LEFT = 0 THEN
+  IF ORE_LEFT = 0 THEN
     MAZE = MAZE + 1
     START_MAZE()
     RETURN
@@ -1221,7 +1308,7 @@ SUB GO_ON()
   SHOW_NUMBER(0, 38, LIVES, 2)
   IF LIVES = 0 THEN
     VERA.PRINTAT(1, 4, "GAME OVER   Space: a new game", TEXT_COLOR)
-    PLAY_TUNE("cBAGFEDC", 12)
+    PLAY_TUNE("ecAFEDEA", 12)
   ELSE
     START_ALL()
   ENDIF
@@ -1289,11 +1376,11 @@ VERA.FILL(0, 0, 40, 30, 32, TEXT_COLOR)
 VERA.VMEMSET(MAP, 0, MAP_BYTES)
 MAKE_PICTURES()
 MAKE_PLAYER()
-MAKE_GHOSTS()
-MAKE_FRUIT()
+MAKE_ALIENS()
+MAKE_CRYSTAL()
 MAKE_TONES()
 TILES(MAP_64_BY_32, MAP, PICTURES)
-VERA.PRINTAT(0, 0, "Score      0     CHOMP   Maze    Lives", TEXT_COLOR)
+VERA.PRINTAT(0, 0, "Score      0  MOONBASE   Maze    Lives", TEXT_COLOR)
 VERA.PRINTAT(METER_ROW, 0, "Frame    %  Peak    %  Missed", TEXT_COLOR)
 
 METER_WAIT = METER_FRAMES
@@ -1302,7 +1389,7 @@ START_GAME()
 DO
   NEXT_FRAME()
   SHOW_PLAYER()                                 ' first, while VERA draws no line of the maze
-  SHOW_GHOSTS()
+  SHOW_ALIENS()
   READ_KEYS()
   IF HELD AND KEYS.HELD_KEY.ESC THEN EXIT DO
   IF DOS.STOP_PRESSED() THEN EXIT DO
@@ -1313,12 +1400,12 @@ DO
     IF PAUSE = 0 THEN GO_ON()
   ELSE
     MOVE_PLAYER()
-    MOVE_GHOSTS()
-    MEET_GHOSTS()
-    MEET_FRUIT()
-    IF DOTS_LEFT = 0 THEN
+    MOVE_ALIENS()
+    MEET_ALIENS()
+    MEET_CRYSTAL()
+    IF ORE_LEFT = 0 THEN
       PAUSE = PAUSE_FRAMES
-      PLAY_TUNE("GcecGceg", 6)                  ' shorter than the pause
+      PLAY_TUNE("FAcfAcfa", 6)                  ' shorter than the pause
     ENDIF
   ENDIF
   PLAY_SOUNDS()
@@ -1333,5 +1420,5 @@ END_SOUNDS()
 DO WHILE KEYS.GETEXTKEY() <> 0
 LOOP
 ' Trap: with layer 1 off the DOS sets up the whole screen when the program ends, and that gives
-' the palette back. With layer 1 on, colors 33 to 164 stay changed.
+' the palette back. With layer 1 on, colors 33 to 184 stay changed.
 VIDEO = VIDEO AND $DF
