@@ -22,8 +22,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUILD = os.path.join(ROOT, "build")
 LAST = os.path.join(BUILD, "space.json")
-sys.path.insert(0, os.path.join(ROOT, "UXCBASIC", "pyuxc"))
-from uxc_defs import K_FAR  # noqa: E402
+sys.path.insert(0, os.path.join(ROOT, "SYSBAS", "pysyb"))
+from syb_defs import K_FAR  # noqa: E402
 
 # Each ld65 link: its map in build, its config, the prefix of its segment and RAM area names,
 # and the bank number of each ROM area, printed as "bank N".
@@ -31,7 +31,7 @@ LINKS = (("6502DOS.MAP", os.path.join("src", "asm", "rom.cfg"), "",
           {"BANK0": 0, "BANK1": 1, "BANK5": 5}),
          ("MSBASIC.MAP", os.path.join("MSBASIC", "src", "6502dos.cfg"), "MSBASIC ",
           {"BANK2": 2}))
-# Each pyuxc ROM program: the folder of its BANKn.BIN files in build, and its banks.
+# Each pysyb ROM program: the folder of its BANKn.BIN files in build, and its banks.
 PROGRAMS = (("bank3", (3, 4)), ("bank6", (6, 7, 8)))
 BANK_START = 0xC000
 ATTRIBUTE = re.compile(r"(\w+)\s*=\s*([^,;]+)")
@@ -92,7 +92,7 @@ def link_space(map_name, config, prefix, banks):
 
 
 def program_space(folder, banks):
-    """The free bytes of each bank of a pyuxc ROM program as {"bank N": free}: the $FF bytes
+    """The free bytes of each bank of a pysyb ROM program as {"bank N": free}: the $FF bytes
     before T_FAR in build/folder/BANKn.BIN. A later bank's empty file is all free."""
     free = {}
     end = K_FAR - BANK_START

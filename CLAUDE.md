@@ -1,15 +1,15 @@
 # Working in this repo
 
 6502DOS is a replacement ROM operating system for the Commander X16, modelled on MS-DOS 2.0. The
-base is ca65 asm, and the rest is UXCBASIC. The design and the order of work are in
+base is ca65 asm, and the rest is SysBAS. The design and the order of work are in
 `docs/PLAN.md`. The current state is in `docs/HANDOFF.md`; read it first.
 
 MS-DOS 2.0's source is at `github.com/microsoft/MS-DOS`, folder `v2.0`, MIT licence. Take ideas
 from it, not code.
 
-UXCBASIC, the compiler, lives in `UXCBASIC/`. Its `CLAUDE.md` covers how to run the compiler and
-its tests. The language reference is `UXCBASIC/help/UXC-HELP.md`; grep it for a topic, it is
-long. `UXCBASIC/docs/UXCBASIC.PLAN.md` is the compiler's to-do list, where the features in PLAN
+SysBAS, the compiler, lives in `SYSBAS/`. Its `CLAUDE.md` covers how to run the compiler and
+its tests. The language reference is `SYSBAS/help/SYSBAS-HELP.md`; grep it for a topic, it is
+long. `SYSBAS/docs/SYSBAS.PLAN.md` is the compiler's to-do list, where the features in PLAN
 §12 must land. `attic/gpc` holds the frozen GPC compiler; nothing uses it.
 
 MSBASIC, Microsoft BASIC for 6502 in ca65 (a fork of mist64/msbasic), lives in `MSBASIC/`. Its
@@ -37,7 +37,7 @@ them that apply here are below.
 | Tool | Where |
 |---|---|
 | ca65, ld65 V2.19 | `tools/cc65/bin`, in the repo. Never call the copies on PATH. |
-| 64tass 1.60 | `tools/64tass`, in the repo, for the UXCBASIC templates only |
+| 64tass 1.60 | `tools/64tass`, in the repo, for the SysBAS templates only |
 | make 4.4.1 | `C:\8bitProgramming\make-4.4.1`, on PATH |
 | x16emu R49 | `C:\8bitProgramming\x16emu\x16emu.exe` |
 | Python | `/c/Users/Admin/AppData/Local/Programs/Python/Python313/python.exe`; `python` is not on PATH. Open files with `encoding='utf-8'`. |
@@ -56,7 +56,7 @@ hour, a checklist of what else to change, and a signpost in a long routine.
 
 ## Code
 
-- UXCBASIC code: long, descriptive names, one statement a line. Crunching is the user's pass.
+- SysBAS code: long, descriptive names, one statement a line. Crunching is the user's pass.
 - ROM space and run time count. When touching code, propose shorter or faster forms with the
   bytes and cycles saved.
 - Report only real problems. Skip cosmetic nits such as a trailing space.
@@ -64,7 +64,7 @@ hour, a checklist of what else to change, and a signpost in a long routine.
 ## X16 facts
 
 - `$0372` holds the stock KERNAL's charset number in bits 0 to 5, and bit 6 is set in ISO mode.
-  It reads 2 at boot. No KERNAL call returns it. 6502DOS does not use it. Only UXCBASIC's stock
+  It reads 2 at boot. No KERNAL call returns it. 6502DOS does not use it. Only SysBAS's stock
   table does: `S_INIT` keeps it in `ZP_MODE`, and `S_EXIT` restores the charset from it.
 
 ## Reply style

@@ -393,7 +393,7 @@ END SUB
 
 ' Reads a number expression at CURSOR into NUMBER_RESULT: whole numbers and A to Z, with
 ' + - * /, a unary minus and brackets. * and / come before + and -. It stops at the first
-' character that cannot go on the expression. UXCBASIC has no recursion, so the brackets
+' character that cannot go on the expression. SysBAS has no recursion, so the brackets
 ' and the order of the operators are worked with the two stacks.
 SUB EVAL_NUMBER()
   DIM CODE AS UBYTE, NEW_PRIORITY AS UBYTE

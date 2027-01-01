@@ -89,9 +89,9 @@ The SysBAS library is the folder `lib/`. Each file holds one namespace of the sa
   times 16 plus the foreground, 0 by default. A color other than 0 prints the text in that color
   through call 46, then puts the console color back. 0 prints in the console color.
 - `CONS.CLS()` prints `CONS.CLEAR_SCREEN$`: it clears the screen and puts the cursor home.
-- A constant or a `BIND` adds no bytes to a program. pyuxc leaves out each `SUB` and `FUNCTION`
+- A constant or a `BIND` adds no bytes to a program. pysyb leaves out each `SUB` and `FUNCTION`
   that the program does not call.
-- A program holds at most 64 `BIND`s (`K_ALIASES` in pyuxc). `CONS.SYI` takes 6, `KEYS.SYI` 4
+- A program holds at most 64 `BIND`s (`K_ALIASES` in pysyb). `CONS.SYI` takes 6, `KEYS.SYI` 4
   and `STR.SYI` 11.
 
 ## 3. Memory map
@@ -1292,9 +1292,9 @@ Short names:
   - No help for the topic gives exit code 1, and no `HELPXBASE.HLP` exit code 2.
 - `HELPSYSBAS [topic]` is a DOS utility, `HELPSYSBAS.COM`, from `src/dos/HELPSYSBAS.SYB`. It prints
   the help on a SysBAS topic from `C:\sys\sysbas\HELPSYSBAS.HLP`, and with no topic lists the topics.
-  - `HELPSYSBAS.HLP` has the format of `HELP.HLP`, with LF line ends. `tools/uxchelp.py` writes it in
-    each build from `UXCBASIC/help/UXC-HELP.md`, and holds the names of the topics and the keywords.
-    A change made in `HELPSYSBAS.HLP` itself is lost in the next build.
+  - `HELPSYSBAS.HLP` has the format of `HELP.HLP`, with LF line ends. `tools/sybhelp.py` writes it in
+    each build from `SYSBAS/help/SYSBAS-HELP.md`, and holds the names of the topics and the
+    keywords. A change made in `HELPSYSBAS.HLP` itself is lost in the next build.
   - `START`, `LANGUAGE`, `COMMANDS`, `LIBRARIES` and `COMPILER` list the topics of a chapter.
   - No help for the topic gives exit code 1, and no `HELPSYSBAS.HLP` exit code 2.
 - The utilities lie in the card's folder `\sys`, each with its source in
@@ -1466,7 +1466,7 @@ Command history:
 | ca65, ld65 V2.19 | `tools/cc65/bin`, in the repo, zlib licence |
 | x16emu R49 | `C:\8bitProgramming\x16emu\x16emu.exe` |
 | Python 3.13 | `C:\Users\Admin\AppData\Local\Programs\Python\Python313\python.exe` |
-| SysBAS | `UXCBASIC/`; its compiler pyuxc, in `UXCBASIC/pyuxc/`, runs on the PC |
+| SysBAS | `SYSBAS/`; its compiler pysyb, in `SYSBAS/pysyb/`, runs on the PC |
 | 64tass 1.60 | `tools/64tass`, for the SysBAS templates |
 
 Folders:
@@ -1487,17 +1487,17 @@ Folders:
 
 - `build.py` runs ca65 and ld65 from `tools/cc65/bin` only, never from `PATH`.
 - `build.py` assembles the ROM, compiles each `src/bas/NAME.SYB` to `build/bas/NAME.COM` with
-  `tools/uxb.py`, and puts `CMDSHELL.COM` and `ROMSHELL.COM` in the root of the SD card image
+  `tools/syb.py`, and puts `CMDSHELL.COM` and `ROMSHELL.COM` in the root of the SD card image
   and the others in `\TEST`. A compile takes under 0.1 s.
-- `uxb.py` compiles with pyuxc for its default target, 6502DOS. A source compiles again when its
-  COM file is older than the source, than `UXCBASIC/tpl/UXDOS/UXC.TPL.BIN`, or than a
-  file the source includes, or than a file of pyuxc. `#INCLUDE` looks in the source's folder,
+- `syb.py` compiles with pysyb for its default target, 6502DOS. A source compiles again when its
+  COM file is older than the source, than `SYSBAS/tpl/UXDOS/SYB.TPL.BIN`, or than a
+  file the source includes, or than a file of pysyb. `#INCLUDE` looks in the source's folder,
   then `lib/`.
 - `src/asm/rom.cfg` links ROM banks 0, 1 and 5. `build.py` appends MSBASIC's 6502dos target as
   bank 2, the program of `src/bank3` as banks 3 and 4, bank 5, and the program of `src/bank6`
   as banks 6 to 8, so `build/6502DOS.ROM` is 147456 bytes.
 - `src/bank3` holds one `NAME.SYB`, now `ROMSHELL.SYB`, with `#ORG $C000`, `#DATA $0801` and
-  `#ROMBANKS 3, 4`; it includes `DOS.SYI`, `HEAP.SYI` and `../bas/CMDSHELL.SYI`. pyuxc compiles
+  `#ROMBANKS 3, 4`; it includes `DOS.SYI`, `HEAP.SYI` and `../bas/CMDSHELL.SYI`. pysyb compiles
   it to `build/bank3/BANK3.BIN` and `BANK4.BIN`, empty when the program fits bank 3.
   `bank.s` and `bank.cfg`, assembled once a bank with `-D BANK=3` and `-D BANK=4`, put each at
   `$C000` with the IRQ entry and the vectors. `stub.s` assembles to `build/bas/NAME.COM`: it
@@ -1608,11 +1608,11 @@ Each step boots and shows something, and each has a test.
        `rename`, `mkdir`, `rmdir`, `diskfree`; `dup`, `dup2`; `ioctl` input status (MS-DOS 44h
        subfunction 6), which SysBAS's `EOF` uses.
    6c. The stock harness goes: the stock `DOS.SYI`, the stock tests, the stock branch of
-       `tools/tests.py`, and the folder choice in `tools/uxb.py`.
-   6d. A 6502DOS target in pyuxc (SysBAS plan section 5).
-       - pyuxc compiles for 6502DOS. The stock ROM is not supported; `compile_file`'s
+       `tools/tests.py`, and the folder choice in `tools/syb.py`.
+   6d. A 6502DOS target in pysyb (SysBAS plan section 5).
+       - pysyb compiles for 6502DOS. The stock ROM is not supported; `compile_file`'s
          `target` is `"stock"` in SysBAS's `compare.py` only.
-       - `tpl/MKTPL.PY` builds a second table, `tpl/UXDOS/UXC.TPL.BIN`, with `tpl/UXDOS/SYS.ASM`
+       - `tpl/MKTPL.PY` builds a second table, `tpl/UXDOS/SYB.TPL.BIN`, with `tpl/UXDOS/SYS.ASM`
          and `tpl/UXDOS/R-FILE.ASM`. Its record ids are the stock table's.
        - `OPEN` passes the name as it is. It calls `open` with access 0 for `O.READ`, `create`
          for `O.WRITE`, and `open` with access 1 for `O.APPEND`, then `create` when the file is
@@ -1711,7 +1711,7 @@ the SysBAS plan, section 5, in this order:
    ```
 
    Such a `SUB` is a valid entry in the jump table.
-6. **ROM-able output.** Written in pyuxc. `#ORG address` puts the code at the address, with no
+6. **ROM-able output.** Written in pysyb. `#ORG address` puts the code at the address, with no
    load address in the file. `#DATA address` puts the string literals, the variables and the
    array space at a RAM address outside the file. The startup copies the literals there and
    clears the rest. The runtime's writable bytes are data
@@ -1721,18 +1721,18 @@ the SysBAS plan, section 5, in this order:
 
 `LONG` and records are the features being written in SysBAS now.
 
-pyuxc's `#REGION_SLOT n` runs a program's `SUB`s from RAM banks at `$A000`, a bank a region,
+pysyb's `#REGION_SLOT n` runs a program's `SUB`s from RAM banks at `$A000`, a bank a region,
 through `bank_call` (section 3).
 
 Layer 1 does not need arrays that span RAM banks, in the SysBAS plan section 5. Programs use
 them for data larger than 8 KB, and on 6502DOS their banks come from one extended memory block
 (section 3).
 
-pyuxc compiles for 6502DOS (step 6d). The stock ROM is not supported. SysBAS's tests run on
+pysyb compiles for 6502DOS (step 6d). The stock ROM is not supported. SysBAS's tests run on
 the 6502DOS ROM. A program's start-up stores the page of the end of its variables in `PSP_TOP`
 (section 7), with the template `T_TOP`: 5 bytes.
 
-The SysBAS compiler is pyuxc, in Python, and programs are compiled on the PC and copied to the
+The SysBAS compiler is pysyb, in Python, and programs are compiled on the PC and copied to the
 SD card image. The GPC BASIC compiler is frozen. The compiler runs on 6502DOS only once SysBAS
 is self-hosted. UXCEDIT is GPC BASIC, and the GPC runtime needs the stock KERNAL, so it does not
 run on 6502DOS.

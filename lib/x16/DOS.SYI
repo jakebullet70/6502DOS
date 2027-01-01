@@ -44,7 +44,7 @@
 ' READ or PRINT # on a handle of DOS.
 '
 ' Checklist: a name and its value here are those of lib/DOS.SYI. STOP_KEY uses the stack at the
-' runtime's ZP_SP, and SET_COLOR its ZP_COLOR, both in UXCBASIC/tpl/ZP.ASM.
+' runtime's ZP_SP, and SET_COLOR its ZP_COLOR, both in SYSBAS/tpl/ZP.ASM.
 '
 ' Its SUBs stay in low RAM, also when a #REGION_SLOT is open at the #INCLUDE: TRANSFER writes $00,
 ' and the KERNAL calls READ_KEY.
@@ -817,7 +817,7 @@ out:    jsr $FFCC               ' CLRCHN
   DECLARE SUB KEY_HOOK()
   DIM OLD_GETIN AS UWORD, OLD_EXIT AS UWORD, ROM_BANK AS UBYTE
   DIM STOP_MODE AS UBYTE, STOP_SEEN AS UBYTE, SCAN_NEXT AS UBYTE
-  ' What the runtime queues before a scan code: KEY_EXT in UXCBASIC/tpl/R-KEY.ASM.
+  ' What the runtime queues before a scan code: KEY_EXT in SYSBAS/tpl/R-KEY.ASM.
   CONST SCAN_PREFIX AS UBYTE = $8F
 
   ' GETIN with the STOP key obeyed. STOP_KEY puts it at the KERNAL's vector, so every key the

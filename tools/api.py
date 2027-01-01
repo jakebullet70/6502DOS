@@ -730,7 +730,7 @@ ERRORS = [
     (30, "READ_FAULT", "Read fault"),
 ]
 
-# The UXCBASIC names of the errors whose ERR_NAME runs past pyuxc's 16 characters a name part.
+# The SysBAS names of the errors whose ERR_NAME runs past pysyb's 16 characters a name part.
 # lib/DOS.SYI gets ERR_ and this name; the other errors keep their asm name there.
 SYI_ERROR_NAMES = {
     "TOO_MANY_FILES": "TOO_MANY",

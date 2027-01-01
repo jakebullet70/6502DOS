@@ -23,17 +23,17 @@ MSBASIC's map is build/MSBASIC.MAP. tools/romspace.py prints the free bytes of e
 area once the banks are built, and the change since the last build.
 build/TEST.ROM is the same image with boot_shell cleared: it boots to the monitor, not the shell.
 
-UXCBASIC/tpl/MKTPL.PY rebuilds the template tables when a UXCBASIC/tpl or UXCBASIC/tpl/UXDOS
-.ASM file is newer than UXCBASIC/tpl/UXDOS/UXC.TPL.BIN. Each src/bas/NAME.SYB compiles to
-build/bas/NAME.COM with tools/uxb.py when the COM file is older than the source, than a file it
-includes, than the template table or than pyuxc. Each src/scom/NAME.SYB, a
+SYSBAS/tpl/MKTPL.PY rebuilds the template tables when a SYSBAS/tpl or SYSBAS/tpl/UXDOS
+.ASM file is newer than SYSBAS/tpl/UXDOS/SYB.TPL.BIN. Each src/bas/NAME.SYB compiles to
+build/bas/NAME.COM with tools/syb.py when the COM file is older than the source, than a file it
+includes, than the template table or than pysyb. Each src/scom/NAME.SYB, a
 commandlet, compiles the same way to card/sys/NAME.SCOM, a long name on the card. Each
 src/dos/NAME.SYB, a DOS utility, compiles to
 card/sys/NAME.COM, and each src/dos/NAME.TXT and NAME.HLP is copied to card/sys, with
 card/sys/HELP.IDX, the index of HELP.HLP that HELP -R writes. card/sys/xbase/HELPXBASE.HLP gets
 card/sys/xbase/HELPXBASE.IDX, the index that HELPXBASE -R writes, and
 card/sys/basic/HELPBAS.HLP gets card/sys/basic/HELPBAS.IDX, the index that HELPBAS -R writes.
-tools/uxchelp.py writes card/sys/sysbas/HELPSYSBAS.HLP from UXCBASIC/help/UXC-HELP.md, and it gets
+tools/sybhelp.py writes card/sys/sysbas/HELPSYSBAS.HLP from SYSBAS/help/SYSBAS-HELP.md, and it gets
 card/sys/sysbas/HELPSYSBAS.IDX, the index that HELPSYSBAS -R writes. Each
 src/utils/FOLDER/NAME.SYB, a utility, compiles to card/sys/NAME.COM, and the files of
 src/utils/FOLDER are copied to card/source/sysbas/FOLDER. Each test named in SHOWN_TESTS, tests/NAME.SYB,
@@ -47,7 +47,7 @@ With --card, tools/mksd.py then makes the SD card image build/6502DOS.IMG from t
 saved on that image stay in it, and the next --card overwrites them.
 
 With --release, it then empties build/release and fills it with a 4 MB 6502DOS.IMG, 6502DOS.ROM,
-LICENSE, NOTICE, UXCBASIC/help/UXC-HELP.md, the files of tools/release (RUN.BAT and the folder
+LICENSE, NOTICE, SYSBAS/help/SYSBAS-HELP.md, the files of tools/release (RUN.BAT and the folder
 x16emu with the licences), and x16emu with its DLLs from EMU, in the folder x16emu. It zips build/release to
 release/6502DOS-VERSION-win.zip, under the folder 6502DOS, with VERSION from api.py, such as
 0.1.0-beta1. That 6502DOS.IMG, staged in
@@ -70,8 +70,8 @@ import api  # noqa: E402
 import genapi  # noqa: E402
 import mksd  # noqa: E402
 import romspace  # noqa: E402
-import uxb  # noqa: E402
-import uxchelp  # noqa: E402
+import syb  # noqa: E402
+import sybhelp  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CC65 = os.path.join(ROOT, "tools", "cc65", "bin")
@@ -93,7 +93,7 @@ RELEASE_STAGE = os.path.join(BUILD, "release-card")
 RELEASE_FILES = os.path.join(ROOT, "tools", "release")
 RELEASE_ZIPS = os.path.join(ROOT, "release")
 # The files beside 6502DOS.IMG in the release.
-RELEASE_TEXTS = (os.path.join(ROOT, "LICENSE"), os.path.join(ROOT, "NOTICE"), uxchelp.SOURCE)
+RELEASE_TEXTS = (os.path.join(ROOT, "LICENSE"), os.path.join(ROOT, "NOTICE"), sybhelp.SOURCE)
 # The names in the folder card left off the release card, * as in a file pattern: *.HIS is what XT's
 # prompts remember, and cmds.bin the lines typed in XBASE.
 RELEASE_SKIP = ("WIDE.TXT", "BIG.TXT", "TEST", "ss111", "test.PAL", "test.SPR", "gobugs.cmd", "*.HIS", "cmds.bin")
@@ -120,7 +120,7 @@ XBASE_PROGRAMS = ("MODSTRU", "APPFROM")
 TRIAL_PROGRAMS = ("EDIT", "FONTEDIT")
 # The tests that also go to card/sys, for the user to run on the card.
 SHOWN_TESTS = []
-TEMPLATES = os.path.join(ROOT, "UXCBASIC", "tpl")
+TEMPLATES = os.path.join(ROOT, "SYSBAS", "tpl")
 MSBASIC_SRC = os.path.join(ROOT, "MSBASIC", "src")
 # bank.s, bank.cfg and stub.s, which each SysBAS program in two ROM banks is built with.
 BANK_TOOLS = os.path.join(ROOT, "src", "bank3")
@@ -140,7 +140,7 @@ def make_templates():
     or all of its output when it failed."""
     sources = (glob.glob(os.path.join(TEMPLATES, "*.ASM"))
                + glob.glob(os.path.join(TEMPLATES, "UXDOS", "*.ASM")))
-    if not uxb.FORCE and os.path.exists(uxb.TABLE) and all(os.path.getmtime(uxb.TABLE) >= os.path.getmtime(s)
+    if not syb.FORCE and os.path.exists(syb.TABLE) and all(os.path.getmtime(syb.TABLE) >= os.path.getmtime(s)
                                          for s in sources):
         return
     result = subprocess.run([sys.executable, os.path.join(TEMPLATES, "MKTPL.PY")],
@@ -183,12 +183,12 @@ def targets():
 
 
 def compile_group(*groups):
-    """Compile each program of targets() in groups that uxb.stale says is out of date. Return the
+    """Compile each program of targets() in groups that syb.stale says is out of date. Return the
     program paths."""
     programs = []
     for name, group, source, program in targets():
         if group in groups:
-            uxb.compile(source, program)
+            syb.compile(source, program)
             programs.append(program)
     return programs
 
@@ -215,10 +215,10 @@ def compile_scom():
 
 
 def write_sysbas_help():
-    """Write card/sys/sysbas/HELPSYSBAS.HLP from UXCBASIC/help/UXC-HELP.md, and its index."""
-    os.makedirs(os.path.dirname(uxchelp.TARGET), exist_ok=True)
-    uxchelp.write()
-    write_help_index(uxchelp.TARGET, os.path.splitext(uxchelp.TARGET)[0] + ".IDX")
+    """Write card/sys/sysbas/HELPSYSBAS.HLP from SYSBAS/help/SYSBAS-HELP.md, and its index."""
+    os.makedirs(os.path.dirname(sybhelp.TARGET), exist_ok=True)
+    sybhelp.write()
+    write_help_index(sybhelp.TARGET, os.path.splitext(sybhelp.TARGET)[0] + ".IDX")
 
 
 def write_help_index(source, target):
@@ -262,12 +262,12 @@ def list_targets():
     """Print each program of targets(), one a line: the group, the name, stale, fresh or rom, the
     source and the program, paths from the repo root, split by tabs."""
     for name, group, source, program in targets():
-        state = "rom" if group == "rom" else "stale" if uxb.stale(source, program) else "fresh"
+        state = "rom" if group == "rom" else "stale" if syb.stale(source, program) else "fresh"
         print("\t".join((group, name, state, os.path.relpath(source, ROOT), os.path.relpath(program, ROOT))))
 
 
 def build_only(names, force):
-    """Compile the programs of targets() named in names that uxb.stale says are out of date, or all
+    """Compile the programs of targets() named in names that syb.stale says are out of date, or all
     of them when force is set, after genapi and the templates, and copy what the full build copies
     with each: the shell to card/sys, a dos program's TXT and HLP files, HELPSYSBAS's help
     file, a utility's folder to card/source/sysbas, a trial program's source beside it. Exit when a name is unknown or a rom
@@ -282,11 +282,11 @@ def build_only(names, force):
     genapi.main()
     make_templates()
     # After make_templates: a new template table makes every other program stale.
-    uxb.FORCE = force
+    syb.FORCE = force
     for name in names:
         group, source, program = by_name[name]
         os.makedirs(os.path.dirname(program), exist_ok=True)
-        uxb.compile(source, program)
+        syb.compile(source, program)
         if name in ("CMDSHELL", "ROMSHELL"):
             shutil.copy2(program, SYS_OUT)
         elif group == "dos":
@@ -347,7 +347,7 @@ def build_rom_program(first, count=2):
     os.makedirs(out, exist_ok=True)
     banks = range(first, first + count)
     later = [os.path.join(out, "BANK%d.BIN" % bank) for bank in banks[1:]]
-    uxb.compile(sources[0], os.path.join(out, "BANK%d.BIN" % first), *later)
+    syb.compile(sources[0], os.path.join(out, "BANK%d.BIN" % first), *later)
     for path in later:
         if not os.path.exists(path):
             open(path, "wb").close()
@@ -462,7 +462,7 @@ def main():
         return
     release = "--release" in arguments
     card_image = "--card" in arguments
-    uxb.FORCE = "--force" in arguments
+    syb.FORCE = "--force" in arguments
     if set(arguments) - {"--release", "--card", "--force"}:
         sys.exit("usage: build.py [--release] [--card] [--force] | --list | --only NAME... [--force]")
     started = time.time()

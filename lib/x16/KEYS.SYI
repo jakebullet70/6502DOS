@@ -22,7 +22,7 @@
 ' Its constants and BINDs add no bytes to a program, and HELD_KEYS() adds bytes only when
 ' called.
 '
-' Checklist: the codes come from R_KEYHOOK and its tables in UXCBASIC/tpl/R-KEY.ASM. Change both
+' Checklist: the codes come from R_KEYHOOK and its tables in SYSBAS/tpl/R-KEY.ASM. Change both
 ' together. Add a name to lib/KEYS.SYI too.
 '
 ' Its SUBs stay in low RAM, also when a #REGION_SLOT is open at the #INCLUDE: the KERNAL calls
@@ -58,7 +58,7 @@ NAMESPACE KEYS
   ' second byte of that address is not 0 once WATCH_KEY is hooked in.
   DIM WATCH(3) AS UBYTE
 
-  ' What the runtime's key handler queues before a scan code: KEY_EXT in UXCBASIC/tpl/R-KEY.ASM.
+  ' What the runtime's key handler queues before a scan code: KEY_EXT in SYSBAS/tpl/R-KEY.ASM.
   CONST QUEUE_PREFIX AS UBYTE = $8F
 
   DECLARE SUB KEY_WATCHER()

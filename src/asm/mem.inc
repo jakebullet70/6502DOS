@@ -50,7 +50,7 @@ GATE_PAGE     = $0300           ; $0300-$0309 free, SHARED_HEAP, BELL_LEVEL, SYS
                                 ; the call entries
 SHARED_HEAP   = $030A           ; the RAM bank of VARBANK: the machine's last. HEAP.SYI reads it
 BELL_LEVEL    = $030B           ; the bell's volume, 0 to 63; con_init sets 63, VOL.SCOM changes it
-; Trap: UXCBASIC's SYS loads A, X, Y and P from these four bytes and stores them back.
+; Trap: SysBAS's SYS loads A, X, Y and P from these four bytes and stores them back.
 ; The gate and the vectors must not use them.
 SYS_A         = $030C
 SYS_X         = $030D

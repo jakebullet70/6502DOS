@@ -6,7 +6,7 @@ Each topic of HELP.HLP, HELPBAS.HLP and HELPXBASE.HLP becomes a heading with its
 after a change to one of them. The script stops when docs/GUIDE.md names no topic of that name, so a new
 command goes in the tables of the guide too.
 
-HELPSYSBAS.HLP is left out: UXCBASIC/help/UXC-HELP.md holds the same text.
+HELPSYSBAS.HLP is left out: SYSBAS/help/SYSBAS-HELP.md holds the same text.
 """
 
 import os

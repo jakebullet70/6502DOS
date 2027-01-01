@@ -58,7 +58,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mksd  # noqa: E402
-import uxb  # noqa: E402
+import syb  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # The environment variable EMU is the path of x16emu.exe.
@@ -309,7 +309,7 @@ def main():
     syb_sources = glob.glob(os.path.join(COM_FOLDER, "*.SYB")) + glob.glob(os.path.join(TESTS, "*.SYB"))
     for source in sorted(syb_sources):
         program = os.path.join(OBJ, os.path.splitext(os.path.basename(source))[0].upper() + ".COM")
-        uxb.compile(source, program)
+        syb.compile(source, program)
         programs.append(program)
     if os.path.isdir(SYS_OUT):
         programs.append(stage_sys())

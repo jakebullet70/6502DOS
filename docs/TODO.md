@@ -83,7 +83,7 @@ The first 10 were read again in the source after the review found them.
   the template tables. The GUI's Force tick does the same for "Build selected".
 - B21. Done. MSBASIC: `READ` finds a `DATA` that has spaces before it in its line, as in
   `10 X=1: DATA 5`. `IF c THEN name` goes to the label. 40 bytes: bank 2 2554 to 2514 free.
-- B22. Done. pyuxc: `NEXT` takes only the counter: `ct_next` compares the section of the variable
+- B22. Done. pysyb: `NEXT` takes only the counter: `ct_next` compares the section of the variable
   too, and refuses a field. `INPUT` and `LINPUT` read into an array element and into a field of a
   record element, from the keyboard and from a file.
 - B23. Done. `FDIVT` in `src/asm/fp.s` stored a fifth byte past the 4 of `RESULT`. With `RESULT` at
@@ -132,15 +132,15 @@ Card and repository. Sizes are bytes on disk.
 - P5. `card/TEST`: 70 tracked files the build rewrites; `CLUB.DB`, `EMPTY.DB` and `hellO.PRG`
   are orphans. `card/source/sysbas`: 24 files, a copy of `src/utils` the build rewrites.
   `card/source` strays: `xBASE/bugs/T.PRG`, `T2.PRG`.
-- P6. Tracked build outputs: 51 files under `card/sys`, `UXCBASIC/tpl/*.BIN`.
+- P6. Tracked build outputs: 51 files under `card/sys`, `SYSBAS/tpl/*.BIN`.
 - P7. `attic/`: 1356 tracked files, 2,668,655 bytes. No tool reads it.
 - P8. `docs/HANDOFF.md`: 815,878 bytes, 8288 lines. About 34 lines are current state. Lines 35
   to 1808 and 3398 to 8288 are a dated log. 261 of 364 commits touch the file.
 - P9. `docs/image.png`; `tests/DBSPLASH.IN` and `.PY` with no golden; the 8 repeated
   `COPYMOVE.HIS` lines in `.gitignore`; the dead `tests/*.OUT` line in `.gitattributes`;
   `BUILDGUI.exe`, older than `tools/gui/buildgui.py`.
-- P10. `UXCBASIC/docs/x16`: 26 tracked files, 752 KB. The KERNAL, BASIC, CMDR-DOS, editor and
-  monitor chapters describe the dropped ROM. `UXCBASIC/docs/uxcbasic-plan.md` is a memory note
+- P10. `SYSBAS/docs/x16`: 26 tracked files, 752 KB. The KERNAL, BASIC, CMDR-DOS, editor and
+  monitor chapters describe the dropped ROM. `SYSBAS/docs/uxcbasic-plan.md` is a memory note
   of the old project.
 
 Kernel.
@@ -162,7 +162,7 @@ Kernel.
 - P16. "colour" in `console.s` (30 places), `bank1.s`, the call name `con_colour` in
   `tools/api.py`, and `lib/DOS.SYI`, `CONS.SYI`, `GUI.SYI`. The rule is "color".
 
-SysBAS programs. The compiler strips an unused SUB, CONST and DIM (`uxc_dead.py`), so these
+SysBAS programs. The compiler strips an unused SUB, CONST and DIM (`syb_dead.py`), so these
 cost no bytes.
 
 - P17. `SPRITEEDIT.SYB:1022-1043` `SUB DRAW_KEYS` has no caller. `XBASE.SYB:814-815` holds two
@@ -178,11 +178,11 @@ Compiler and MSBASIC. None of these changes a compiled program's bytes but P21.
 
 - P21. `T_STUB`, the `10 SYS 2061` line, is at the front of every program: 12 bytes each, 49
   programs. `find_start` in `exec.s:436` already enters a program without it at `PROGRAM`.
-- P22. The stock target: `tpl/SYS.ASM`, `tpl/R-FILE.ASM`, the tracked `tpl/UXC.TPL.BIN`, the
-  `.if UXDOS` switches in 7 template files, `TARGETS` and `g.target` in pyuxc, the 9 bare-`RTS`
+- P22. The stock target: `tpl/SYS.ASM`, `tpl/R-FILE.ASM`, the tracked `tpl/SYB.TPL.BIN`, the
+  `.if UXDOS` switches in 7 template files, `TARGETS` and `g.target` in pysyb, the 9 bare-`RTS`
   placeholder records in `tpl/UXDOS/SYS.ASM:62-114`, `write_defines` in `MKTPL.PY:130`.
 - P23. `T_NOTW` and `T_NOTB` are never emitted. `NotPorted` is never raised. `g.br_bytes` and
-  `g.rg_record` are written and never read. `lx_upper` (`uxc_lex.py:320`) folds 193 to 218 to
+  `g.rg_record` are written and never read. `lx_upper` (`syb_lex.py:320`) folds 193 to 218 to
   letters; in CP437 those are box characters.
 - P24. MSBASIC: about 1130 source lines sit under 25 symbols no target defines (KBD, AIM65,
   SYM1, CBM, APPLE and others). `src/cbm_iscntc.s`. The `sim` target, 4 files and
@@ -227,7 +227,7 @@ Programs.
 
 Compiler. The site counts are from a regex scan of `src/` and `lib/`.
 
-- S14. Done. `V = 0` is an `STZ` a byte: `sm_zero` in `UXCBASIC/pyuxc/uxc_stmt.py`. 2142 bytes in
+- S14. Done. `V = 0` is an `STZ` a byte: `sm_zero` in `SYSBAS/pysyb/syb_stmt.py`. 2142 bytes in
   the 52 programs on the card, and in ROM 150 in the shell's SUBs and 393 in XBASE's. A LONG and the
   start of a `FOR` are as before.
 - S15. Run-time index checks are on in every program but `GUI.SYI` and `PICKFILE.SYI`: 7 or 12
@@ -240,7 +240,7 @@ Compiler. The site counts are from a regex scan of `src/` and `lib/`.
   `S_EXIT` and `S_PLOT` in them. `T_PEEK_AW` is `T_IDXB` plus `T_PEEK`, 3 bytes and 9 cycles less at
   55 places. `ContentsAt(P + 5)` is `T_PEEK_WC`, 7 bytes and 15 cycles less at 190 places. A final
   `END` has no second one after it. 1993 bytes in the 52 programs on the card. A SUB with one caller
-  goes to its call site, by `UXCBASIC/pyuxc/uxc_inline.py`: 619 SUBs, 2137 bytes and 12 cycles a call.
+  goes to its call site, by `SYSBAS/pysyb/syb_inline.py`: 619 SUBs, 2137 bytes and 12 cycles a call.
   In the two ROM programs 79 SUBs go in line, 93 bytes.
 - S18. The far call that reads its target after the `JSR`. It lifts the three-bank limit. Skipped
   by the user on 2026-12-31: about 150 bytes less in ROM, and 31 cycles more a call. No code.
@@ -270,7 +270,7 @@ Compiler. The site counts are from a regex scan of `src/` and `lib/`.
   `MODSTRU` and `APPFROM` share `COPY_FIELD` and the record loop.
 - D10. `KEY_F2` to `KEY_F9` are declared in XT, FONTEDIT and SPRITEEDIT; `KEYS.SYI` has F1 and
   F10. `$AC00`, the bank-owner table, is hard-coded in `SI.SYB:29` and `GUIDEMO.SYB:65`.
-- D11. Tools: the emulator loop is in `tools/tests.py` and `UXCBASIC/tests.py`. The MSBASIC
+- D11. Tools: the emulator loop is in `tools/tests.py` and `SYSBAS/tests.py`. The MSBASIC
   flags are in `tools/build.py:277` and `MSBASIC/Makefile:27`.
 
 ## F: missing features
@@ -382,7 +382,7 @@ Compiler.
 - F32. String arrays. Recursion. Two-dimensional arrays. Nested `#INCLUDE`. `SUB ... REGS`.
   `DIM ... BANK n`. A `FLOAT` type.
 - F33. Warnings, a listing, a map file. The first error stops the compile.
-- F34. `ON CASE` has no help topic. `UXC-HELP.md` has no topic for CONS, PICKFILE, ARGS, BANK
+- F34. `ON CASE` has no help topic. `SYSBAS-HELP.md` has no topic for CONS, PICKFILE, ARGS, BANK
   or INI.
 
 MSBASIC, from `MSBASIC/TODO.md`.
@@ -403,7 +403,7 @@ MSBASIC, from `MSBASIC/TODO.md`.
 - T6. `tests.py:181` kills the emulator once the output is as long as the golden. Output past
   that length is never seen. An unknown `--flag` is ignored, so a typo runs the full suite.
   `--update` overwrites every golden with no diff.
-- T7. `tools/uxb.py:62` decides staleness by mtime. A hash manifest also gives the check that a
+- T7. `tools/syb.py:62` decides staleness by mtime. A hash manifest also gives the check that a
   committed COM matches its source.
 - T8. No clean target. `build/` holds 277 MB in `tests/`. `copy_into` only adds, so a renamed
   program's old file stays on the card.
@@ -427,9 +427,9 @@ MSBASIC, from `MSBASIC/TODO.md`.
   `XFMGR.PLAN.md:117,99`. `EDIT.PLAN.md:136`.
 - W6. `CLAUDE.md` says HANDOFF counts the steps since the last full suite; HANDOFF's working
   rule overrides that order.
-- W7. `UXCBASIC.PLAN.md`: lines 13, 345, 688 (PETSCII and the stock KERNAL), 718 (dead code
+- W7. `SYSBAS.PLAN.md`: lines 13, 345, 688 (PETSCII and the stock KERNAL), 718 (dead code
   removal is built), 943 (records are built), 1647 (the exit code is 255).
-  `UXCBASIC/docs/HANDOFF.md` and `MSBASIC/docs/handoff.md` are dated October.
+  `SYSBAS/docs/HANDOFF.md` and `MSBASIC/docs/handoff.md` are dated October.
   `MSBASIC/CLAUDE.md` says not to name the X16 as the target.
 - W8. VOL has no PLAN entry.
 

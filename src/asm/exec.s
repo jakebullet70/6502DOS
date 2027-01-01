@@ -140,7 +140,7 @@ api_exec:
         sta RAM_BANK
         tsx
         stx PSP_STACK
-        stz SYS_P               ; a UXCBASIC program's first SYS loads P from it
+        stz SYS_P               ; a SysBAS program's first SYS loads P from it
         jsr @start
         lda #0                  ; RTS from the program: exit code 0
         jmp exit_normal

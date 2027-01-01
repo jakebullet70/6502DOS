@@ -2,8 +2,8 @@
 ' -- HELPSYSBAS [topic | -R]
 ' -- runs HELP -F C:\sys\sysbas\HELPSYSBAS.HLP with P1$: it prints the help on the
 ' -- SysBAS topic, or with no topic lists the topic names, or with -R writes
-' -- C:\sys\sysbas\HELPSYSBAS.IDX anew. HELP gives the exit code. tools/uxchelp.py makes the
-' -- help file from UXCBASIC/help/UXC-HELP.md.
+' -- C:\sys\sysbas\HELPSYSBAS.IDX anew. HELP gives the exit code. tools/sybhelp.py makes the
+' -- help file from SYSBAS/help/SYSBAS-HELP.md.
 ' -- -H or -? as the first parameter runs HELP HELPSYSBAS. HELP that does not run prints its error
 ' -- message and gives exit code 1.
 ' --

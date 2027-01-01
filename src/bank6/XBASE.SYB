@@ -459,7 +459,7 @@ END FUNCT
 ' Reads an expression in REST at CURSOR into value 0 of the value stack: numbers, text,
 ' logicals, fields and functions, with brackets and, first to last, a unary minus, * /, + -,
 ' the compares = # < > <= >=, .NOT., .AND., .OR.. Text takes + and the compares. It stops at the
-' first character that cannot go on the expression. UXCBASIC has no recursion, so the brackets,
+' first character that cannot go on the expression. SysBAS has no recursion, so the brackets,
 ' the function calls and the order of the operators are worked with the two stacks.
 SUB EVALUATE()
   DIM CODE AS UBYTE, NEW_PRIORITY AS UBYTE, OPERATOR AS UBYTE, LENGTH AS UBYTE

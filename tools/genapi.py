@@ -9,7 +9,7 @@ inconsistent.
 
 It also writes the API_ entry, ERR_ error and FIND_ offset CONSTs into lib/DOS.SYI, between the
 lines SYI_BEGIN and SYI_END.
-It writes DOS.SYI only when that block changes, since tools/uxb.py recompiles every program that
+It writes DOS.SYI only when that block changes, since tools/syb.py recompiles every program that
 includes a newer DOS.SYI.
 """
 
@@ -59,7 +59,7 @@ def check():
         if start != offset:
             faults.append("find buffer field %s starts at %d, not %d" % (field, start, offset))
         offset = start + size
-    for name in uxi_names():
+    for name in syi_names():
         if len(name) > SYI_NAME_PART:
             faults.append("DOS.SYI name %s runs past %d characters; add it to SYI_ERROR_NAMES"
                           % (name, SYI_NAME_PART))
@@ -206,7 +206,7 @@ def api_md():
     return lines
 
 
-def uxi_constants():
+def syi_constants():
     """The CONSTs of DOS.SYI in three groups, each a list of (name, type, value)."""
     entries = [("API_" + c["name"].upper(), "UWORD", "$%04X" % (api.GATE_ENTRIES + 3 * c["number"]))
                for c in api.CALLS]
@@ -219,14 +219,14 @@ def uxi_constants():
     return [entries, errors, finds]
 
 
-def uxi_names():
-    return [name for group in uxi_constants() for name, kind, value in group]
+def syi_names():
+    return [name for group in syi_constants() for name, kind, value in group]
 
 
-def uxi_block():
+def syi_block():
     """The CONST lines for DOS.SYI, packed to SYI_WIDTH columns, a new line for each group."""
     lines = []
-    for group in uxi_constants():
+    for group in syi_constants():
         line = ""
         for name, kind, value in group:
             item = "%s AS %s = %s" % (name, kind, value)
@@ -251,7 +251,7 @@ def update_dos_syi():
     begin, end = lines.index(SYI_BEGIN), lines.index(SYI_END)
     if end < begin:
         return "lib/DOS.SYI has SYI_END before SYI_BEGIN"
-    updated = newline.join(lines[:begin + 1] + uxi_block() + lines[end:])
+    updated = newline.join(lines[:begin + 1] + syi_block() + lines[end:])
     if updated != text:
         with open(DOS_SYI, "w", encoding="utf-8", newline="") as out:
             out.write(updated)

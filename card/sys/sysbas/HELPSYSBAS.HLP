@@ -469,10 +469,10 @@ The compiler
   MESSAGES-S      Errors: Messages, S to Z
 :COMPILING
 Compiling
-  pyuxc, the compiler, runs on the PC. Run it from the UXCBASIC folder with
-  one source file:
+  pysyb, the compiler, runs on the PC. Run it from the SYSBAS folder with one
+  source file:
 
-    python pyuxc/pyuxc.py HELLO.SYB -I ../lib
+    python pysyb/pysyb.py HELLO.SYB -I ../lib
 
   - -I FOLDER adds an include folder. It may be given more than once. lib/ at
     the repo root holds BANK.SYI, CONS.SYI, DB.SYI, DOS.SYI, FLOAT.SYI,
@@ -1629,7 +1629,7 @@ The GUI library: SHOW
   - A form shown again after a MSGBOX keeps its focus and is not drawn again.
 :GUI-SIZE
 The GUI library: Size
-  The bytes of each region, from pyuxc's REGION lines. The test programs also
+  The bytes of each region, from pysyb's REGION lines. The test programs also
   hold their own test code. GUIDEMO is src/utils/guidemo/GUIDEMO.SYB.
 
     Program   Uses                 File    Rgn 1  Rgn 2  Rgn 3  Rgn 4
@@ -1666,8 +1666,8 @@ Using this help
 
     HELPSYSBAS STRINGS | MORE
 
-  The source of the help is UXCBASIC/help/UXC-HELP.md. tools/build.py makes
-  C:\sys\sysbas\HELPSYSBAS.HLP from it with tools/uxchelp.py, which holds the
+  The source of the help is SYSBAS/help/SYSBAS-HELP.md. tools/build.py makes
+  C:\sys\sysbas\HELPSYSBAS.HLP from it with tools/sybhelp.py, which holds the
   names of the topics.
 
   help/MKHELP.PY builds the pages of a second viewer. Each ## topic becomes
@@ -1675,11 +1675,11 @@ Using this help
   Each program in samples/ gets a row under EXAMPLE PROGRAMS at the end of the
   index.
 
-  Edit the markdown, then run, from the UXCBASIC folder:
+  Edit the markdown, then run, from the SYSBAS folder:
 
     python help/MKHELP.PY
 
-  MKHELP.PY and uxchelp.py stop on a cross reference to a missing topic, on a
+  MKHELP.PY and sybhelp.py stop on a cross reference to a missing topic, on a
   code line over 76 columns, and on any character outside printable ASCII.
 :IF
 IF
@@ -1965,7 +1965,7 @@ LVAL
   HELPSYSBAS STRINGS gives the rest.
 :MESSAGES
 Errors
-  The first error stops the compile. pyuxc prints the message, the line number
+  The first error stops the compile. pysyb prints the message, the line number
   and the line of the source:
 
     ?MISSING AS: B IN 1
@@ -1987,9 +1987,9 @@ Errors
   OUTSIDE, REGION SIZE CHANGED, ROMBANKS CUT LOST BYTES, RUNTIME IN RAM LOST
   BYTES, STRINGS ADDED LATE, SUBS OVERLAP, T_FAR DOES NOT END AT $FFA0.
 
-  FILE NOT FOUND: UXC.TPL.BIN, UXC.TPL.BIN DOES NOT MATCH UXC and UXC.TPL.BIN
-  IS NOT A TEMPLATE TABLE name the table of the run-time code in tpl/UXDOS.
-  Make it again with tpl/MKTPL.PY.
+  FILE NOT FOUND: SYB.TPL.BIN, SYB.TPL.BIN DOES NOT MATCH SYSBAS and
+  SYB.TPL.BIN IS NOT A TEMPLATE TABLE name the table of the run-time code in
+  tpl/UXDOS. Make it again with tpl/MKTPL.PY.
 
   More: RUNTIME, BLOCKS, MESSAGES-A, MESSAGES-C, MESSAGES-G, MESSAGES-N,
         MESSAGES-S.
@@ -2330,7 +2330,7 @@ Operators
   More: WIDTH, AND-OR.
 :OPTIONS
 Options
-  Options are switches of pyuxc, the statements ERRORS ON and ERRORS OFF, and
+  Options are switches of pysyb, the statements ERRORS ON and ERRORS OFF, and
   lines of the source that start with #. For the switches see COMPILING, and
   for the statements ERRORS.
 
@@ -2354,8 +2354,8 @@ OR
   HELPSYSBAS OPERATORS gives OR.
 :OUTPUT
 Compiling: Output
-  pyuxc prints the compiler's screen lines, then one result line. The screen
-  lines start with UXCBASIC 0.1 and COMPILING NAME.SYB.
+  pysyb prints the compiler's screen lines, then one result line. The screen
+  lines start with SysBAS 0.1 and COMPILING NAME.SYB.
 
   - On success it prints NAME.PRG and its size, then OK,NAME.PRG,size. The
     size is the bytes of the file. The exit status is 0.
@@ -2991,7 +2991,7 @@ SYS
 What SysBAS is
   SysBAS is a small compiled BASIC for the system programs and utilities of
   6502DOS. 6502DOS is a replacement ROM operating system for the Commander
-  X16, modelled on MS-DOS 2.0. pyuxc, the compiler, runs on the PC. It turns
+  X16, modelled on MS-DOS 2.0. pysyb, the compiler, runs on the PC. It turns
   one source file into a 65C02 program that calls the 6502DOS API.
 
   See HELP, TYPES and COMPILING.
@@ -3031,11 +3031,11 @@ Tags
   See STRINGS, ESCAPES.
 :TARGETS
 Targets
-  pyuxc, the compiler on the PC, makes a program for 6502DOS. The program
+  pysyb, the compiler on the PC, makes a program for 6502DOS. The program
   calls the 6502DOS API in place of the KERNAL, and does not run on the stock
   X16 ROM.
 
-    python pyuxc/pyuxc.py HELLO.SYB
+    python pysyb/pysyb.py HELLO.SYB
 
   On 6502DOS:
 
