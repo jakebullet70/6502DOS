@@ -53,6 +53,5 @@ the high scores.
 
 # ABOUT
 
-Made for the Commander X16.
-Runs on 6502DOS.
+Runs in 6502DOS on the X16.
 Written in SysBAS.
