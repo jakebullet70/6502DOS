@@ -19,6 +19,13 @@ BIN$(n)
   Returns n in binary: 8 digits below 256, else 16. n is -65535 to 65535;
   a negative n is taken mod 65536.
   PRINT BIN$(5)
+:CHAIN
+CHAIN "name.COM"[,tail$]
+  Ends BASIC and runs the program in its place. tail$ is its command line,
+  at most 63 characters. The program in memory and its variables are lost.
+  A missing file is ?FILE NOT FOUND ERROR, and BASIC goes on.
+  LOAD "name" in a program runs another BASIC program.
+  CHAIN "C:\sys\HELP.COM","DIR"
 :CHAR
 CHAR x,y,a$,c
 CHAR x,y,code,c

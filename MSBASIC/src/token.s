@@ -285,6 +285,9 @@ TOKEN2_ADDRESS_TABLE:
 .ifdef CONFIG_PALETTE
 		keyword_addr "PALETTE", SETPALETTE
 .endif
+.ifdef CONFIG_CHAIN
+		keyword_addr "CHAIN", CHAIN
+.endif
 
         .segment "DUMMY"
 KW2_COUNT := <(*-DUMMY_START-KW1_COUNT)

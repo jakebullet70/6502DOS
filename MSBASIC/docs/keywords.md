@@ -180,7 +180,7 @@ to the shell with exit code n, 0 to 255, or 0.
 pad n, 1 to 4, or -1 when there is no such pad. `GO TO` is not in that target (`CONFIG_NO_GO`, saves 17
 bytes). `POINT` is its last token of one byte, $FE.
 
-The `6502dos` target has a second keyword list (`CONFIG_TOKEN2`, 55 bytes), with `SOUND` and `PALETTE` in it. Its tokens are
+The `6502dos` target has a second keyword list (`CONFIG_TOKEN2`, 55 bytes), with `SOUND`, `PALETTE` and `CHAIN` in it. Its tokens are
 $FF and a byte from $01 to $1F, so it holds 31 keywords. It takes statements only. A keyword is one line
 behind `TOKEN2_ADDRESS_TABLE` in `token.s`, `keyword_addr "SOUND", SOUND`, and costs its name and 2 bytes.
 
@@ -190,6 +190,9 @@ voice 2. `sound.s` has the ranges.
 
 `PALETTE n,rgb` (`CONFIG_PALETTE`, 32 bytes) is in the `6502dos` target only. It sets color n, 0 to 255, to
 $RGB.
+
+`CHAIN "name.COM"[,tail$]` (`CONFIG_CHAIN`, 47 bytes) is in the `6502dos` target only. It ends BASIC and runs the
+program in its place, with the command tail tail$.
 
 `MOUSE n` and `MOUSE(n)` (`CONFIG_MOUSE`, 131 bytes) are in the `6502dos` target only, one keyword for the
 statement and the function. `MOUSE 1` turns the mouse on. `MOUSE(0)` to `MOUSE(3)` give x, y, the buttons

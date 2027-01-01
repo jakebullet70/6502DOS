@@ -4,6 +4,10 @@
 ' -- options, over the game's own pictures. A game chains to it when it starts and when it is over.
 ' -- GAMEKIT chains back to the game with the parameter PLAY, which starts it with no title.
 ' --     GAME         the path of the game without .COM: C:\games\moonbase\MOONBASE. Alone it shows the title
+' --                  A game that is no .COM has GAME.CMD, a script. GAMEKIT does not run the script: it
+' --                  starts the program of its first line, a path without .COM and then the
+' --                  parameters, and puts PLAY after them:
+' --                      C:\sys\BASIC C:\games\maze\MAZE.BAS
 ' --     SCORE N      a new score, 0 to 4294967295. One of the 10 best asks for the player's name
 ' --                  and is saved.
 ' --     OPTIONS      starts with the options and not with the scores
@@ -713,6 +717,23 @@ SUB TITLE_SCREEN()
   LOOP UNTIL NEXT_SCREEN <> SCREENS.TITLE
 END SUB
 
+' ---- The start of the game ----
+
+' Starts the game in place of this program. It returns only when it cannot, with DOS.ERROR set.
+' Trap: a shell that runs the script would stay in memory, one more for each game, and the DOS has room
+' for 4 programs.
+SUB START_GAME()
+  DIM FILE AS UWORD, SPACE AS UBYTE, LINE$ * 120
+  DOS.CHAIN(GAME$ + ".COM", " PLAY")
+  FILE = OPEN(GAME$ + ".CMD", O.READ)
+  IF FILE = NOFILE THEN RETURN
+  LINPUT #FILE, LINE$
+  CLOSE FILE
+  LINE$ = LINE$ + " PLAY"
+  SPACE = INSTR(LINE$, " ")
+  DOS.CHAIN(LEFT$(LINE$, SPACE - 1) + ".COM", MID$(LINE$, SPACE))
+END SUB
+
 ' ---- The program ----
 
 DIM ABOUT_FILE AS UWORD
@@ -765,7 +786,7 @@ LOOP UNTIL NEXT_SCREEN = SCREENS.PLAY OR NEXT_SCREEN = SCREENS.QUIT
 ' the palette back.
 VIDEO = VIDEO AND ($FF - TEXT_LAYER)
 IF NEXT_SCREEN = SCREENS.PLAY THEN
-  DOS.CHAIN(GAME$ + ".COM", " PLAY")
+  START_GAME()
   VERA.SCREEN(0)
   ARGS.FAIL(ARGS.EXIT_CODE.FAILED, DOS.ERRMSG(DOS.ERROR))
 ENDIF

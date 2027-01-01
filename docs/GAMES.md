@@ -42,6 +42,10 @@ the title with its menu, and shows and keeps the high scores and the options.
   and About only when it has an about text. Esc on the scores, the options and the about text goes to the title, and Esc on the title ends the program.
 - GAMEKIT starts the game with the tail `PLAY`. A game that starts without it chains to GAMEKIT for the title.
   When that returns there is no GAMEKIT, and the game starts.
+- A game that is no `.COM` has `NAME.CMD` in its place, a script of one line: the program without `.COM`, then its parameters, as in
+  `C:\sys\BASIC C:\games\maze\MAZE.BAS`. GAMEKIT does not run the script. It starts the program of that line itself, with `PLAY`
+  after the parameters. A shell that ran the script would stay in memory, one more for each game, and the DOS has room for 4 programs.
+- A game in BASIC reads its tail at `$0780`, a length byte and the text, and chains to GAMEKIT with `CHAIN`.
 - A game looks for it in its own folder first, then in `C:\games`. `CHAIN_GAMEKIT` in MOONBASE is the example.
 - Each game has a folder in `C:\games`, and its files are in it:
 

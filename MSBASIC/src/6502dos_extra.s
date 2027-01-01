@@ -896,27 +896,12 @@ KILL:
 ; letters, not a keyword.
 ; ----------------------------------------------------------------------------
 NAME:
-        jsr     HIO_GETNAME		; the old name
-        jsr     DOS_GIVEBACK		; DOS_BUF takes the old name
-        ldx     HIO_NAMELEN
-@copy:
-        lda     HIO_NAMELEN,x
-        sta     DOS_BUF,x
-        dex
-        bpl     @copy
+        jsr     DOS_FIRST		; the old name
         lda     #'A'
         jsr     SYNCHR
         lda     #'S'
         jsr     SYNCHR
-        jsr     HIO_GETNAME		; the new name
-        lda     #<DOS_BUF
-        sta     r0
-        lda     #>DOS_BUF
-        sta     r0+1
-        lda     #<HIO_NAMELEN
-        sta     r1
-        lda     #>HIO_NAMELEN
-        sta     r1+1
+        jsr     DOS_SECOND		; the new name
         jsr     API_RENAME
         bcc     @done
         cmp     #ERR_ACCESS
@@ -925,7 +910,7 @@ NAME:
         jmp     HIO_ERROR
 @done:
         rts
-.assert HIO_NAMEMAX < DOS_BUFMAX, error, "NAME's old name does not fit DOS_BUF"
+.assert HIO_NAMEMAX < DOS_BUFMAX, error, "DOS_FIRST's text does not fit DOS_BUF"
 
 ; ----------------------------------------------------------------------------
 ; "SAVE" STATEMENT: SAVE "name" writes the program to the file as LIST shows
@@ -975,6 +960,58 @@ SAVE_END:
         ply
         pla
         jmp     STROUT
+
+; NAME and CHAIN: evaluates the first of two strings into DOS_BUF,
+; length-prefixed.
+DOS_FIRST:
+        jsr     HIO_GETNAME
+        jsr     DOS_GIVEBACK		; DOS_BUF takes the text
+        ldx     HIO_NAMELEN
+@copy:
+        lda     HIO_NAMELEN,x
+        sta     DOS_BUF,x
+        dex
+        bpl     @copy
+        rts
+
+; Evaluates the second string into HIO_NAMELEN, and sets r0 to the first one
+; and r1 to the second. DOS_BOTH only sets r0 and r1.
+DOS_SECOND:
+        jsr     HIO_GETNAME
+DOS_BOTH:
+        lda     #<DOS_BUF
+        sta     r0
+        lda     #>DOS_BUF
+        sta     r0+1
+        lda     #<HIO_NAMELEN
+        sta     r1
+        lda     #>HIO_NAMELEN
+        sta     r1+1
+        rts
+
+.ifdef CONFIG_CHAIN
+; ----------------------------------------------------------------------------
+; "CHAIN" STATEMENT: CHAIN "name.COM"[,tail$] ends BASIC and runs the program
+; in its place, with the command tail tail$, at most 63 characters. The
+; program returns to the one that ran BASIC.COM. A file that does not open is
+; ?FILE NOT FOUND ERROR, and BASIC goes on with its sounds ended.
+; ----------------------------------------------------------------------------
+CHAIN:
+        jsr     DOS_FIRST		; the program
+        stz     HIO_NAMELEN		; no tail
+        jsr     CHRGOT
+        beq     @run
+        jsr     CHKCOM
+        jsr     HIO_GETNAME
+@run:
+.ifdef CONFIG_SOUND
+        jsr     SND_OFF
+.endif
+        jsr     DOS_BOTH
+        inc     PSP_CHAIN		; exec clears it
+        jsr     API_EXEC
+        jmp     DOS_NOTFOUND
+.endif
 
 ; ----------------------------------------------------------------------------
 ; "FILES" STATEMENT: FILES ["pattern"] lists the names that match, with

@@ -1246,3 +1246,16 @@ are allowed in this target only.
 - `HELPBAS.HLP` has the topic `PALETTE`.
 - `sim` is byte for byte as before.
 - Bank 2 holds 14531 bytes, and 1853 bytes are free.
+
+## CHAIN (+47 bytes in 6502dos)
+
+- `CHAIN "name.COM"[,tail$]`, under `CONFIG_CHAIN` (`6502dos_extra.s`), in `6502dos` only. It is the third keyword of
+  the second list. It ends BASIC and runs the program in its place, through `exec` with `PSP_CHAIN` set. The program
+  returns to the one that ran `BASIC.COM`, and takes no level of `exec`.
+- The name needs its extension. The name and the tail have at most 63 characters each, `HIO_NAMEMAX`.
+- Any failure is ?FILE NOT FOUND ERROR, and BASIC goes on. Its sounds have ended then.
+- `NAME` and `CHAIN` share `DOS_FIRST` and `DOS_BOTH`, which read two strings into `DOS_BUF` and `HIO_NAMELEN`.
+  `DOS_SECOND` is the second half for `NAME`.
+- No RAM.
+- `HELPBAS.HLP` has the topic `CHAIN`.
+- Bank 2 holds 14578 bytes, and 1806 bytes are free.

@@ -1286,7 +1286,7 @@ COPY C:\startup.old C:\startup.cmd
 
 | For | Words |
 |---|---|
-| The program | `RUN` `LIST` `NEW` `CONT` `CLEAR` `STOP` `END` `REM` `QUIT` `HELP` |
+| The program | `RUN` `LIST` `NEW` `CONT` `CLEAR` `STOP` `END` `REM` `CHAIN` `QUIT` `HELP` |
 | Files | `LOAD` `SAVE` `FILES` `NAME` `KILL` `OPEN` `CLOSE` `PRINT#` `INPUT#` `GET` `CMD` `ST` |
 | Text on the screen | `PRINT` `TAB` `POS` `CLS` `LOCATE` `COLOR` `TEXTAT` |
 | Keys, joystick, mouse | `INPUT` `GET` `KEYHELD` `JOY` `MOUSE` |

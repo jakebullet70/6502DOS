@@ -133,6 +133,4 @@ with Microsoft BASIC. Keep it updated with each new feature.
 
 Not scheduled. They need the new kernal's file calls first.
 
-- `CHAIN "name"`: load another program and run it, as a way to split programs that do not fit
-  in memory.
 - `DIR`: list the files on the disk.
