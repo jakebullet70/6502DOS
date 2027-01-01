@@ -1,6 +1,6 @@
 6502DOS is under the MIT licence in LICENSE.
 
-Programs built with UXCBASIC include its runtime, which is under the MIT licence,
+Programs built with SysBAS include its runtime, which is under the MIT licence,
 Copyright (c) 2026 Steven De George SR.
 
 Third-party code in the ROM, from x16-rom, github.com/X16Community/x16-rom, under the
@@ -85,5 +85,5 @@ Build tools in this repository:
 - tools/64tass/64tass.exe is a binary of 64tass V1.60.3243, from
   sourceforge.net/projects/tass64. It is under the GNU GPL version 2, with parts under
   the LGPL 2.0 and 2.1 and the my_getopt licence, in the files tools/64tass/LICENSE-*.
-  tools/64tass/SOURCE.md says where its source is. It assembles the UXCBASIC templates
+  tools/64tass/SOURCE.md says where its source is. It assembles the SysBAS templates
   and is not part of the ROM.

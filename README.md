@@ -4,7 +4,7 @@
 6502DOS is a replacement ROM operating system for the Commander X16, on the 65C02. MS-DOS 2.0
 is the model for its ideas: file handles, a device driver chain, a per-program header block, a
 command shell, a start-up script and scripts. The base is asm, assembled with ca65. The shell
-and the utilities are written in UXCBASIC, a compiled BASIC in this repository.
+and the utilities are written in SysBAS, a compiled BASIC in this repository.
 
 No code comes from MS-DOS. MS-DOS 2.0 is x86 code, so only its design carries over.
 
@@ -159,11 +159,11 @@ Each help program reads its topics from the card:
 C:\>HELP
 C:\>HELPBAS
 C:\>HELPXBASE
-C:\>HELPUXC
+C:\>HELPSYSBAS
 ```
 
 `HELP` covers the shell and the programs, `HELPBAS` covers BASIC, `HELPXBASE` covers
-XBASE, and `HELPUXC` covers UXCBASIC.
+XBASE, and `HELPSYSBAS` covers SysBAS.
 `XBASE` starts the dot prompt, and `XBASE name` runs the command file `name`.
 
 ## The card
@@ -171,14 +171,14 @@ XBASE, and `HELPUXC` covers UXCBASIC.
 | Path | Holds |
 |---|---|
 | `C:\startup.cmd` | The start-up script |
-| `C:\sys` | `ROMSHELL.COM`, which starts the shell in ROM; `CMDSHELL.COM`, the same shell built to run from RAM; `BASIC.COM`, which starts Microsoft BASIC in ROM bank 2; `XBASE.COM`, which starts XBASE in ROM banks 6 to 8; `HDIR`, `HELPED`, `GUIDEMO`, `SPRITEEDIT`, `SPRDEMO`; `TED`, `VIEW`, `XT`, `MORE`, `HEAD`, `TAIL`, `GREP`, `TREE`, `XCOPY`, `DELTREE`, `SUBST`, `ZIP`, `UNZIP`, `CHKDSK`, `SI`, `FONT`, `PUSHD`, `POPD`, `HELP`, `HELPBAS`, `HELPXBASE`, `HELPUXC`, `SHUTDOWN`, `RESTART`, and the commandlets `DATE`, `TIME`, `UPTIME`, `MEM`, `NETSTAT`, `NETTIME`, `DISKFREE`, `DISKINFO`, `WHERE`, `EXIST`, `REG`, `CONCOLOR`, `VOL` |
+| `C:\sys` | `ROMSHELL.COM`, which starts the shell in ROM; `CMDSHELL.COM`, the same shell built to run from RAM; `BASIC.COM`, which starts Microsoft BASIC in ROM bank 2; `XBASE.COM`, which starts XBASE in ROM banks 6 to 8; `HDIR`, `HELPED`, `GUIDEMO`, `SPRITEEDIT`, `SPRDEMO`; `TED`, `VIEW`, `XT`, `MORE`, `HEAD`, `TAIL`, `GREP`, `TREE`, `XCOPY`, `DELTREE`, `SUBST`, `ZIP`, `UNZIP`, `CHKDSK`, `SI`, `FONT`, `PUSHD`, `POPD`, `HELP`, `HELPBAS`, `HELPXBASE`, `HELPSYSBAS`, `SHUTDOWN`, `RESTART`, and the commandlets `DATE`, `TIME`, `UPTIME`, `MEM`, `NETSTAT`, `NETTIME`, `DISKFREE`, `DISKINFO`, `WHERE`, `EXIST`, `REG`, `CONCOLOR`, `VOL` |
 | `C:\sys\themes` | The fonts and color themes; `THEMED` |
 | `C:\sys\basic` | `HELPBAS.HLP` and `HELPBAS.IDX`, the BASIC help that `HELPBAS` reads |
 | `C:\sys\xbase` | `XBASE.STR`, the text of XBASE; `HELPXBASE.HLP` and `HELPXBASE.IDX`, the help that `HELPXBASE` reads; `MODSTRU.COM` and `APPFROM.COM` |
-| `C:\sys\uxcbasic` | `HELPUXC.HLP` and `HELPUXC.IDX`, the UXCBASIC help that `HELPUXC` reads |
+| `C:\sys\sysbas` | `HELPSYSBAS.HLP` and `HELPSYSBAS.IDX`, the SysBAS help that `HELPSYSBAS` reads |
 | `C:\sys\temp`, `edit`, `xt` | Data of the system and its programs |
 | `C:\source\basic` | MSBASIC sample programs |
-| `C:\source\xcbasic` | The sources of the utilities; `EDIT\EDIT.COM` and `FONTEDIT\FONTEDIT.COM`, which are still in test |
+| `C:\source\sysbas` | The sources of the utilities; `EDIT\EDIT.COM` and `FONTEDIT\FONTEDIT.COM`, which are still in test |
 | `C:\source\xbase` | XBASE programs; `bugs`, the sample |
 | `C:\apps`, `C:\games` | Empty, for your programs |
 
@@ -200,7 +200,7 @@ Building needs Windows, Python 3.13 and x16emu R49. ca65, ld65 and 64tass are in
 | `BUILDGUI.EXE` | A window to run builds and single tests, with a log pane and a Stop button |
 | `RUNCARD.BAT` | Starts x16emu in a window on `build/6502DOS.ROM`, with the card `build/6502DOS.IMG` as `C:` |
 | `RUNHOST.BAT` | Starts x16emu in a window on `build/6502DOS.ROM`, with the folder `card` as `C:`. Files saved on the X16 are files in `card` |
-| `python tools/uxchelp.py` | Writes `HELPUXC.HLP`, the UXCBASIC help on the card, from `UXCBASIC/help/UXC-HELP.md`. `build.py` runs it |
+| `python tools/uxchelp.py` | Writes `HELPSYSBAS.HLP`, the SysBAS help on the card, from `UXCBASIC/help/UXC-HELP.md`. `build.py` runs it |
 | `python tools/romspace.py` | Prints the free bytes of each ROM bank and RAM area, and the change since the last build. `build.py` runs it after the banks |
 
 The environment variable `EMU` is the path of `x16emu.exe`, for `build.py`, the tests,
@@ -219,11 +219,11 @@ its empty folders and `card/sys/temp`. Files saved on `build/6502DOS.IMG` stay i
 | `src/asm` | The ROM's asm: the boot, the console, the drivers, FAT32, the API, the monitor |
 | `src/bas`, `src/bank3` | The shell, and small programs the tests run |
 | `src/dos`, `src/scom`, `src/utils` | The utilities, the commandlets, the programs in `C:\sys` |
-| `lib` | The UXCBASIC library the programs include. `ARGS.UXI` reads a program's command line: the help switch, `P1$` to `P9$`, switches, the exit codes |
+| `lib` | The SysBAS library the programs include. `ARGS.UXI` reads a program's command line: the help switch, `P1$` to `P9$`, switches, the exit codes |
 | `card` | The whole card, `C:` |
 | `tests` | Test programs, their keys and their expected output |
 | `tools` | The build, the tests, the card writer `mksd.py`, the checker `fatcheck.py` |
-| `UXCBASIC` | The UXCBASIC compiler, pyuxc, its templates and its tests |
+| `UXCBASIC` | The SysBAS compiler, pyuxc, its templates and its tests |
 | `MSBASIC` | Microsoft BASIC for the 6502, a fork of `mist64/msbasic` |
 | `docs` | The design, the API reference, the state of the work |
 
@@ -234,7 +234,7 @@ its empty folders and `card/sys/temp`. Files saved on `build/6502DOS.IMG` stay i
 - `docs/PLAN.md`: the design.
 - `docs/API.md`: the API reference, generated by `tools/api.py`.
 - `docs/HANDOFF.md`: the state of the work.
-- `UXCBASIC/help/UXC-HELP.md`: the UXCBASIC language reference. It is in the release zip too.
+- `UXCBASIC/help/UXC-HELP.md`: the SysBAS language reference. It is in the release zip too.
 
 ## Licence
 

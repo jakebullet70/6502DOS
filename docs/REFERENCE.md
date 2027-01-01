@@ -4,7 +4,7 @@ The help text of every command. [GUIDE.md](GUIDE.md) shows how to use them, step
 
 `tools/mkref.py` makes this file from the help files on the card. Change those, not this file.
 
-**DOS:** [`HELP`](#dos-help) [`EXIST`](#dos-exist) [`DISKFREE`](#dos-diskfree) [`DISKINFO`](#dos-diskinfo) [`DATE`](#dos-date) [`TIME`](#dos-time) [`UPTIME`](#dos-uptime) [`MEM`](#dos-mem) [`NETSTAT`](#dos-netstat) [`NETTIME`](#dos-nettime) [`SI`](#dos-si) [`CONCOLOR`](#dos-concolor) [`WHERE`](#dos-where) [`REG`](#dos-reg) [`VOL`](#dos-vol) [`SHELL`](#dos-shell) [`ROMSHELL`](#dos-romshell) [`CMDSHELL`](#dos-cmdshell) [`SCRIPTS`](#dos-scripts) [`VARIABLES`](#dos-variables) [`EXPRESSIONS`](#dos-expressions) [`PRINT`](#dos-print) [`INPUT`](#dos-input) [`IF`](#dos-if) [`ENDIF`](#dos-endif) [`REPEAT`](#dos-repeat) [`ENDREP`](#dos-endrep) [`GOTO`](#dos-goto) [`GOSUB`](#dos-gosub) [`RETURN`](#dos-return) [`ONERROR`](#dos-onerror) [`EXIT`](#dos-exit) [`REM`](#dos-rem) [`RUN`](#dos-run) [`CALL`](#dos-call) [`FILES`](#dos-files) [`DIR`](#dos-dir) [`LIST`](#dos-list) [`TYPE`](#dos-type) [`COPY`](#dos-copy) [`CHDIR`](#dos-chdir) [`CD`](#dos-cd) [`DELETE`](#dos-delete) [`DEL`](#dos-del) [`MKDIR`](#dos-mkdir) [`MD`](#dos-md) [`RMDIR`](#dos-rmdir) [`RD`](#dos-rd) [`RENAME`](#dos-rename) [`REN`](#dos-ren) [`VERSION`](#dos-version) [`VER`](#dos-ver) [`SETSYS`](#dos-setsys) [`BIND`](#dos-bind) [`COLOR`](#dos-color) [`COLORS`](#dos-colors) [`CLS`](#dos-cls) [`BEEP`](#dos-beep) [`LOCATE`](#dos-locate) [`WAIT`](#dos-wait) [`PAUSE`](#dos-pause) [`PROMPT`](#dos-prompt) [`REDIRECT`](#dos-redirect) [`TO`](#dos-to) [`APPEND`](#dos-append) [`FROM`](#dos-from) [`VIEW`](#dos-view) [`EDIT`](#dos-edit) [`TED`](#dos-ted) [`XT`](#dos-xt) [`TREE`](#dos-tree) [`MORE`](#dos-more) [`HEAD`](#dos-head) [`TAIL`](#dos-tail) [`GREP`](#dos-grep) [`XCOPY`](#dos-xcopy) [`DELTREE`](#dos-deltree) [`SUBST`](#dos-subst) [`CHKDSK`](#dos-chkdsk) [`BASIC`](#dos-basic) [`XBASE`](#dos-xbase) [`HELPBAS`](#dos-helpbas) [`HELPXBASE`](#dos-helpxbase) [`HELPUXC`](#dos-helpuxc) [`HDIR`](#dos-hdir) [`HELPED`](#dos-helped) [`THEMED`](#dos-themed) [`FONT`](#dos-font) [`FONTEDIT`](#dos-fontedit) [`SPRITEEDIT`](#dos-spriteedit) [`SPRDEMO`](#dos-sprdemo) [`GUIDEMO`](#dos-guidemo) [`ZIP`](#dos-zip) [`UNZIP`](#dos-unzip) [`PUSHD`](#dos-pushd) [`POPD`](#dos-popd) [`SHUTDOWN`](#dos-shutdown) [`RESTART`](#dos-restart)
+**DOS:** [`HELP`](#dos-help) [`EXIST`](#dos-exist) [`DISKFREE`](#dos-diskfree) [`DISKINFO`](#dos-diskinfo) [`DATE`](#dos-date) [`TIME`](#dos-time) [`UPTIME`](#dos-uptime) [`MEM`](#dos-mem) [`NETSTAT`](#dos-netstat) [`NETTIME`](#dos-nettime) [`SI`](#dos-si) [`CONCOLOR`](#dos-concolor) [`WHERE`](#dos-where) [`REG`](#dos-reg) [`VOL`](#dos-vol) [`SHELL`](#dos-shell) [`ROMSHELL`](#dos-romshell) [`CMDSHELL`](#dos-cmdshell) [`SCRIPTS`](#dos-scripts) [`VARIABLES`](#dos-variables) [`EXPRESSIONS`](#dos-expressions) [`PRINT`](#dos-print) [`INPUT`](#dos-input) [`IF`](#dos-if) [`ENDIF`](#dos-endif) [`REPEAT`](#dos-repeat) [`ENDREP`](#dos-endrep) [`GOTO`](#dos-goto) [`GOSUB`](#dos-gosub) [`RETURN`](#dos-return) [`ONERROR`](#dos-onerror) [`EXIT`](#dos-exit) [`REM`](#dos-rem) [`RUN`](#dos-run) [`CALL`](#dos-call) [`FILES`](#dos-files) [`DIR`](#dos-dir) [`LIST`](#dos-list) [`TYPE`](#dos-type) [`COPY`](#dos-copy) [`CHDIR`](#dos-chdir) [`CD`](#dos-cd) [`DELETE`](#dos-delete) [`DEL`](#dos-del) [`MKDIR`](#dos-mkdir) [`MD`](#dos-md) [`RMDIR`](#dos-rmdir) [`RD`](#dos-rd) [`RENAME`](#dos-rename) [`REN`](#dos-ren) [`VERSION`](#dos-version) [`VER`](#dos-ver) [`SETSYS`](#dos-setsys) [`BIND`](#dos-bind) [`COLOR`](#dos-color) [`COLORS`](#dos-colors) [`CLS`](#dos-cls) [`BEEP`](#dos-beep) [`LOCATE`](#dos-locate) [`WAIT`](#dos-wait) [`PAUSE`](#dos-pause) [`PROMPT`](#dos-prompt) [`REDIRECT`](#dos-redirect) [`TO`](#dos-to) [`APPEND`](#dos-append) [`FROM`](#dos-from) [`VIEW`](#dos-view) [`EDIT`](#dos-edit) [`TED`](#dos-ted) [`XT`](#dos-xt) [`TREE`](#dos-tree) [`MORE`](#dos-more) [`HEAD`](#dos-head) [`TAIL`](#dos-tail) [`GREP`](#dos-grep) [`XCOPY`](#dos-xcopy) [`DELTREE`](#dos-deltree) [`SUBST`](#dos-subst) [`CHKDSK`](#dos-chkdsk) [`BASIC`](#dos-basic) [`XBASE`](#dos-xbase) [`HELPBAS`](#dos-helpbas) [`HELPXBASE`](#dos-helpxbase) [`HELPSYSBAS`](#dos-helpsysbas) [`HDIR`](#dos-hdir) [`HELPED`](#dos-helped) [`THEMED`](#dos-themed) [`FONT`](#dos-font) [`FONTEDIT`](#dos-fontedit) [`SPRITEEDIT`](#dos-spriteedit) [`SPRDEMO`](#dos-sprdemo) [`GUIDEMO`](#dos-guidemo) [`ZIP`](#dos-zip) [`UNZIP`](#dos-unzip) [`PUSHD`](#dos-pushd) [`POPD`](#dos-popd) [`SHUTDOWN`](#dos-shutdown) [`RESTART`](#dos-restart)
 
 **BASIC:** [`ABS`](#basic-abs) [`AND`](#basic-and) [`ASC`](#basic-asc) [`ATN`](#basic-atn) [`BIN$`](#basic-bin) [`CHAR`](#basic-char) [`CHR$`](#basic-chr) [`CIRCLE`](#basic-circle) [`CLEAR`](#basic-clear) [`CLOSE`](#basic-close) [`CLS`](#basic-cls) [`CMD`](#basic-cmd) [`COLOR`](#basic-color) [`CONT`](#basic-cont) [`CONTINUE`](#basic-continue) [`COS`](#basic-cos) [`DATA`](#basic-data) [`DEEK`](#basic-deek) [`DEF`](#basic-def) [`DIM`](#basic-dim) [`DO`](#basic-do) [`DOKE`](#basic-doke) [`ELSE`](#basic-else) [`END`](#basic-end) [`EXIT`](#basic-exit) [`EXP`](#basic-exp) [`FILES`](#basic-files) [`FN`](#basic-fn) [`FOR`](#basic-for) [`FRAME`](#basic-frame) [`FRE`](#basic-fre) [`GET`](#basic-get) [`GOSUB`](#basic-gosub) [`GOTO`](#basic-goto) [`HELP`](#basic-help) [`HEX$`](#basic-hex) [`IF`](#basic-if) [`INPUT`](#basic-input) [`INPUT#`](#basic-input-1) [`INSTR`](#basic-instr) [`INT`](#basic-int) [`JOY`](#basic-joy) [`KEYHELD`](#basic-keyheld) [`KILL`](#basic-kill) [`LABELS`](#basic-labels) [`LCASE$`](#basic-lcase) [`LEFT$`](#basic-left) [`LEN`](#basic-len) [`LINE`](#basic-line) [`LIST`](#basic-list) [`LOAD`](#basic-load) [`LOCATE`](#basic-locate) [`LOG`](#basic-log) [`LOOP`](#basic-loop) [`MEMCPYMV`](#basic-memcpymv) [`MEMCPYVM`](#basic-memcpyvm) [`MID$`](#basic-mid) [`MOD`](#basic-mod) [`MOUSE`](#basic-mouse) [`NAME`](#basic-name) [`NEW`](#basic-new) [`NEXT`](#basic-next) [`NOT`](#basic-not) [`ON`](#basic-on) [`OPEN`](#basic-open) [`OR`](#basic-or) [`PAUSE`](#basic-pause) [`PEEK`](#basic-peek) [`PI`](#basic-pi) [`POINT`](#basic-point) [`POKE`](#basic-poke) [`POS`](#basic-pos) [`PRINT`](#basic-print) [`PRINT#`](#basic-print-1) [`PSET`](#basic-pset) [`QUIT`](#basic-quit) [`READ`](#basic-read) [`RECT`](#basic-rect) [`REM`](#basic-rem) [`RESTORE`](#basic-restore) [`RETURN`](#basic-return) [`RIGHT$`](#basic-right) [`RND`](#basic-rnd) [`RPT$`](#basic-rpt) [`RUN`](#basic-run) [`SAVE`](#basic-save) [`SCREEN`](#basic-screen) [`SGN`](#basic-sgn) [`SHL`](#basic-shl) [`SHR`](#basic-shr) [`SIN`](#basic-sin) [`SPRITE`](#basic-sprite) [`SPRITEHIT`](#basic-spritehit) [`SQR`](#basic-sqr) [`ST`](#basic-st) [`STEP`](#basic-step) [`STOP`](#basic-stop) [`STR$`](#basic-str) [`SYS`](#basic-sys) [`TAB`](#basic-tab) [`TAN`](#basic-tan) [`TEXTAT`](#basic-textat) [`THEN`](#basic-then) [`TO`](#basic-to) [`UCASE$`](#basic-ucase) [`VAL`](#basic-val) [`VLOAD`](#basic-vload) [`VMEMSET`](#basic-vmemset) [`VPEEK`](#basic-vpeek) [`VPOKE`](#basic-vpoke) [`WAIT`](#basic-wait) [`XOR`](#basic-xor)
 
@@ -27,7 +27,7 @@ HELP [-F file] [topic | -R]
   A program with a topic here shows it for -H or -? first: TREE -? is
   HELP TREE.
   BASIC and ROMSHELL do not. A statement of the shell takes -? alone: DIR -?.
-  HELPBAS is the help of BASIC, HELPXBASE of XBASE and HELPUXC of UXCBASIC.
+  HELPBAS is the help of BASIC, HELPXBASE of XBASE and HELPSYSBAS of SysBAS.
   DISKFREE, DISKINFO, DATE, TIME, UPTIME, MEM, NETSTAT, NETTIME, VOL, WHERE
   and REG work at the prompt and in a script.
   EXIST is for scripts and prints nothing.
@@ -823,9 +823,9 @@ EDIT [name]                     (Command line only)
   Shift+F1 shows a topic of this help. Ctrl+Q ends it.
   The text holds 65535 bytes. Options, Display sets the colors and the tab
   stops, kept in C:\6502DOS.INI.
-  EDIT is in C:\source\xcbasic\EDIT, which is not on the path. TED is.
+  EDIT is in C:\source\sysbas\EDIT, which is not on the path. TED is.
   Example:
-    C:\source\xcbasic\EDIT\EDIT DOCS\README.TXT
+    C:\source\sysbas\EDIT\EDIT DOCS\README.TXT
 ```
 
 ### DOS TED
@@ -1051,20 +1051,20 @@ HELPXBASE [topic | -R]             (Command line only)
     HELPXBASE replace
 ```
 
-### DOS HELPUXC
+### DOS HELPSYSBAS
 
 ```text
-HELPUXC [topic | -R]               (Command line only)
-  Prints the help on the UXCBASIC topic, from C:\sys\uxcbasic\HELPUXC.HLP.
+HELPSYSBAS [topic | -R]            (Command line only)
+  Prints the help on the SysBAS topic, from C:\sys\sysbas\HELPSYSBAS.HLP.
   With no topic it lists the topics. Small letters are the same as capitals.
   START, LANGUAGE, COMMANDS, LIBRARIES and COMPILER list a chapter's topics.
-  HELPUXC -R remakes the topic index, C:\sys\uxcbasic\HELPUXC.IDX, after
-  HELPUXC.HLP is edited. Without a good index HELPUXC still works,
+  HELPSYSBAS -R remakes the topic index, C:\sys\sysbas\HELPSYSBAS.IDX, after
+  HELPSYSBAS.HLP is edited. Without a good index HELPSYSBAS still works,
   more slowly.
   Examples:
-    HELPUXC COMMANDS
-    HELPUXC mid$
-    HELPUXC STRINGS | MORE
+    HELPSYSBAS COMMANDS
+    HELPSYSBAS mid$
+    HELPSYSBAS STRINGS | MORE
 ```
 
 ### DOS HDIR
@@ -1157,9 +1157,9 @@ FONTEDIT [file]                 (Command line only)
   F2 saves, F3 opens, F4 saves under a new name. F5 shows the font on the
   whole screen while you edit. F6 takes characters from another font, and F7
   writes the font as ca65 source. Esc ends it.
-  FONTEDIT is in C:\source\xcbasic\FONTEDIT, which is not on the path.
+  FONTEDIT is in C:\source\sysbas\FONTEDIT, which is not on the path.
   Example:
-    C:\source\xcbasic\FONTEDIT\FONTEDIT C:\sys\themes\CP437.F08
+    C:\source\sysbas\FONTEDIT\FONTEDIT C:\sys\themes\CP437.F08
 ```
 
 ### DOS SPRITEEDIT
@@ -1200,10 +1200,10 @@ SPRDEMO                         (Command line only)
 
 ```text
 GUIDEMO                         (Command line only)
-  Shows the forms, menus, lists and dialogs a UXCBASIC program can have.
+  Shows the forms, menus, lists and dialogs a SysBAS program can have.
   F10, or Alt with a menu's letter, opens a menu. Alt with a button's letter
   presses the button. Program, Memory shows how the RAM is used.
-  Esc ends it. The source is C:\source\xcbasic\GUIDEMO\GUIDEMO.UXB.
+  Esc ends it. The source is C:\source\sysbas\GUIDEMO\GUIDEMO.UXB.
   Example:
     GUIDEMO
 ```

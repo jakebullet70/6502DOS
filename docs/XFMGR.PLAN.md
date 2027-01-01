@@ -1,7 +1,7 @@
-# XT plan: an XTree-style file manager in UXCBASIC
+# XT plan: an XTree-style file manager in SysBAS
 
 This plan ports XFMGR2, a Prog8 program at `C:\dev\CmdrX16\dos_tools\XFMGR2` (build 197), to
-UXCBASIC on 6502DOS. The port is a rewrite: Prog8's source and its KERNAL calls do not carry over.
+SysBAS on 6502DOS. The port is a rewrite: Prog8's source and its KERNAL calls do not carry over.
 Sizes are estimates until the step is built. Asm is approved for this plan.
 
 The program is `src/utils/xt/XT.UXB`. It compiles to `card/sys/XT.COM`.

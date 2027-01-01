@@ -90,8 +90,8 @@ CC65 = os.path.join(ROOT, "tools", "cc65", "bin")
 COM_FOLDER = os.path.join(TESTS, "com")
 BAS_OUT = os.path.join(ROOT, "build", "bas")
 SYS_OUT = os.path.join(ROOT, "card", "sys")
-# The programs of TRIAL_PROGRAMS in tools/build.py, from card/source/xcbasic, and where the test card has each in sys.
-TRIAL_FOLDER = os.path.join(ROOT, "card", "source", "xcbasic")
+# The programs of TRIAL_PROGRAMS in tools/build.py, from card/source/sysbas, and where the test card has each in sys.
+TRIAL_FOLDER = os.path.join(ROOT, "card", "source", "sysbas")
 TRIAL_PLACES = {"EDIT": "EDIT.COM", "FONTEDIT": "themes/FONTEDIT.COM"}
 PROGRAM_START = 0x1000
 COM_START = 0x0801

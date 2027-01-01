@@ -1,8 +1,8 @@
 # Getting started
 
-## What UXCBASIC is
+## What SysBAS is
 
-UXCBASIC is a small compiled BASIC for the system programs and utilities of
+SysBAS is a small compiled BASIC for the system programs and utilities of
 6502DOS. 6502DOS is a replacement ROM operating system for the Commander X16,
 modelled on MS-DOS 2.0. pyuxc, the compiler, runs on the PC. It turns one source
 file into a 65C02 program that calls the 6502DOS API.
@@ -11,16 +11,16 @@ See [[Using this help]], [[Types]] and [[Compiling]].
 
 ## Using this help
 
-On the X16, HELPUXC name prints a topic, and HELPUXC alone lists the names.
-HELPUXC START, LANGUAGE, COMMANDS, LIBRARIES and COMPILER each list the topics
-of one chapter. A long topic goes through MORE:
+On the X16, HELPSYSBAS name prints a topic, and HELPSYSBAS alone lists the
+names. HELPSYSBAS START, LANGUAGE, COMMANDS, LIBRARIES and COMPILER each list
+the topics of one chapter. A long topic goes through MORE:
 
 ```
-HELPUXC STRINGS | MORE
+HELPSYSBAS STRINGS | MORE
 ```
 
 The source of the help is UXCBASIC/help/UXC-HELP.md. tools/build.py makes
-C:\sys\uxcbasic\HELPUXC.HLP from it with tools/uxchelp.py, which holds the
+C:\sys\sysbas\HELPSYSBAS.HLP from it with tools/uxchelp.py, which holds the
 names of the topics.
 
 help/MKHELP.PY builds the pages of a second viewer. Each ## topic becomes one

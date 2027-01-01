@@ -9,7 +9,7 @@ HELP [-F file] [topic | -R]
   A program with a topic here shows it for -H or -? first: TREE -? is
   HELP TREE.
   BASIC and ROMSHELL do not. A statement of the shell takes -? alone: DIR -?.
-  HELPBAS is the help of BASIC, HELPXBASE of XBASE and HELPUXC of UXCBASIC.
+  HELPBAS is the help of BASIC, HELPXBASE of XBASE and HELPSYSBAS of SysBAS.
   DISKFREE, DISKINFO, DATE, TIME, UPTIME, MEM, NETSTAT, NETTIME, VOL, WHERE
   and REG work at the prompt and in a script.
   EXIST is for scripts and prints nothing.
@@ -537,9 +537,9 @@ EDIT [name]                     (Command line only)
   Shift+F1 shows a topic of this help. Ctrl+Q ends it.
   The text holds 65535 bytes. Options, Display sets the colors and the tab
   stops, kept in C:\6502DOS.INI.
-  EDIT is in C:\source\xcbasic\EDIT, which is not on the path. TED is.
+  EDIT is in C:\source\sysbas\EDIT, which is not on the path. TED is.
   Example:
-    C:\source\xcbasic\EDIT\EDIT DOCS\README.TXT
+    C:\source\sysbas\EDIT\EDIT DOCS\README.TXT
 :TED
 TED [name]                      (Command line only)
   Edits the text file name on the full screen, a smaller editor than EDIT.
@@ -703,18 +703,18 @@ HELPXBASE [topic | -R]             (Command line only)
   Examples:
     HELPXBASE
     HELPXBASE replace
-:HELPUXC
-HELPUXC [topic | -R]               (Command line only)
-  Prints the help on the UXCBASIC topic, from C:\sys\uxcbasic\HELPUXC.HLP.
+:HELPSYSBAS
+HELPSYSBAS [topic | -R]            (Command line only)
+  Prints the help on the SysBAS topic, from C:\sys\sysbas\HELPSYSBAS.HLP.
   With no topic it lists the topics. Small letters are the same as capitals.
   START, LANGUAGE, COMMANDS, LIBRARIES and COMPILER list a chapter's topics.
-  HELPUXC -R remakes the topic index, C:\sys\uxcbasic\HELPUXC.IDX, after
-  HELPUXC.HLP is edited. Without a good index HELPUXC still works,
+  HELPSYSBAS -R remakes the topic index, C:\sys\sysbas\HELPSYSBAS.IDX, after
+  HELPSYSBAS.HLP is edited. Without a good index HELPSYSBAS still works,
   more slowly.
   Examples:
-    HELPUXC COMMANDS
-    HELPUXC mid$
-    HELPUXC STRINGS | MORE
+    HELPSYSBAS COMMANDS
+    HELPSYSBAS mid$
+    HELPSYSBAS STRINGS | MORE
 :HDIR
 HDIR [d:][path] [-1..-9] [-l] [-n -e -d -s] [-t] [-a] [-c] (Command line only)
   Lists the directories and files of path, or of the current directory,
@@ -787,9 +787,9 @@ FONTEDIT [file]                 (Command line only)
   F2 saves, F3 opens, F4 saves under a new name. F5 shows the font on the
   whole screen while you edit. F6 takes characters from another font, and F7
   writes the font as ca65 source. Esc ends it.
-  FONTEDIT is in C:\source\xcbasic\FONTEDIT, which is not on the path.
+  FONTEDIT is in C:\source\sysbas\FONTEDIT, which is not on the path.
   Example:
-    C:\source\xcbasic\FONTEDIT\FONTEDIT C:\sys\themes\CP437.F08
+    C:\source\sysbas\FONTEDIT\FONTEDIT C:\sys\themes\CP437.F08
 :SPRITEEDIT
 SPRITEEDIT [file]               (Command line only)
   Edits a sheet of sprite frames, 8 to 64 pixels across and down, in 16 or
@@ -818,10 +818,10 @@ SPRDEMO                         (Command line only)
     SPRDEMO
 :GUIDEMO
 GUIDEMO                         (Command line only)
-  Shows the forms, menus, lists and dialogs a UXCBASIC program can have.
+  Shows the forms, menus, lists and dialogs a SysBAS program can have.
   F10, or Alt with a menu's letter, opens a menu. Alt with a button's letter
   presses the button. Program, Memory shows how the RAM is used.
-  Esc ends it. The source is C:\source\xcbasic\GUIDEMO\GUIDEMO.UXB.
+  Esc ends it. The source is C:\source\sysbas\GUIDEMO\GUIDEMO.UXB.
   Example:
     GUIDEMO
 :ZIP

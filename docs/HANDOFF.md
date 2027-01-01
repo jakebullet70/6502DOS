@@ -19,6 +19,21 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-01, the compiled BASIC is named SysBAS, UXCBASIC before. Step 1 of 3, built, right by the user's report, committed:
+
+- The user chose the name. SysBASIC is the BASIC of another system, SINO OS. No programming language named SysBAS was found.
+- Step 1, done: the help, the manual, README, GUIDE, PLAN and the card. `C:\source\xcbasic` is `C:\source\sysbas`, and the empty
+  `C:\source\uxcbasic` is gone from `CARD_FOLDERS` in `tools/build.py`. `C:\sys\uxcbasic` is `C:\sys\sysbas`. `HELPUXC` is `HELPSYSBAS`.
+- Step 2, later: `.UXB` becomes `.SYB` and `.UXI` becomes `.SYI`, about 490 files outside `attic`, with each `#INCLUDE`, the compiler, the
+  build and the tests.
+- Step 3, last or never: the folder `UXCBASIC`, its `uxc_*.py`, the manual's file `UXC-HELP.md`, which the release holds, the line
+  `UXCBASIC 0.1` that the compiler prints, and the comments in `src`, `lib` and the asm.
+- These keep the old name: `attic`, the history notes, `docs/REVIEW.md`, the README's notes of the old betas, and both `CLAUDE.md` files.
+- The expected outputs of `HELPSYSBAS` (the test `HELPUXC` before), `HELPSW2`, `CMDLETS` and `TED` have the new name. Git does not hold them. They
+  are edited by hand and compared with the help files, not run.
+- Trap: `"UXCBASIC"` in a path of `tools/*.py` is the folder. It stays until step 3.
+- The ROM is the same, and every program but `HELPSYSBAS.COM`. The build with `--card --force`: 32.61 s, outer 32.80 s.
+
 On 2027-01-01, `NETTIME` on X16MetalCircle (F45), built, tested on the PC, committed:
 
 - `READ_TIME` in `src/scom/NETTIME.UXB` also reads `Jan  1 15:05:09.12`, the answer of X16MetalCircle to `ATI7`. The hours are 0 to 23.
@@ -27,6 +42,7 @@ On 2027-01-01, `NETTIME` on X16MetalCircle (F45), built, tested on the PC, commi
 - Tested in X16MetalCircle's Pi 3 kernel in QEMU, without a network and with the date set in its F12 menu: a wrong date and hour of the
   RTC, 31 December to 1 January and back, midnight, noon, a day below 10, `SILENT`, no time yet, and the RTC in 2000. All are right.
   The form with the year was not run. It is right in a copy of the logic by hand, with 60 sample answers of both forms.
+- It works in QEMU by the user's report too, on 2027-01-01.
 - Not tested: the Pi 4, and the time from a time server. `NETSTAT` there prints `No network: the card has no address` without a network.
 - `NETTIME.SCOM` is 3808 bytes, 3099 before. No asm, and the ROM is the same.
 - X16MetalCircle sets the RTC from the network by itself, once a minute. It stops when a program sets the date or the hour, as `NETTIME`

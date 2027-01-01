@@ -10,7 +10,7 @@ Draft 3, 2026-10-14. `docs/HANDOFF.md` gives what is built. Section 13 lists wha
   language is BASIC (section 8).
 - One user, and one program runs at a time. A program can run another and get its exit code.
 - The base system is asm, assembled with ca65.
-- Everything above the base is written in UXCBASIC.
+- Everything above the base is written in SysBAS.
 - No code comes from MS-DOS, FreeDOS. MS-DOS 2.0 is x86 code, so only its design
   carries over.
 - 6502DOS is under the MIT licence, in `LICENSE`. Code ported from x16-rom keeps its BSD-2
@@ -25,11 +25,11 @@ The layers follow MS-DOS's split into `IO.SYS`, `MSDOS.SYS` and `COMMAND.COM`.
 | Layer | Part (MS-DOS part) | Language | Contents |
 |---|---|---|---|
 | 0 | `IO.SYS` | asm, about 2–4 KB | Reset, vectors, IRQ and NMI entry, the syscall gate, `jsrfar`, bank switching, the built-in drivers' inner loops: SPI and I2C bits, the 512-byte sector copy, the VERA glyph write |
-| 1 | `UXDOS.SYS` (`MSDOS.SYS`) | asm first, then UXCBASIC | The system file table, handles, path parsing, drives and current directories, FAT32, the bank allocator, the driver chain, `exec` and `exit` |
-| 2 | `SYSINIT`, the shell and the utilities (`COMMAND.COM`) | UXCBASIC from the start | `SYSINIT`, `CMDSHELL`, scripts, the commandlets, `DEBUG` |
+| 1 | `UXDOS.SYS` (`MSDOS.SYS`) | asm first, then SysBAS | The system file table, handles, path parsing, drives and current directories, FAT32, the bank allocator, the driver chain, `exec` and `exit` |
+| 2 | `SYSINIT`, the shell and the utilities (`COMMAND.COM`) | SysBAS from the start | `SYSINIT`, `CMDSHELL`, scripts, the commandlets, `DEBUG` |
 
-- Layer 1 is written in asm until UXCBASIC has the features in section 12. Each part then moves
-  to UXCBASIC one at a time, and its tests stay the same.
+- Layer 1 is written in asm until SysBAS has the features in section 12. Each part then moves
+  to SysBAS one at a time, and its tests stay the same.
 - `SYSINIT.COM` runs at boot. It reads `CONFIG.SYS`, loads the `DEVICE=` drivers, sets `FILES=`,
   and runs the `SHELL=` program.
 - `DEBUG.COM` is the full monitor. The asm monitor in ROM is the bring-up tool.
@@ -38,28 +38,28 @@ The layers follow MS-DOS's split into `IO.SYS`, `MSDOS.SYS` and `COMMAND.COM`.
 
 | Part | Language | Needs |
 |---|---|---|
-| `SYSINIT`, `CMDSHELL`, scripts, the commandlets, `DEBUG` | UXCBASIC | nothing new |
-| Path splitting, drive letters, 8.3 names, wildcard matching | UXCBASIC `.UXI` | nothing new |
-| The bank allocator: the owner table | UXCBASIC `.UXI` | nothing new: `POKE 0, bank`, then `ContentsAt($A000 + n)` |
-| Walking the driver chain and calling a vector | UXCBASIC `.UXI` | nothing new: `SYS P%` takes a variable address |
-| FAT32: cluster maths, file sizes, `seek` | UXCBASIC | `LONG`, section 12 item 2 |
-| The system file table in bank 0, and the drive table | UXCBASIC | records, item 1, and `DIM ... AT ... BANK`, item 3 |
-| The API entries in the jump table | UXCBASIC | `SUB ... REGS`, item 5 |
-| Layer 1 in ROM | UXCBASIC | ROM-able output, item 6 |
-| Loadable drivers that the kernel calls | UXCBASIC | items 4 and 5 |
-| The `exec` and `exit` swap | UXCBASIC | item 6. The code must lie outside `$0801–$9EFF`, the range it swaps. |
+| `SYSINIT`, `CMDSHELL`, scripts, the commandlets, `DEBUG` | SysBAS | nothing new |
+| Path splitting, drive letters, 8.3 names, wildcard matching | SysBAS `.UXI` | nothing new |
+| The bank allocator: the owner table | SysBAS `.UXI` | nothing new: `POKE 0, bank`, then `ContentsAt($A000 + n)` |
+| Walking the driver chain and calling a vector | SysBAS `.UXI` | nothing new: `SYS P%` takes a variable address |
+| FAT32: cluster maths, file sizes, `seek` | SysBAS | `LONG`, section 12 item 2 |
+| The system file table in bank 0, and the drive table | SysBAS | records, item 1, and `DIM ... AT ... BANK`, item 3 |
+| The API entries in the jump table | SysBAS | `SUB ... REGS`, item 5 |
+| Layer 1 in ROM | SysBAS | ROM-able output, item 6 |
+| Loadable drivers that the kernel calls | SysBAS | items 4 and 5 |
+| The `exec` and `exit` swap | SysBAS | item 6. The code must lie outside `$0801–$9EFF`, the range it swaps. |
 | Reset, the vectors, IRQ and NMI entry, the gate, `jsrfar`, bank switching | asm | |
 | The SPI and I2C bits, the 512-byte sector copy, the VERA glyph write | asm | |
 | The copy loop of `xms_move` | asm | |
 | Code that runs inside an IRQ: the keyboard scan, the tick | asm | |
 
-- Code that runs inside an IRQ stays asm. A UXCBASIC `SUB` is not re-entrant.
-- Compiled UXCBASIC is larger than asm. Layer 1 in UXCBASIC spans more than one 16 KB ROM bank,
+- Code that runs inside an IRQ stays asm. A SysBAS `SUB` is not re-entrant.
+- Compiled SysBAS is larger than asm. Layer 1 in SysBAS spans more than one 16 KB ROM bank,
   and its calls between banks go through `jsrfar`.
 
 ### `DOS.UXI`
 
-The UXCBASIC library is the folder `lib/`. Each file holds one namespace of the same name. A
+The SysBAS library is the folder `lib/`. Each file holds one namespace of the same name. A
 `BIND` renames a built-in into its namespace.
 
 | File | Namespace | Holds |
@@ -77,7 +77,7 @@ The UXCBASIC library is the folder `lib/`. Each file holds one namespace of the 
 | `lib/GUI.UXI` | `GUI` | GUI Forms, the text-mode user interface: forms, fields, buttons, menus, dialogs, lists; it runs from regions 1 to 4; include `KEYS.UXI` and `VERA.UXI` first |
 | `lib/PICKFILE.UXI` | `GUI` | `GUI.PICKFILE`, a dialog that picks a file, after MS-DOS EDIT's Open dialog, and `GUI.PICKMANAGE`, the same with the keys of a file manager; include `KEYS.UXI`, `DOS.UXI`, `BANK.UXI`, `VERA.UXI` and `GUI.UXI` first |
 
-- Every UXCBASIC program in 6502DOS calls the API through `DOS.UXI`. Each call goes to the
+- Every SysBAS program in 6502DOS calls the API through `DOS.UXI`. Each call goes to the
   6502DOS jump table through `SYS`.
 - `tools/genapi.py` writes the `API_` constants of `DOS.UXI`, one for each call's entry,
   between two marker lines. The rest of the file is written by hand.
@@ -103,7 +103,7 @@ The UXCBASIC library is the folder `lib/`. Each file holds one namespace of the 
 | `$00` | RAM bank select (hardware) |
 | `$01` | ROM bank select (hardware) |
 | `$02–$21` | `r0–r15`, the API registers, laid out as in the stock KERNAL |
-| `$22–$7F` | the program. The UXCBASIC runtime uses `$22–$4F`, and `$50–$7F` is free |
+| `$22–$7F` | the program. The SysBAS runtime uses `$22–$4F`, and `$50–$7F` is free |
 | `$80–$A8` | the kernel (Kernel zero page, below) |
 | `$A9–$FF` | the program |
 | `$0100–$01FF` | 6502 stack |
@@ -113,7 +113,7 @@ The UXCBASIC library is the folder `lib/`. Each file holds one namespace of the 
 | `$0300–$0309` | free |
 | `$030A` | `SHARED_HEAP`: the RAM bank of VARBANK (String heaps, below) |
 | `$030B` | the bell's volume |
-| `$030C–$030F` | the A, X, Y and P bytes of UXCBASIC's `SYS` |
+| `$030C–$030F` | the A, X, Y and P bytes of SysBAS's `SYS` |
 | `$0310–$033F` | the gate code |
 | `$0340–$03FF` | the call entries, 3 bytes each: room for 64 calls |
 | `$0400–$07FF` | the program. `exec` writes the command tail at `$0780` and the byte at `$0701` before the start (section 7) |
@@ -125,9 +125,9 @@ The UXCBASIC library is the folder `lib/`. Each file holds one namespace of the 
 | `$C000–$FFFF` ROM bank 0 | kernel core and the vectors. `$FFCF` and `$FFD2` jump to `con_in` and `con_out`, and `$FFF6–$FFF9` hold `MIST` (section 10) |
 | `$C000–$FFFF` ROM bank 1 | the FAT32 library, the kernel's file calls on it, and its glue to the SD driver |
 | `$C000–$FFFF` ROM bank 2 | MSBASIC, started by `BASIC.COM` |
-| `$C000–$FFFF` ROM banks 3 and 4 | the UXCBASIC program in `src/bank3`, the shell `ROMSHELL`, started by its `.COM` stub |
+| `$C000–$FFFF` ROM banks 3 and 4 | the SysBAS program in `src/bank3`, the shell `ROMSHELL`, started by its `.COM` stub |
 | `$C000–$FFFF` ROM bank 5 | the DB library, call 57, MSBASIC's float, call 58, call 61, `vera`, call 62, `gfx`, the font, and the setup of the screen |
-| `$C000–$FFFF` ROM banks 6 to 8 | the UXCBASIC program in `src/bank6`, `DB`, started by `XBASE.COM` |
+| `$C000–$FFFF` ROM banks 6 to 8 | the SysBAS program in `src/bank6`, `DB`, started by `XBASE.COM` |
 | `$C000–$FFFF` ROM banks 9 and up | not in the image yet |
 
 The ROM image holds banks 0 to 8: 9 banks, 147456 bytes.
@@ -166,9 +166,9 @@ VRAM:
   drops the bank and goes to the monitor in bank 0.
 - Trap: the kernel runs in ROM bank 0 or 1, so an address it gets in `$C000–$FFFF` reads
   that bank. A program in another ROM bank passes the kernel no pointer into its own code, and
-  its IRQ hook cannot lie in that bank. A UXCBASIC program there uses `#DATA`, which copies its
+  its IRQ hook cannot lie in that bank. A SysBAS program there uses `#DATA`, which copies its
   string literals to RAM.
-- Trap: UXCBASIC's `SYS` loads A, X, Y and P from `$030C–$030F` and stores them back. The gate
+- Trap: SysBAS's `SYS` loads A, X, Y and P from `$030C–$030F` and stores them back. The gate
   and the vectors must not use those four bytes.
 - Trap: `$01` reads back as noise until code writes it. Reset writes 0 to it before the gate
   saves it.
@@ -203,9 +203,9 @@ that it selects itself.
 - The kernel's calls keep `$00`. A call reads and writes the caller's buffers with the
   caller's bank selected, so a path or a buffer may lie at `$A000–$BFFF`.
 - `bank_call`, call 51, calls the routine at `r0` with RAM bank A selected, then selects the
-  caller's bank again. X goes in; A, X, Y and carry come back. UXCBASIC's
+  caller's bank again. X goes in; A, X, Y and carry come back. SysBAS's
   `#REGION_SLOT` runs code from RAM banks through it.
-- `lib/BANK.UXI` names the bank calls for UXCBASIC: `BANK.ALLOC`, `FREE`, `FREE_COUNT`, `USE`,
+- `lib/BANK.UXI` names the bank calls for SysBAS: `BANK.ALLOC`, `FREE`, `FREE_COUNT`, `USE`,
   `CURRENT`, `GET_BYTE`, `PUT_BYTE`, `FAR_CALL`.
 - `exit` frees each bank whose owner is the ending program's exec depth plus 1. The scan of 256
   bytes takes about 4400 cycles.
@@ -565,7 +565,7 @@ Drivers follow MS-DOS 2.0's device drivers.
   after, or the interrupt breaks its transfer. RESTART and SHUTDOWN do.
 - An extended key gives two characters, as in MS-DOS: 0, then its IBM PC BIOS scan code.
   `docs/API.md` lists the codes under `con_in`.
-- Trap: UXCBASIC's `GETKEY()` gives 0 both for no key and for an extended key's first
+- Trap: SysBAS's `GETKEY()` gives 0 both for no key and for an extended key's first
   character. A `GETKEY()` poll then takes the scan code for a plain character: Up's $48 is `H`.
   A program polls `con_status` until a key waits, then reads `GETKEY()`, and after a 0 reads
   `GETKEY()` again for the scan code.
@@ -591,7 +591,7 @@ Drivers follow MS-DOS 2.0's device drivers.
 ## 7. Programs
 
 - A `.COM` file loads at `$0801`, as an MS-DOS `.COM` file loads at offset `100h`. A relocatable
-  format, like MS-DOS's `.EXE`, comes later with UXCBASIC's relocatable output (UXCBASIC plan §5).
+  format, like MS-DOS's `.EXE`, comes later with SysBAS's relocatable output (SysBAS plan §5).
 - A `.COM` file starts with its load address, which must be `$0801`: else `exec` gives error 11.
   The rest loads at `$0801`, up to `$9EFF`.
 - A file that fills `$0801–$9EFF` stays open, and bit 7 of `exec_open`, in the kernel's zero
@@ -599,9 +599,9 @@ Drivers follow MS-DOS 2.0's device drivers.
   where the last read ended, and gives the count read in `r1`. A count of 0 closes the file.
   With no file open it gives error 6.
 - The file closes when the program ends and when it calls `exec`.
-- UXCBASIC's `R_RGLOAD` copies the part of a region's image below `$9F00` to its bank and reads
+- SysBAS's `R_RGLOAD` copies the part of a region's image below `$9F00` to its bank and reads
   the rest with `exec_rest`. `T_RGEND` closes the file after the last region.
-- A program that starts with a BASIC line `SYS n`, as a UXCBASIC program does, starts at `n`. Any
+- A program that starts with a BASIC line `SYS n`, as a SysBAS program does, starts at `n`. Any
   other program starts at `$0801`.
 - The PSP at `$0200`:
 
@@ -636,7 +636,7 @@ Drivers follow MS-DOS 2.0's device drivers.
   `$A000–$BFFF`.
 - The run belongs to the parent, so `exit` of the child does not free it. The parent frees it
   when the copy back ends.
-  `exec` sets a child's `PSP_TOP` to the page of `$9EFF`; a UXCBASIC program sets its own at
+  `exec` sets a child's `PSP_TOP` to the page of `$9EFF`; a SysBAS program sets its own at
   start-up (section 12). `exec` copies no page past `$9EFF`, whatever `PSP_TOP` holds.
 - `PSP_TOP` is 0 when boot runs the shell, so that save is 2 pages.
   The monitor's `PSP_TOP` is the page of `$9EFF`.
@@ -689,7 +689,7 @@ Drivers follow MS-DOS 2.0's device drivers.
   - A get, with carry set, gives the mode in A and the flag in X, and clears the flag. A set,
     with carry clear, takes the mode in A; a mode above 2 gives error 13.
   - `con_status` checks for Ctrl+C, in the key queue and in the keycode ring. Ctrl+C is seen only
-    while a program asks for a key: `con_status`, `con_in`, `con_line`, UXCBASIC's `GETKEY`.
+    while a program asks for a key: `con_status`, `con_in`, `con_line`, SysBAS's `GETKEY`.
   - `BREAK_END` ends the program from inside any call: the stack goes back to the pointer at
     PSP offset `$00`.
   - Vectors 1 and 2 of `getvect` and `setvect`, the break handler and the disk error handler, give
@@ -704,7 +704,7 @@ KERNAL entries:
 
 ## 8. The shell
 
-- The shell is one UXCBASIC program, `src/bas/CMDSHELL.UXI`. `ROMSHELL` runs it from ROM banks
+- The shell is one SysBAS program, `src/bas/CMDSHELL.UXI`. `ROMSHELL` runs it from ROM banks
   3 and 4. `CMDSHELL.COM`, on the boot drive, is the same shell built to run from RAM.
   `SHELL=` in `CONFIG.SYS` names another.
 - After the banner the ROM runs `C:\sys\ROMSHELL.COM`, a 9-byte stub that starts the shell in ROM
@@ -779,7 +779,7 @@ Short names:
 
 ### Variables
 
-- `A` to `Z` are numbers: signed 16-bit, UXCBASIC's `WORD`.
+- `A` to `Z` are numbers: signed 16-bit, SysBAS's `WORD`.
 - `A$` to `Z$` are strings of up to 255 characters. Their text lies in VARBANK (section 3), and
   their 26 descriptors in the shell's RAM.
 - A number prints with no spaces around it: `PRINT 42` gives `42`.
@@ -1029,7 +1029,7 @@ Short names:
 
 ### Commandlets
 
-- These stay out of the shell, as `.SCOM` UXCBASIC programs: `EXIST`, `DISKFREE`, `DISKINFO`,
+- These stay out of the shell, as `.SCOM` SysBAS programs: `EXIST`, `DISKFREE`, `DISKINFO`,
   `DATE`, `TIME`, `UPTIME`, `WHERE`, `MEM`, `NETSTAT`, `NETTIME`. There is no `FORMAT` and no `MOUNT`.
 - `HELP` is a DOS utility, `HELP.COM`, not a commandlet.
 - Both lie in the card's folder `\DOS`. `PATH$` is empty at boot, so the shell finds them only
@@ -1290,19 +1290,19 @@ Short names:
   - `HELPXBASE.HLP` has the format of `HELP.HLP`, with LF line ends. Its source is
     `card/sys/xbase/HELPXBASE.HLP`. `HELPXBASE -R` writes its index, `HELPXBASE.IDX`.
   - No help for the topic gives exit code 1, and no `HELPXBASE.HLP` exit code 2.
-- `HELPUXC [topic]` is a DOS utility, `HELPUXC.COM`, from `src/dos/HELPUXC.UXB`. It prints the help
-  on a UXCBASIC topic from `C:\sys\uxcbasic\HELPUXC.HLP`, and with no topic lists the topics.
-  - `HELPUXC.HLP` has the format of `HELP.HLP`, with LF line ends. `tools/uxchelp.py` writes it in
+- `HELPSYSBAS [topic]` is a DOS utility, `HELPSYSBAS.COM`, from `src/dos/HELPSYSBAS.UXB`. It prints
+  the help on a SysBAS topic from `C:\sys\sysbas\HELPSYSBAS.HLP`, and with no topic lists the topics.
+  - `HELPSYSBAS.HLP` has the format of `HELP.HLP`, with LF line ends. `tools/uxchelp.py` writes it in
     each build from `UXCBASIC/help/UXC-HELP.md`, and holds the names of the topics and the keywords.
-    A change made in `HELPUXC.HLP` itself is lost in the next build.
+    A change made in `HELPSYSBAS.HLP` itself is lost in the next build.
   - `START`, `LANGUAGE`, `COMMANDS`, `LIBRARIES` and `COMPILER` list the topics of a chapter.
-  - No help for the topic gives exit code 1, and no `HELPUXC.HLP` exit code 2.
+  - No help for the topic gives exit code 1, and no `HELPSYSBAS.HLP` exit code 2.
 - The utilities lie in the card's folder `\sys`, each with its source in
-  `\source\xcbasic\FOLDER`. The build compiles each `src/utils/FOLDER/NAME.UXB` to
-  `card/sys/NAME.COM`, and copies each `src/utils/FOLDER` to `card/source/xcbasic/FOLDER`.
+  `\source\sysbas\FOLDER`. The build compiles each `src/utils/FOLDER/NAME.UXB` to
+  `card/sys/NAME.COM`, and copies each `src/utils/FOLDER` to `card/source/sysbas/FOLDER`.
   `card/startup.cmd` puts `C:\sys` in `PATH$`.
 - The card's folders: `sys`, with `sys/temp`, `sys/basic`, `sys/xbase` and `sys/edit`; `source`,
-  with `source/basic`, `source/xcbasic` and `source/xbase`; `apps`; `games`. `sys` holds the
+  with `source/basic`, `source/sysbas` and `source/xbase`; `apps`; `games`. `sys` holds the
   programs, the fonts and the themes, and its subfolders hold data.
 - `HDIR [d:][path] [-1..-9] [-l] [-n] [-e] [-d] [-s] [-t] [-a] [-c]` is a utility,
   `HDIR.COM`, for the command line. It lists a directory as a grid in colors, after HotDIR
@@ -1466,8 +1466,8 @@ Command history:
 | ca65, ld65 V2.19 | `tools/cc65/bin`, in the repo, zlib licence |
 | x16emu R49 | `C:\8bitProgramming\x16emu\x16emu.exe` |
 | Python 3.13 | `C:\Users\Admin\AppData\Local\Programs\Python\Python313\python.exe` |
-| UXCBASIC | `UXCBASIC/`; its compiler pyuxc, in `UXCBASIC/pyuxc/`, runs on the PC |
-| 64tass 1.60 | `tools/64tass`, for the UXCBASIC templates |
+| SysBAS | `UXCBASIC/`; its compiler pyuxc, in `UXCBASIC/pyuxc/`, runs on the PC |
+| 64tass 1.60 | `tools/64tass`, for the SysBAS templates |
 
 Folders:
 
@@ -1475,7 +1475,7 @@ Folders:
 |---|---|
 | `src/asm/` | layer 0 and the asm parts of layer 1 |
 | `src/bas/` | the shell and the programs the tests run |
-| `lib/` | the UXCBASIC library (section 2, `DOS.UXI`) |
+| `lib/` | the SysBAS library (section 2, `DOS.UXI`) |
 | `src/scom/` | the commandlets and `SCOM.UXI` |
 | `src/dos/` | the DOS utilities and their text files |
 | `src/utils/` | the utilities, a folder each, for the card's `\sys` |
@@ -1552,7 +1552,7 @@ Folders:
 - The emulator's host file system needs the stock KERNAL. 6502DOS reads files only from the SD
   card image.
 - `tests.py` boots a test ROM headless and compares what it prints with a golden file, as in
-  UXCBASIC. A test that has not printed its whole golden file within 5 s fails.
+  SysBAS. A test that has not printed its whole golden file within 5 s fails.
 - `tests.py --update` runs each test for 4.5 s (`UPDATE_SECONDS`) and writes `NAME.OUT` from
   what it printed.
 - The test output channel is `x16emu -echo raw`. It prints A each time the PC reaches `$FFD2`,
@@ -1595,9 +1595,9 @@ Each step boots and shows something, and each has a test.
 4. Reading files: the SD block driver, FAT32 read, drive letters, `findfirst`, and `DIR` and
    `TYPE` in the monitor.
 5. Programs: `exec`, `exit`, the PSP with its command tail, and the KERNAL console entries.
-   A UXCBASIC "hello" runs from the SD card and prints its command tail.
+   A SysBAS "hello" runs from the SD card and prints its command tail.
    5b. The KERNAL file entries: `SETLFS`, `SETNAM`, `OPEN`, `CLOSE`, `CHKIN`, `CHKOUT`, `CLRCHN`,
-   `READST`, `LKUPLA`, and logical file 15. A UXCBASIC program reads a file.
+   `READST`, `LKUPLA`, and logical file 15. A SysBAS program reads a file.
 6. CBM DOS leaves. A program works with handles only: no device numbers, logical files,
    secondary addresses, command channel, status lines, `@0:NAME,S,W` names or `$` listings.
    6a. `lib/DOS.UXI`: each call goes to the jump table at `$0340` through `SYS`, with
@@ -1606,12 +1606,12 @@ Each step boots and shows something, and each has a test.
    6b. The kernel's file calls, each with a test: the current directory of each drive with `.`
        and `..` (`chdir`, `getcwd`); `seek`; FAT32 write (`write` to a file, `create`); `delete`,
        `rename`, `mkdir`, `rmdir`, `diskfree`; `dup`, `dup2`; `ioctl` input status (MS-DOS 44h
-       subfunction 6), which UXCBASIC's `EOF` uses.
+       subfunction 6), which SysBAS's `EOF` uses.
    6c. The stock harness goes: the stock `DOS.UXI`, the stock tests, the stock branch of
        `tools/tests.py`, and the folder choice in `tools/uxb.py`.
-   6d. A 6502DOS target in pyuxc (UXCBASIC plan section 5).
+   6d. A 6502DOS target in pyuxc (SysBAS plan section 5).
        - pyuxc compiles for 6502DOS. The stock ROM is not supported; `compile_file`'s
-         `target` is `"stock"` in UXCBASIC's `compare.py` only.
+         `target` is `"stock"` in SysBAS's `compare.py` only.
        - `tpl/MKTPL.PY` builds a second table, `tpl/UXDOS/UXC.TPL.BIN`, with `tpl/UXDOS/SYS.ASM`
          and `tpl/UXDOS/R-FILE.ASM`. Its record ids are the stock table's.
        - `OPEN` passes the name as it is. It calls `open` with access 0 for `O.READ`, `create`
@@ -1623,7 +1623,7 @@ Each step boots and shows something, and each has a test.
        - The startup and exit drop the `$0372` charset save and the screen rewrite. `END` calls
          `exit` with code 0, and `END code` with that code. A run-time error exits with code 255.
        - Calls 40 to 42, `con_out`, `con_in` and `con_cursor`, are in the jump table.
-       - UXCBASIC's `tests.py` runs its tests on this ROM.
+       - SysBAS's `tests.py` runs its tests on this ROM.
    6e. The KERNAL entries leave the ROM: the file entries, the PSP's `$30–$45`, `CHANNEL_CMD`,
        `tests/KERNAL.*`, and `CHROUT`, `CHRIN`, `GETIN`, `PLOT`, `screen_set_charset` and the
        `$0372` byte. In their place:
@@ -1641,7 +1641,7 @@ Each step boots and shows something, and each has a test.
        `con_out` through `$FFD2`, and `MIST` stays at `$FFF6`, for x16emu's `-bas` and `-echo`
        (section 10). Those addresses are not API. Call 16 stays free, so the calls after it keep
        their numbers.
-       UXCBASIC's tests that called `$FFD2`, or wrote the sector buffer at `$0400` or the kernel
+       SysBAS's tests that called `$FFD2`, or wrote the sector buffer at `$0400` or the kernel
        variables at `$0600`, moved to `pyuxc/cases`, where they match their GPC golden. Their
        copies in `tests/` call `con_out` at `$03B8` and use `$9E00–$9E11`, the top of program RAM:
 
@@ -1656,7 +1656,7 @@ Each step boots and shows something, and each has a test.
        | `RECORD2` | `RECSTR` |
 
        `ERRSYS` keeps `SYS $FFD2` and `ERRATKIND` keeps `AT $0400`: neither compiles, so neither
-       runs. `ZP_MODE` (`$27`) is defined in UXCBASIC's stock table only.
+       runs. `ZP_MODE` (`$27`) is defined in SysBAS's stock table only.
    Order: 6a, then 6b and 6d, 6c when 6b is done, 6e when 6d is done.
 7. `CMDSHELL`, the BASIC shell of section 8, built with the one `DOS.UXI`:
    7a. `PRINT` of strings and numbers, `CLS`, `VERSION`, `END`. They replace the first 7a's
@@ -1671,7 +1671,7 @@ Each step boots and shows something, and each has a test.
        7e2. Labels, `GOTO`, `GOSUB`, `RETURN`.
        7e3a. `IF` and `ENDIF`, with the six comparisons.
        7e3b. `REPEAT` and `ENDREP`, on the stack `GOSUB` uses.
-       7e4. The shell's chains on one value become UXCBASIC's `SELECT CASE`.
+       7e4. The shell's chains on one value become SysBAS's `SELECT CASE`.
    7f. `SETSYS`, `BIND`, `PROMPT$`, `EDITOR$`.
    7g. `TO`, `APPEND`, `FROM`, and the pipe.
    7h. `LOCATE`, `BEEP`, `WAIT`, `PAUSE`, `COLOR`.
@@ -1681,17 +1681,17 @@ Each step boots and shows something, and each has a test.
        `GREP`, `XCOPY`, `HELPBAS` and `HELPXBASE`, and the utility `HDIR`, follow, one a part.
 8. `SYSINIT.COM` with `CONFIG.SYS` and `DEVICE=`. Until then the ROM runs `C:\sys\ROMSHELL.COM`
    itself (section 8).
-9. Layer 1 moves to UXCBASIC, one part at a time, as the compiler features land. The parts that
+9. Layer 1 moves to SysBAS, one part at a time, as the compiler features land. The parts that
    need nothing new (section 2) are written as `.UXI` libraries first and tested on 6502DOS.
 10. The bank allocator: `bank_alloc` and `bank_free`, `exec`'s saves from it, `str_heap`'s
     check of the owner, `MEM`, then `keep`. Extended memory blocks, `xms_alloc`, `xms_free` and
-    `xms_move`, follow when a RAM disk or a UXCBASIC array that spans banks needs them.
+    `xms_move`, follow when a RAM disk or a SysBAS array that spans banks needs them.
 
-## 12. What UXCBASIC needs
+## 12. What SysBAS needs
 
-Steps 0 to 8 need nothing new from UXCBASIC but the 6502DOS target of step 6d. A program reads its command tail at `$0780` with
+Steps 0 to 8 need nothing new from SysBAS but the 6502DOS target of step 6d. A program reads its command tail at `$0780` with
 `PEEK`. Section 2 lists which parts need which feature. Step 9 needs these features. They are in
-the UXCBASIC plan, section 5, in this order:
+the SysBAS plan, section 5, in this order:
 
 1. **Records with `AT`.** `TYPE ... END TYPE` declares a record of `BYTE`, `WORD` and
    `STRING * n` fields. A record at a fixed address describes a kernel table: an SFT entry, a
@@ -1719,21 +1719,21 @@ the UXCBASIC plan, section 5, in this order:
    `#ROMBANKS first, second [, third]` splits a program across two or three ROM banks.
 7. **Relocatable output.**
 
-`LONG` and records are the features being written in UXCBASIC now.
+`LONG` and records are the features being written in SysBAS now.
 
 pyuxc's `#REGION_SLOT n` runs a program's `SUB`s from RAM banks at `$A000`, a bank a region,
 through `bank_call` (section 3).
 
-Layer 1 does not need arrays that span RAM banks, in the UXCBASIC plan section 5. Programs use
+Layer 1 does not need arrays that span RAM banks, in the SysBAS plan section 5. Programs use
 them for data larger than 8 KB, and on 6502DOS their banks come from one extended memory block
 (section 3).
 
-pyuxc compiles for 6502DOS (step 6d). The stock ROM is not supported. UXCBASIC's tests run on
+pyuxc compiles for 6502DOS (step 6d). The stock ROM is not supported. SysBAS's tests run on
 the 6502DOS ROM. A program's start-up stores the page of the end of its variables in `PSP_TOP`
 (section 7), with the template `T_TOP`: 5 bytes.
 
-The UXCBASIC compiler is pyuxc, in Python, and programs are compiled on the PC and copied to the
-SD card image. The GPC BASIC compiler is frozen. The compiler runs on 6502DOS only once UXCBASIC
+The SysBAS compiler is pyuxc, in Python, and programs are compiled on the PC and copied to the
+SD card image. The GPC BASIC compiler is frozen. The compiler runs on 6502DOS only once SysBAS
 is self-hosted. UXCEDIT is GPC BASIC, and the GPC runtime needs the stock KERNAL, so it does not
 run on 6502DOS.
 
@@ -1761,7 +1761,7 @@ change.
 - Graphics, sound and loadable drivers: not before step 5 works.
 - The 65C816: not in the first version.
 - What `xms_move` does when the source and the destination overlap.
-- How a program reads the bank list of a block, for a UXCBASIC array that spans banks.
+- How a program reads the bank list of a block, for a SysBAS array that spans banks.
 - String heaps (section 3): which of VARBANK's system descriptors 14 to 31 go to which use;
   whether `str_free` of the last block lowers the bump pointer, so a temporary string costs no
-  GC; how UXCBASIC's strings use a heap.
+  GC; how SysBAS's strings use a heap.

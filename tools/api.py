@@ -331,7 +331,7 @@ CALLS = [
     call(42, "con_cursor", None, ("Gets the cursor's row and column with carry set, moves the cursor "
           "with carry clear. The screen has 30 rows and 80 columns. With carry clear, X = $80 or "
           "above leaves the cursor where it is and sets whether it shows: bit 6 set hides it while "
-          "a call waits for a key, clear shows it. A program's end shows it again. In UXCBASIC, "
+          "a call waits for a key, clear shows it. A program's end shows it again. In SysBAS, "
           "`CURSOR OFF` hides it and `CURSOR ON` shows it."),
          in_=[("carry", "set: get, clear: set"), ("X", "row, to set; $80 or above: the cursor's state"),
               ("Y", "column, to set")],

@@ -1,9 +1,9 @@
-"""Write HELPUXC.HLP, the UXCBASIC help on the card, from UXCBASIC/help/UXC-HELP.md.
+"""Write HELPSYSBAS.HLP, the SysBAS help on the card, from UXCBASIC/help/UXC-HELP.md.
 
     python tools/uxchelp.py [FILE]
 
-FILE is the help file to write, card/sys/uxcbasic/HELPUXC.HLP when left out. tools/build.py calls
-write() in each full build and in --only HELPUXC. HELP.COM reads the file through HELPUXC.COM; its
+FILE is the help file to write, card/sys/sysbas/HELPSYSBAS.HLP when left out. tools/build.py calls
+write() in each full build and in --only HELPSYSBAS. HELP.COM reads the file through HELPSYSBAS.COM; its
 format is in src/dos/HELP.UXB. The topics are in the order of their names. Lines end with LF.
 
 THE TOPICS. A topic name is one word in capitals, as HELP takes one word.
@@ -29,7 +29,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE = os.path.join(ROOT, "UXCBASIC", "help", "UXC-HELP.md")
-TARGET = os.path.join(ROOT, "card", "sys", "uxcbasic", "HELPUXC.HLP")
+TARGET = os.path.join(ROOT, "card", "sys", "sysbas", "HELPSYSBAS.HLP")
 # The columns of a text line after its indent of 2. A line of 80 columns would print an empty line
 # after it.
 WIDTH = 76
@@ -40,7 +40,7 @@ TABLE_WIDTH = 46
 
 NAMES = {
     "Getting started": "START",
-    "What UXCBASIC is": "UXCBASIC",
+    "What SysBAS is": "SYSBAS",
     "Using this help": "HELP",
     "The language": "LANGUAGE",
     "Types / The types": "",
@@ -334,7 +334,7 @@ def keyword_topic(word, topic):
         items = [item for item in topic.items if re.search(r"(?<![\w.$])" + call, item, re.I)]
     for item in items:
         found.lines += wrap(item[2:], "", "")
-    found.lines.append("HELPUXC %s gives %s." % (topic.name, "the rest" if items else word))
+    found.lines.append("HELPSYSBAS %s gives %s." % (topic.name, "the rest" if items else word))
     return found
 
 

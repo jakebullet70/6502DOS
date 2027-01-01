@@ -1,6 +1,6 @@
 :#DATA
 #DATA
-  HELPUXC #ORG gives #DATA.
+  HELPSYSBAS #ORG gives #DATA.
 :#INCLUDE
 Including files
   #INCLUDE "NAME" compiles the file NAME in place of its line. The compiler
@@ -171,10 +171,10 @@ Types: The $ mark
 :ADDROF
 ADDROF
   AddrOf(X with no closing bracket stops the compile with MISSING ).
-  HELPUXC POINTERS gives the rest.
+  HELPSYSBAS POINTERS gives the rest.
 :AND
 AND
-  HELPUXC OPERATORS gives AND.
+  HELPSYSBAS OPERATORS gives AND.
 :AND-OR
 Operators: AND and OR as tests
   AND and OR work on bits in a condition too.
@@ -216,7 +216,7 @@ Arrays
 :ASC
 ASC
   ASC(s) is the code of the first character, or 0 when s is empty.
-  HELPUXC STRINGS gives the rest.
+  HELPSYSBAS STRINGS gives the rest.
 :ASM
 ASM
   ASM puts bytes into the code where the statement stands. ASM with items puts
@@ -369,20 +369,20 @@ Errors: Blocks
     EXIT REPEAT not in a REPEAT.
 :BYTE
 BYTE
-  HELPUXC TYPES gives BYTE.
+  HELPSYSBAS TYPES gives BYTE.
 :CALL
 CALL
-  HELPUXC SUB gives CALL.
+  HELPSYSBAS SUB gives CALL.
 :CASE
 CASE
-  HELPUXC SELECT gives CASE.
+  HELPSYSBAS SELECT gives CASE.
 :CHR$
 CHR$
   CHR$(n) is the one character with code n.
-  HELPUXC STRINGS gives the rest.
+  HELPSYSBAS STRINGS gives the rest.
 :CLOSE
 CLOSE
-  HELPUXC PRINT# gives CLOSE.
+  HELPSYSBAS PRINT# gives CLOSE.
 :COMMANDS
 Commands
   CONTROL         Control
@@ -561,12 +561,12 @@ CONTENTSAT
   ContentsAt(P + B), with P a WORD or UWORD variable and B a UBYTE variable,
   puts P in a zero-page pointer and B in Y: 15 bytes. B may come first:
   ContentsAt(B + P).
-  HELPUXC POINTERS gives the rest.
+  HELPSYSBAS POINTERS gives the rest.
 :CONTENTSATW
 CONTENTSATW
   ContentsAtW(a) is the UWORD at a and a + 1, low byte first.
   ContentsAtW(a) = v writes the UWORD v to a and a + 1.
-  HELPUXC POINTERS gives the rest.
+  HELPSYSBAS POINTERS gives the rest.
 :CONTINUATION
 Line continuation
   A _ at the end of a line joins the next line to it. The compiler reads the
@@ -593,7 +593,7 @@ Line continuation
   See COMMENTS.
 :CONTINUE
 CONTINUE
-  HELPUXC EXIT gives CONTINUE.
+  HELPSYSBAS EXIT gives CONTINUE.
 :CONTROL
 Control
   IF chooses, and DO, FOR and REPEAT loop. EXIT leaves a loop, CONTINUE starts
@@ -902,10 +902,10 @@ DO
   A test at the top is compiled at the bottom, so it costs no more per pass.
 :ELSE
 ELSE
-  HELPUXC IF gives ELSE.
+  HELPSYSBAS IF gives ELSE.
 :ELSEIF
 ELSEIF
-  HELPUXC IF gives ELSEIF.
+  HELPSYSBAS IF gives ELSEIF.
 :END
 END
   END ends the program and returns to the program that ran it. END code
@@ -923,7 +923,7 @@ END
     MISMATCH.
 :ENDIF
 ENDIF
-  HELPUXC IF gives ENDIF.
+  HELPSYSBAS IF gives ENDIF.
 :ENUM
 ENUM
   ENUM name ... END ENUM makes a set of named constants, the members. ENDENUM
@@ -980,7 +980,7 @@ ENUM
 :EOF
 EOF
   EOF is 1 right after an empty file is opened. EOF(NOFILE) is 1.
-  HELPUXC INPUT# gives the rest.
+  HELPSYSBAS INPUT# gives the rest.
 :ERRORS
 ERRORS ON and OFF
   ERRORS OFF leaves out the run-time index checks on arrays in the code after
@@ -1660,14 +1660,14 @@ The GUI library: Size
     next SHOW draws the form again.
 :HELP
 Using this help
-  On the X16, HELPUXC name prints a topic, and HELPUXC alone lists the names.
-  HELPUXC START, LANGUAGE, COMMANDS, LIBRARIES and COMPILER each list the
-  topics of one chapter. A long topic goes through MORE:
+  On the X16, HELPSYSBAS name prints a topic, and HELPSYSBAS alone lists the
+  names. HELPSYSBAS START, LANGUAGE, COMMANDS, LIBRARIES and COMPILER each
+  list the topics of one chapter. A long topic goes through MORE:
 
-    HELPUXC STRINGS | MORE
+    HELPSYSBAS STRINGS | MORE
 
   The source of the help is UXCBASIC/help/UXC-HELP.md. tools/build.py makes
-  C:\sys\uxcbasic\HELPUXC.HLP from it with tools/uxchelp.py, which holds the
+  C:\sys\sysbas\HELPSYSBAS.HLP from it with tools/uxchelp.py, which holds the
   names of the topics.
 
   help/MKHELP.PY builds the pages of a second viewer. Each ## topic becomes
@@ -1779,14 +1779,14 @@ INSTR
   INSTR(s, find, start) is the position of the first find in s at or after
   position start, a UBYTE. It is 0 when there is none, or when find is empty.
   Without start, the search starts at 1, and 0 is the same as 1.
-  HELPUXC STRINGS gives the rest.
+  HELPSYSBAS STRINGS gives the rest.
 :INT
 INT
-  HELPUXC TYPES gives INT.
+  HELPSYSBAS TYPES gives INT.
 :KEYMODS
 KEYMODS
   KEYMODS() gives 0 before the first GETEXTKEY() or WAITKEY().
-  HELPUXC GETEXTKEY gives the rest.
+  HELPSYSBAS GETEXTKEY gives the rest.
 :LANGUAGE
 The language
   TYPES           Types
@@ -1818,17 +1818,17 @@ LCASE$
   UCASE$(s) is s with a to z made A to Z, and LCASE$(s) is s with A to Z made
   a to z. Other characters stay as they are: UCASE$("dir a1") is "DIR A1".
   Both are reserved words.
-  HELPUXC STRINGS gives the rest.
+  HELPSYSBAS STRINGS gives the rest.
 :LEFT$
 LEFT$
   LEFT$(s, count) is the first count characters of s, and RIGHT$(s, count) the
   last count. A count past the length of s gives all of s: LEFT$("HELLO", 9)
   is "HELLO", and RIGHT$("HELLO", 3) is "LLO". Both are reserved words.
-  HELPUXC STRINGS gives the rest.
+  HELPSYSBAS STRINGS gives the rest.
 :LEN
 LEN
   LEN(s) is the length, a UBYTE.
-  HELPUXC STRINGS gives the rest.
+  HELPSYSBAS STRINGS gives the rest.
 :LIBRARIES
 Libraries
   GUI             The GUI library
@@ -1872,10 +1872,10 @@ Compiling: Limits
   See #INCLUDE, MESSAGES.
 :LINPUT
 LINPUT
-  HELPUXC INPUT gives LINPUT.
+  HELPSYSBAS INPUT gives LINPUT.
 :LINPUT#
 LINPUT#
-  HELPUXC INPUT# gives LINPUT#.
+  HELPSYSBAS INPUT# gives LINPUT#.
 :LOCALS
 Subroutines: Locals
   Parameters, and names DIMed in a SUB or a FUNCTION, are its locals. In this
@@ -1948,21 +1948,21 @@ Types: LONG constants and limits
     program that uses a LONG gets 32 more bytes for the expression stack.
 :LOOP
 LOOP
-  HELPUXC DO gives LOOP.
+  HELPSYSBAS DO gives LOOP.
 :LTRIM$
 LTRIM$
   TRIM$(s) is s without the spaces at its start and its end. LTRIM$(s) drops
   only the spaces at the start, and RTRIM$(s) only the spaces at the end:
   TRIM$("  AB C ") is "AB C", LTRIM$(" 5") is "5", and RTRIM$("ADA   ") is
   "ADA". Only the space, code 32, is trimmed. All three are reserved words.
-  HELPUXC STRINGS gives the rest.
+  HELPSYSBAS STRINGS gives the rest.
 :LVAL
 LVAL
   LVAL(s) is the number s starts with, read in 32 bits, as a ULONG. Stored in
   a LONG it is the signed value: L = LVAL("-1234567") with L AS LONG gives
   -1234567, and PRINT LVAL("3000000000") prints 3000000000. LVAL is a reserved
   word.
-  HELPUXC STRINGS gives the rest.
+  HELPSYSBAS STRINGS gives the rest.
 :MESSAGES
 Errors
   The first error stops the compile. pyuxc prints the message, the line number
@@ -2204,10 +2204,10 @@ MID$
   MID$(s, start, count) is count characters of s from position start. The
   first position is 1, and 0 is the same as 1. Without count, it is the rest
   of s. A start past the end gives "".
-  HELPUXC STRINGS gives the rest.
+  HELPSYSBAS STRINGS gives the rest.
 :MOD
 MOD
-  HELPUXC OPERATORS gives MOD.
+  HELPSYSBAS OPERATORS gives MOD.
 :NAMES
 Types: Names
   A name is a letter, then letters, digits and _, 16 at most, then a $ for a
@@ -2248,13 +2248,13 @@ Namespaces
   See BIND, TYPES, SUB.
 :NEXT
 NEXT
-  HELPUXC FOR gives NEXT.
+  HELPSYSBAS FOR gives NEXT.
 :NOFILE
 NOFILE
-  HELPUXC OPEN gives NOFILE.
+  HELPSYSBAS OPEN gives NOFILE.
 :NOT
 NOT
-  HELPUXC OPERATORS gives NOT.
+  HELPSYSBAS OPERATORS gives NOT.
 :OPEN
 Files: OPEN
   F = OPEN(name$, mode) returns a handle, a UWORD. The name is a literal or
@@ -2351,7 +2351,7 @@ Options
   More: #KEEP, #STRINGFILE.
 :OR
 OR
-  HELPUXC OPERATORS gives OR.
+  HELPSYSBAS OPERATORS gives OR.
 :OUTPUT
 Compiling: Output
   pyuxc prints the compiler's screen lines, then one result line. The screen
@@ -2382,7 +2382,7 @@ Compiling: Output
 :PEEK
 PEEK
   ContentsAt(a) is the UBYTE at address a, as PEEK(a) is.
-  HELPUXC POINTERS gives the rest.
+  HELPSYSBAS POINTERS gives the rest.
 :POINTERS
 Pointers
   AddrOf(name) is the address of a variable, an array or a string, as a UWORD.
@@ -2421,7 +2421,7 @@ Pointers
   More: STRINGAT.
 :POKE
 POKE
-  HELPUXC POINTERS gives POKE.
+  HELPSYSBAS POINTERS gives POKE.
 :POS
 POS
   POS(n) gives a UBYTE:
@@ -2597,7 +2597,7 @@ Code in RAM banks: REGION_BYTES
   - The value is not a constant to the compiler, so it is not folded.
 :REM
 REM
-  HELPUXC COMMENTS gives REM.
+  HELPSYSBAS COMMENTS gives REM.
 :REPEAT
 REPEAT
   REPEAT n ... END REPEAT runs the body n times. n is read once. REPEAT 0
@@ -2611,20 +2611,20 @@ REPEAT
   It has no loop variable, so it is the fastest counted loop.
 :RETURN
 RETURN
-  HELPUXC SUB gives RETURN.
+  HELPSYSBAS SUB gives RETURN.
 :RIGHT$
 RIGHT$
   LEFT$(s, count) is the first count characters of s, and RIGHT$(s, count) the
   last count. A count past the length of s gives all of s: LEFT$("HELLO", 9)
   is "HELLO", and RIGHT$("HELLO", 3) is "LLO". Both are reserved words.
-  HELPUXC STRINGS gives the rest.
+  HELPSYSBAS STRINGS gives the rest.
 :RTRIM$
 RTRIM$
   TRIM$(s) is s without the spaces at its start and its end. LTRIM$(s) drops
   only the spaces at the start, and RTRIM$(s) only the spaces at the end:
   TRIM$("  AB C ") is "AB C", LTRIM$(" 5") is "5", and RTRIM$("ADA   ") is
   "ADA". Only the space, code 32, is trimmed. All three are reserved words.
-  HELPUXC STRINGS gives the rest.
+  HELPSYSBAS STRINGS gives the rest.
 :RUNTIME
 Errors: Run-time errors
   An error in the running program prints the message and an address, and ends
@@ -2703,11 +2703,11 @@ Types: Signed numbers
   - INPUT and VAL read a leading minus. See STRINGS.
 :START
 Getting started
-  UXCBASIC        What UXCBASIC is
+  SYSBAS          What SysBAS is
   HELP            Using this help
 :STEP
 STEP
-  HELPUXC FOR gives STEP.
+  HELPSYSBAS FOR gives STEP.
 :STOP
 The STOP key
   Ctrl+C is the STOP key. A program starts with Ctrl+C ending it: the DOS
@@ -2740,7 +2740,7 @@ The STOP key
 STR$
   STR$(n) is n in decimal, with a space or a minus sign in front: STR$(5) is
   " 5" and STR$(-3) is "-3".
-  HELPUXC STRINGS gives the rest.
+  HELPSYSBAS STRINGS gives the rest.
 :STR.PADC
 STR.PADC
   STR.PADL(s, width) is s with spaces in front, width characters in all, and
@@ -2748,7 +2748,7 @@ STR.PADC
   STR.PADC(s, width) is s centered, the odd space after it. A text of width
   characters or more comes back whole. Width and the length of s are at most
   82. All three are in STR.UXI.
-  HELPUXC STRINGS gives the rest.
+  HELPSYSBAS STRINGS gives the rest.
 :STR.PADL
 STR.PADL
   STR.PADL(s, width) is s with spaces in front, width characters in all, and
@@ -2756,7 +2756,7 @@ STR.PADL
   STR.PADC(s, width) is s centered, the odd space after it. A text of width
   characters or more comes back whole. Width and the length of s are at most
   82. All three are in STR.UXI.
-  HELPUXC STRINGS gives the rest.
+  HELPSYSBAS STRINGS gives the rest.
 :STR.PADR
 STR.PADR
   STR.PADL(s, width) is s with spaces in front, width characters in all, and
@@ -2764,10 +2764,10 @@ STR.PADR
   STR.PADC(s, width) is s centered, the odd space after it. A text of width
   characters or more comes back whole. Width and the length of s are at most
   82. All three are in STR.UXI.
-  HELPUXC STRINGS gives the rest.
+  HELPSYSBAS STRINGS gives the rest.
 :STRING
 STRING
-  HELPUXC STRINGS gives STRING.
+  HELPSYSBAS STRINGS gives STRING.
 :STRINGAT
 Pointers: StringAt
   StringAt(a) is the string whose block is at address a. a is a WORD
@@ -2987,6 +2987,14 @@ SYS
   - A string address stops the compile with TYPE MISMATCH.
 
   See ASM, DIM.
+:SYSBAS
+What SysBAS is
+  SysBAS is a small compiled BASIC for the system programs and utilities of
+  6502DOS. 6502DOS is a replacement ROM operating system for the Commander
+  X16, modelled on MS-DOS 2.0. pyuxc, the compiler, runs on the PC. It turns
+  one source file into a 65C02 program that calls the 6502DOS API.
+
+  See HELP, TYPES and COMPILING.
 :TAGS
 Tags
   A tag in a string literal is a name in braces, and stands for an ANSI escape
@@ -3048,14 +3056,14 @@ Targets
   See FILES, INPUT, END.
 :THEN
 THEN
-  HELPUXC IF gives THEN.
+  HELPSYSBAS IF gives THEN.
 :TRIM$
 TRIM$
   TRIM$(s) is s without the spaces at its start and its end. LTRIM$(s) drops
   only the spaces at the start, and RTRIM$(s) only the spaces at the end:
   TRIM$("  AB C ") is "AB C", LTRIM$(" 5") is "5", and RTRIM$("ADA   ") is
   "ADA". Only the space, code 32, is trimmed. All three are reserved words.
-  HELPUXC STRINGS gives the rest.
+  HELPSYSBAS STRINGS gives the rest.
 :TYPES
 Types
   A number takes its type from AS. A string takes the $ mark or AS STRING.
@@ -3087,33 +3095,25 @@ Types
   More: SIGNED, LONG, LONG-LIMITS, $, NAMES.
 :UBYTE
 UBYTE
-  HELPUXC TYPES gives UBYTE.
+  HELPSYSBAS TYPES gives UBYTE.
 :UCASE$
 UCASE$
   UCASE$(s) is s with a to z made A to Z, and LCASE$(s) is s with A to Z made
   a to z. Other characters stay as they are: UCASE$("dir a1") is "DIR A1".
   Both are reserved words.
-  HELPUXC STRINGS gives the rest.
+  HELPSYSBAS STRINGS gives the rest.
 :UINT
 UINT
-  HELPUXC TYPES gives UINT.
+  HELPSYSBAS TYPES gives UINT.
 :ULONG
 ULONG
-  HELPUXC LONG gives ULONG.
+  HELPSYSBAS LONG gives ULONG.
 :UNTIL
 UNTIL
-  HELPUXC DO gives UNTIL.
+  HELPSYSBAS DO gives UNTIL.
 :UWORD
 UWORD
-  HELPUXC TYPES gives UWORD.
-:UXCBASIC
-What UXCBASIC is
-  UXCBASIC is a small compiled BASIC for the system programs and utilities of
-  6502DOS. 6502DOS is a replacement ROM operating system for the Commander
-  X16, modelled on MS-DOS 2.0. pyuxc, the compiler, runs on the PC. It turns
-  one source file into a 65C02 program that calls the 6502DOS API.
-
-  See HELP, TYPES and COMPILING.
+  HELPSYSBAS TYPES gives UWORD.
 :VAL
 VAL
   VAL(s) is the number s starts with. Spaces and a + before it are skipped. A
@@ -3121,10 +3121,10 @@ VAL
   VAL("-42") prints 65494, and X = VAL("-42") with X AS INT gives -42.
   VAL("12AB") is 12, and VAL("ABC") is 0. VAL gives a 16-bit value, also when
   it is stored in a LONG.
-  HELPUXC STRINGS gives the rest.
+  HELPSYSBAS STRINGS gives the rest.
 :VAR
 VAR
-  HELPUXC DIM gives VAR.
+  HELPSYSBAS DIM gives VAR.
 :VERA
 The VERA library
   VERA.UXI, in lib/, reads and writes the text screen in VERA, keeps a stack
@@ -3276,10 +3276,10 @@ The VERA library: VRAM, sprites and the palette
 :WAITKEY
 WAITKEY
   KEYMODS() gives 0 before the first GETEXTKEY() or WAITKEY().
-  HELPUXC GETEXTKEY gives the rest.
+  HELPSYSBAS GETEXTKEY gives the rest.
 :WHILE
 WHILE
-  HELPUXC DO gives WHILE.
+  HELPSYSBAS DO gives WHILE.
 :WIDTH
 Operators: Width of a result
   A result is as wide as the wider of the two sides, and a shift as wide as
@@ -3308,10 +3308,10 @@ Operators: Width of a result
   - For signed numbers and LONG see TYPES.
 :WORD
 WORD
-  HELPUXC TYPES gives WORD.
+  HELPSYSBAS TYPES gives WORD.
 :WRITE
 WRITE
-  HELPUXC READ gives WRITE.
+  HELPSYSBAS READ gives WRITE.
 :XOR
 XOR
-  HELPUXC OPERATORS gives XOR.
+  HELPSYSBAS OPERATORS gives XOR.

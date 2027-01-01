@@ -210,7 +210,7 @@ ROM bank 5 has 16,384 bytes. `$D9C8–$FF9F`, 9,688 bytes, are free.
 ## The program, XBASE.COM
 
 `XBASE.COM` is a stub that starts the program in ROM banks 6 to 8, as `ROMSHELL.COM` starts the
-shell. The program is UXCBASIC, `src/bank6/XBASE.UXB` and the files it includes: `DB_EXPR.UXI`,
+shell. The program is SysBAS, `src/bank6/XBASE.UXB` and the files it includes: `DB_EXPR.UXI`,
 `DB_FUNC.UXI`, `DB_MEM.UXI`, `DB_SCOPE.UXI`, `DB_CHANGE.UXI`, `DB_INDEX.UXI`, `DB_DO.UXI`,
 `DB_SCREEN.UXI`, `DB_BROWSE.UXI` and `DB_LINE.UXI`. It is compiled with `#ROMBANKS 6, 7, 8`. It calls the library through
 `lib/DB.UXI` and the float through `lib/FLOAT.UXI`.
@@ -658,7 +658,7 @@ bank 8 644. The compiler moves the SUBs at the program's tail from bank 6 to
 banks 7 and 8 by itself.
 
 `XBASE.COM` stays in ROM banks 6, 7 and 8. Room comes from refactoring the code there, in asm where a
-form in UXCBASIC does not save enough.
+form in SysBAS does not save enough.
 
 ## Cmdlets
 
@@ -683,7 +683,7 @@ is typed as an internal command.
 
 ### A .COM cmdlet
 
-- It is a UXCBASIC program of at most 38,655 bytes, `$0801` to `$9EFF`.
+- It is a SysBAS program of at most 38,655 bytes, `$0801` to `$9EFF`.
 - `DOS.EXEC` runs it, as `HELP` runs `HELPXBASE.COM`. XBASE's RAM is saved to banks and restored.
 - The text after the command word is the tail and `P1$`.
 - It gives back an exit code, a system string, or a `REG` key.
@@ -786,7 +786,7 @@ A popup calendar can also be a cmdlet. It needs a key to open it and a redraw of
 
 ## The steps
 
-D1 to D7 are the library and its UXCBASIC face; A1 to A7 are the program; B1 and B2 its help;
+D1 to D7 are the library and its SysBAS face; A1 to A7 are the program; B1 and B2 its help;
 C2 to C8 and the steps after them are commands added since. Each step asks before its asm is
 written. Every step below is done.
 
@@ -806,7 +806,7 @@ written. Every step below is done.
    `db_write`'s update of the open indexes. A test adds and changes records, and D1 checks
    the index.
 7. **D7. `lib/DB.UXI`.** A `SUB` or `FUNCTION` for each function, a test program in
-   UXCBASIC, and a help topic.
+   SysBAS, and a help topic.
 8. **A1. The prompt.** `XBASE.COM`, the stub, the dot prompt, `USE`, `LIST` with no expression,
    `GO`, `SKIP`, `DISPLAY STRUCTURE`, `QUIT`.
 9. **A2. Expressions.** The evaluator, the float code, the functions, `?`, `STORE`, the memory

@@ -1136,7 +1136,7 @@ FONT C:\sys\themes\CP437.F08
 ```
 
 `VOL` sets the volume of the beep, from 0 to 63. `FONT` loads letters of another shape, until the next start. `FONTEDIT` in
-`C:\source\xcbasic\FONTEDIT` makes fonts of your own, and is still in test.
+`C:\source\sysbas\FONTEDIT` makes fonts of your own, and is still in test.
 
 ## 26. When a change goes wrong
 
@@ -1221,7 +1221,7 @@ COPY C:\startup.old C:\startup.cmd
 | `HEAD`, `TAIL` | Print the first or the last lines |
 | `GREP` | Prints the lines that match |
 | `TED` | The text editor |
-| `EDIT` | An editor with menus, in `C:\source\xcbasic\EDIT`, still in test |
+| `EDIT` | An editor with menus, in `C:\source\sysbas\EDIT`, still in test |
 | `HELPED` | Edits a small text in a form |
 
 **The system**
@@ -1274,7 +1274,7 @@ COPY C:\startup.old C:\startup.cmd
 |---|---|
 | `BASIC`, `HELPBAS` | Microsoft BASIC, and its help |
 | `XBASE`, `HELPXBASE` | The database, and its help |
-| `HELPUXC` | The help of UXCBASIC, the compiler that 6502DOS is written with. The compiler runs on a PC. |
+| `HELPSYSBAS` | The help of SysBAS, the compiler that 6502DOS is written with. The compiler runs on a PC. |
 | `SPRITEEDIT` | Draws sprites |
 | `SPRDEMO`, `GUIDEMO` | Demos of sprites, and of forms and menus |
 | `ROMSHELL`, `CMDSHELL` | Start a second shell |

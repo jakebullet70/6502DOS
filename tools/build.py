@@ -33,10 +33,10 @@ card/sys/NAME.COM, and each src/dos/NAME.TXT and NAME.HLP is copied to card/sys,
 card/sys/HELP.IDX, the index of HELP.HLP that HELP -R writes. card/sys/xbase/HELPXBASE.HLP gets
 card/sys/xbase/HELPXBASE.IDX, the index that HELPXBASE -R writes, and
 card/sys/basic/HELPBAS.HLP gets card/sys/basic/HELPBAS.IDX, the index that HELPBAS -R writes.
-tools/uxchelp.py writes card/sys/uxcbasic/HELPUXC.HLP from UXCBASIC/help/UXC-HELP.md, and it gets
-card/sys/uxcbasic/HELPUXC.IDX, the index that HELPUXC -R writes. Each
+tools/uxchelp.py writes card/sys/sysbas/HELPSYSBAS.HLP from UXCBASIC/help/UXC-HELP.md, and it gets
+card/sys/sysbas/HELPSYSBAS.IDX, the index that HELPSYSBAS -R writes. Each
 src/utils/FOLDER/NAME.UXB, a utility, compiles to card/sys/NAME.COM, and the files of
-src/utils/FOLDER are copied to card/source/xcbasic/FOLDER. Each test named in SHOWN_TESTS, tests/NAME.UXB,
+src/utils/FOLDER are copied to card/source/sysbas/FOLDER. Each test named in SHOWN_TESTS, tests/NAME.UXB,
 compiles to card/sys/NAME.COM as well. CMDSHELL.COM, ROMSHELL.COM and BASIC.COM are copied to card/sys.
 
 The folder card is the whole card, and git tracks all of it but its empty folders and card/sys/temp.
@@ -109,20 +109,20 @@ UTILITIES = os.path.join(ROOT, "src", "dos")
 UTILS = os.path.join(ROOT, "src", "utils")
 SOURCE_OUT = os.path.join(CARD, "source")
 # The folders of the card that start empty.
-CARD_FOLDERS = ("help", "sys/temp", "sys/themes", "sys/basic", "sys/xbase", "sys/edit", "sys/uxcbasic", "source/basic",
-                "source/xcbasic", "source/uxcbasic", "source/scripts", "source/xbase", "apps", "games")
+CARD_FOLDERS = ("help", "sys/temp", "sys/themes", "sys/basic", "sys/xbase", "sys/edit", "sys/sysbas", "source/basic",
+                "source/sysbas", "source/scripts", "source/xbase", "apps", "games")
 # The utilities of src/utils that go to card/sys/themes, with the fonts and color themes.
 THEME_PROGRAMS = ("THEMED", "FONTEDIT")
 # The utilities of src/utils that go to card/sys/xbase, the cmdlets XBASE.COM looks up.
 XBASE_PROGRAMS = ("MODSTRU", "APPFROM")
-# The programs still in test: each goes to card/source/xcbasic/NAME, beside its source, and not to card/sys.
+# The programs still in test: each goes to card/source/sysbas/NAME, beside its source, and not to card/sys.
 # A name taken out goes back to card/sys, or to card/sys/themes for THEME_PROGRAMS.
 TRIAL_PROGRAMS = ("EDIT", "FONTEDIT")
 # The tests that also go to card/sys, for the user to run on the card.
 SHOWN_TESTS = []
 TEMPLATES = os.path.join(ROOT, "UXCBASIC", "tpl")
 MSBASIC_SRC = os.path.join(ROOT, "MSBASIC", "src")
-# bank.s, bank.cfg and stub.s, which each UXCBASIC program in two ROM banks is built with.
+# bank.s, bank.cfg and stub.s, which each SysBAS program in two ROM banks is built with.
 BANK_TOOLS = os.path.join(ROOT, "src", "bank3")
 BANK_SIZE = 0x4000
 PROGRAM_START = 0x0801
@@ -156,7 +156,7 @@ def targets():
     bas, src/bas/NAME.UXB to build/bas/NAME.COM; scom, src/scom/NAME.UXB to card/sys/NAME.SCOM;
     dos, src/dos/NAME.UXB to card/sys/NAME.COM; sys, themes and xbase, src/utils/FOLDER/NAME.UXB
     to card/sys, card/sys/themes or card/sys/xbase; trial, TRIAL_PROGRAMS of dos, sys and themes
-    to card/source/xcbasic/NAME; test, SHOWN_TESTS to card/sys; rom, the programs in ROM banks,
+    to card/source/sysbas/NAME; test, SHOWN_TESTS to card/sys; rom, the programs in ROM banks,
     made only by a full build, with their stubs in build/bas."""
     found = []
 
@@ -164,7 +164,7 @@ def targets():
         for source in sources:
             name = os.path.splitext(os.path.basename(source))[0].upper()
             if name in TRIAL_PROGRAMS:
-                found.append((name, "trial", source, os.path.join(SOURCE_OUT, "xcbasic", name, name + extension)))
+                found.append((name, "trial", source, os.path.join(SOURCE_OUT, "sysbas", name, name + extension)))
             else:
                 found.append((name, group, source, os.path.join(folder, name + extension)))
 
@@ -210,12 +210,12 @@ def compile_scom():
     for folder, name in (("xbase", "HELPXBASE"), ("basic", "HELPBAS")):
         card_folder = os.path.join(CARD, "sys", folder)
         write_help_index(os.path.join(card_folder, name + ".HLP"), os.path.join(card_folder, name + ".IDX"))
-    write_uxcbasic_help()
+    write_sysbas_help()
     return SYS_OUT
 
 
-def write_uxcbasic_help():
-    """Write card/sys/uxcbasic/HELPUXC.HLP from UXCBASIC/help/UXC-HELP.md, and its index."""
+def write_sysbas_help():
+    """Write card/sys/sysbas/HELPSYSBAS.HLP from UXCBASIC/help/UXC-HELP.md, and its index."""
     os.makedirs(os.path.dirname(uxchelp.TARGET), exist_ok=True)
     uxchelp.write()
     write_help_index(uxchelp.TARGET, os.path.splitext(uxchelp.TARGET)[0] + ".IDX")
@@ -237,8 +237,8 @@ def write_help_index(source, target):
 def compile_utils():
     """Compile each src/utils/FOLDER/NAME.UXB to card/sys/NAME.COM, card/sys/themes/NAME.COM
     for THEME_PROGRAMS, or card/sys/xbase/NAME.COM for XBASE_PROGRAMS, copy the files of
-    src/utils/FOLDER to card/source/xcbasic/FOLDER, compile each of TRIAL_PROGRAMS to
-    card/source/xcbasic/NAME and copy its source there, and compile each test of SHOWN_TESTS to
+    src/utils/FOLDER to card/source/sysbas/FOLDER, compile each of TRIAL_PROGRAMS to
+    card/source/sysbas/NAME and copy its source there, and compile each test of SHOWN_TESTS to
     card/sys/NAME.COM. Return the folder card/source."""
     os.makedirs(os.path.join(SYS_OUT, "themes"), exist_ok=True)
     os.makedirs(os.path.join(SYS_OUT, "xbase"), exist_ok=True)
@@ -253,8 +253,8 @@ def compile_utils():
 
 
 def copy_source(folder):
-    """Copy the files of the folder src/utils/FOLDER to card/source/xcbasic/FOLDER."""
-    shutil.copytree(folder, os.path.join(SOURCE_OUT, "xcbasic", os.path.basename(folder).upper()),
+    """Copy the files of the folder src/utils/FOLDER to card/source/sysbas/FOLDER."""
+    shutil.copytree(folder, os.path.join(SOURCE_OUT, "sysbas", os.path.basename(folder).upper()),
                     ignore=shutil.ignore_patterns(".*"), dirs_exist_ok=True)
 
 
@@ -269,8 +269,8 @@ def list_targets():
 def build_only(names, force):
     """Compile the programs of targets() named in names that uxb.stale says are out of date, or all
     of them when force is set, after genapi and the templates, and copy what the full build copies
-    with each: the shell to card/sys, a dos program's TXT and HLP files, HELPUXC's help
-    file, a utility's folder to card/source/xcbasic, a trial program's source beside it. Exit when a name is unknown or a rom
+    with each: the shell to card/sys, a dos program's TXT and HLP files, HELPSYSBAS's help
+    file, a utility's folder to card/source/sysbas, a trial program's source beside it. Exit when a name is unknown or a rom
     program, which only a full build makes."""
     by_name = {name: (group, source, program) for name, group, source, program in targets()}
     for name in names:
@@ -294,8 +294,8 @@ def build_only(names, force):
                 shutil.copyfile(text, os.path.join(SYS_OUT, os.path.basename(text).upper()))
             if name == "HELP":
                 write_help_index(os.path.join(UTILITIES, "HELP.HLP"), os.path.join(SYS_OUT, "HELP.IDX"))
-            elif name == "HELPUXC":
-                write_uxcbasic_help()
+            elif name == "HELPSYSBAS":
+                write_sysbas_help()
         elif group in ("sys", "themes", "xbase"):
             copy_source(os.path.dirname(source))
         elif group == "trial":

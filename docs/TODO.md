@@ -93,7 +93,7 @@ The first 10 were read again in the source after the review found them.
 - B24. Done. `exec` read a path or a tail at `$A000-$BFFF` after its save had selected another RAM
   bank. It selects the caller's bank again.
 - B25. Done. A program that ended with interrupts masked left them masked in its parent. An asm
-  parent then had no ticks and no keys. UXCBASIC's `SYS` clears the mask, so the shell went on.
+  parent then had no ticks and no keys. SysBAS's `SYS` clears the mask, so the shell went on.
   `exec_quit` clears it. 1 byte of bank 0.
 - B26. Done. Every call takes the 8.3 alias of a long name, of a file and of a directory.
   `match_entry` in `src/asm/fat32.s` compares it when the long name does not match, without
@@ -130,7 +130,7 @@ Card and repository. Sizes are bytes on disk.
   test or tool reads them.
 - P4. `card/sys`: `TDCODEMO.TXT` and `xt/*.HIS`. `COPYMOVE.HIS` is tracked and ignored at once.
 - P5. `card/TEST`: 70 tracked files the build rewrites; `CLUB.DB`, `EMPTY.DB` and `hellO.PRG`
-  are orphans. `card/source/xcbasic`: 24 files, a copy of `src/utils` the build rewrites.
+  are orphans. `card/source/sysbas`: 24 files, a copy of `src/utils` the build rewrites.
   `card/source` strays: `xBASE/bugs/T.PRG`, `T2.PRG`.
 - P6. Tracked build outputs: 51 files under `card/sys`, `UXCBASIC/tpl/*.BIN`.
 - P7. `attic/`: 1356 tracked files, 2,668,655 bytes. No tool reads it.
@@ -162,7 +162,7 @@ Kernel.
 - P16. "colour" in `console.s` (30 places), `bank1.s`, the call name `con_colour` in
   `tools/api.py`, and `lib/DOS.UXI`, `CONS.UXI`, `GUI.UXI`. The rule is "color".
 
-UXCBASIC programs. The compiler strips an unused SUB, CONST and DIM (`uxc_dead.py`), so these
+SysBAS programs. The compiler strips an unused SUB, CONST and DIM (`uxc_dead.py`), so these
 cost no bytes.
 
 - P17. `SPRITEEDIT.UXB:1022-1043` `SUB DRAW_KEYS` has no caller. `XBASE.UXB:814-815` holds two
@@ -307,7 +307,7 @@ Kernel.
 - F39. Done. The kernel uses only `$80-$A8` of the zero page and nothing in `$0400-$07FF`, but for
   the command tail and the byte at `$0701` that `exec` writes before the start. The PSP is at
   `$0200`, the block request at `$02F8`. The drive table and the variables of the settings store
-  and the monitor are in RAM bank 0. 307 bytes of bank 0. Open: UXCBASIC does not give a program
+  and the monitor are in RAM bank 0. 307 bytes of bank 0. Open: SysBAS does not give a program
   `$A9-$FF` or `$0400-$077F` for its variables.
 - F40. Done. The BRK hook, vector 3 of `getvect` and `setvect`: a routine of the program gets a BRK
   in place of the monitor, with the registers on the stack. 46 bytes of bank 0.
