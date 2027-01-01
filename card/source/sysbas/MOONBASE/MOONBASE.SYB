@@ -145,7 +145,7 @@ DIM ROVER(256) AS UBYTE
 
 ' The speed is in sixteenths of a pixel a frame. The ore of the next cell goes at DIG_PIXEL.
 CONST PLAYER_START AS UWORD = 10 * ONE_ROW + 10
-CONST PLAYER_SPEED AS UBYTE = 24, DIG_PIXEL AS UBYTE = 12
+CONST PLAYER_SPEED AS UBYTE = 21, DIG_PIXEL AS UBYTE = 12
 
 ' The player is PLAYER_PIXEL pixels, 0 to 15, past the cell at PLAYER_PLACE in CELLS, the way
 ' FACING. WANTED is the way of the last arrow key.
@@ -181,7 +181,7 @@ CONST EXIT_COLUMN AS UBYTE = 10, EXIT_ROW AS UBYTE = 4, NEST_ROW AS UBYTE = 6
 
 ' The speed is in sixteenths of a pixel a frame. The aliens go to their corners for SCATTER_FRAMES,
 ' then hunt for HUNT_FRAMES, and so on. An alien within CATCH_PIXELS across and down has the player.
-CONST SLOW_ALIENS AS UBYTE = 18, NORMAL_ALIENS AS UBYTE = 22, FAST_ALIENS AS UBYTE = 25
+CONST SLOW_ALIENS AS UBYTE = 14, NORMAL_ALIENS AS UBYTE = 19, FAST_ALIENS AS UBYTE = 23
 DIM ALIEN_SPEED AS UBYTE                        ' READ_OPTIONS sets it
 CONST NEST_FRAMES AS UWORD = 180
 CONST SCATTER_FRAMES AS UWORD = 300, HUNT_FRAMES AS UWORD = 1200
@@ -189,7 +189,7 @@ CONST CATCH_PIXELS AS UBYTE = 8
 
 ' Scared aliens go slowly, and the escape pod of a shot one fast. Scared aliens blink for the last
 ' BLINK_FRAMES.
-CONST SCARED_SPEED AS UBYTE = 12, POD_SPEED AS UBYTE = 48, BLINK_FRAMES AS UBYTE = 90
+CONST SCARED_SPEED AS UBYTE = 10, POD_SPEED AS UBYTE = 48, BLINK_FRAMES AS UBYTE = 90
 
 ' Each alien is ALIEN_PIXEL pixels past its cell, the WAY in ALIEN_GOING, as the player is.
 ' ALIEN_WAIT is the frames it still waits. ALIEN_ERRAND is its ERRAND. ALIEN_SCARED is 1 while the

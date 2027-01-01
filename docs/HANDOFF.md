@@ -19,6 +19,13 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-01, MOONBASE has new speeds. It is built and committed:
+
+- In sixteenths of a pixel a frame: the rover 21 (24 before), the aliens 14, 19 and 23 for Slow, Normal and Fast (18, 22 and 25 before),
+  and a scared alien 10 (12 before). The escape pod stays at 48. They are constants in `src/utils/moonbase/MOONBASE.SYB`.
+- Measured in x16emu over 600 frames: the rover 787 pixels, an alien 525, 712 and 862, and a scared one 375. No frame was missed.
+- The build with `--card`: 3.23 s, outer 3.40 s. `MOONBASE.COM` stays at 22.6 KB.
+
 On 2027-01-01, the rover of MOONBASE has a laser. It is built and committed:
 
 - Space fires it while the aliens are scared, and lays a mine at other times. The beam goes to the next wall and hits the first scared
