@@ -44,8 +44,8 @@ The folder card is the whole card, and git tracks all of it but its empty folder
 The build makes the folders of CARD_FOLDERS in it and fills card/TEST with the other COM files in
 build/bas and the files and folders of the test card's folder tests/sd.
 
-With --card, tools/mksd.py then makes the SD card image build/6502DOS.IMG from the folder card. Files
-saved on that image stay in it, and the next --card overwrites them.
+With --card, tools/mksd.py then makes the SD card image build/6502DOS.IMG from the folder card less
+GAME_SAVES. Files saved on that image stay in it, and the next --card overwrites them.
 
 With --release, it then empties build/release and fills it with a 4 MB 6502DOS.IMG, 6502DOS.ROM,
 LICENSE, NOTICE, SYSBAS/help/SYSBAS-HELP.md, the files of tools/release (RUN.BAT and the folder
@@ -95,9 +95,12 @@ RELEASE_FILES = os.path.join(ROOT, "tools", "release")
 RELEASE_ZIPS = os.path.join(ROOT, "release")
 # The files beside 6502DOS.IMG in the release.
 RELEASE_TEXTS = (os.path.join(ROOT, "LICENSE"), os.path.join(ROOT, "NOTICE"), sybhelp.SOURCE)
+# The scores and the chosen options of the games, left off every card image, so a new card starts with the
+# first choices of the .DEF files. .gitignore has them too.
+GAME_SAVES = ("*-HS.DAT", "*-OPT.DAT")
 # The names in the folder card left off the release card, * as in a file pattern: *.HIS is what XT's
 # prompts remember, and cmds.bin the lines typed in XBASE.
-RELEASE_SKIP = ("WIDE.TXT", "BIG.TXT", "TEST", "ss111", "test.PAL", "test.SPR", "gobugs.cmd", "*.HIS", "cmds.bin")
+RELEASE_SKIP = ("WIDE.TXT", "BIG.TXT", "TEST", "ss111", "test.PAL", "test.SPR", "gobugs.cmd", "*.HIS", "cmds.bin") + GAME_SAVES
 # x16emu and the DLLs it loads, copied to build/release/x16emu from the folder of x16emu.exe,
 # whose path is the environment variable EMU. Their licences are in tools/release/x16emu.
 EMU = os.path.dirname(os.environ.get("EMU", r"C:\8bitProgramming\x16emu\x16emu.exe"))
@@ -423,13 +426,13 @@ def stage_card(stage, sources):
 
 def make_card(tests, image):
     """Make the folders of CARD_FOLDERS in the folder card and copy the files and folders in tests
-    to card/TEST. With image, write build/6502DOS.IMG from card."""
+    to card/TEST. With image, write build/6502DOS.IMG from card less GAME_SAVES."""
     for folder in CARD_FOLDERS:
         os.makedirs(os.path.join(CARD, *folder.split("/")), exist_ok=True)
     copy_into(os.path.join(CARD, "TEST"), tests)
     if image:
         try:
-            mksd.make(CARD, SD_IMAGE)
+            mksd.make(CARD, SD_IMAGE, skip=GAME_SAVES)
         except PermissionError:
             sys.exit("build: cannot write %s; close x16emu" % os.path.relpath(SD_IMAGE, ROOT))
 

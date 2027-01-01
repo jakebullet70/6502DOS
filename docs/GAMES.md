@@ -62,6 +62,7 @@ the title with its menu, and shows and keeps the high scores and the options.
 | `NAME-OPT.DAT` | the choices made, lines of `KEY=VALUE` |
 | `NAME-ABOUT.TXT` | the about text: the story, how to play, who made it |
 
+- Git and the card images leave out the two `.DAT` files, so a new card has no scores and the first choices of the `.DEF` file.
 - A line of the `.DEF` file is the key, the label, the choices and the first choice. At most 6 options:
 
 ```

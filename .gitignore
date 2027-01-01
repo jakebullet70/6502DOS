@@ -4,6 +4,10 @@ build/
 # The X16's temp folder on the card.
 card/sys/temp/
 
+# The scores and the chosen options of the games. tools/build.py leaves them off the card images too.
+card/games/*/*-HS.DAT
+card/games/*/*-OPT.DAT
+
 # Python
 __pycache__/
 *.pyc

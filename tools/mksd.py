@@ -19,6 +19,7 @@ standard card. 6502DOS reads it, but other systems take it for FAT16: FAT32 need
 """
 
 import datetime
+import fnmatch
 import os
 import struct
 import sys
@@ -102,10 +103,12 @@ class Node:
         self.extra = False
 
 
-def scan(path, name, extra=()):
-    """Return the Node of the folder path, with the files in extra added to it."""
+def scan(path, name, extra=(), skip=()):
+    """Return the Node of the folder path, with the files in extra added to it and without the names in
+    skip, * as in a file pattern, at any depth."""
     node = Node(path, name, True)
-    fulls = [os.path.join(path, entry) for entry in os.listdir(path) if not entry.startswith(".")]
+    fulls = [os.path.join(path, entry) for entry in os.listdir(path)
+             if not entry.startswith(".") and not any(fnmatch.fnmatch(entry, s) for s in skip)]
     fulls = sorted(fulls + list(extra), key=lambda f: os.path.basename(f).upper())
     entries = [os.path.basename(full) for full in fulls]
     uppers = [entry.upper() for entry in entries]
@@ -126,7 +129,7 @@ def scan(path, name, extra=()):
             taken.add(short)
             long_name = entry
         if os.path.isdir(full):
-            child = scan(full, short)
+            child = scan(full, short, skip=skip)
             child.long_name = long_name
         else:
             child = Node(full, short, False, long_name)
@@ -142,15 +145,15 @@ def dos_time(when):
 
 
 def make(folder, image, sectors_per_cluster=1, clusters=6016, date=None, extra=(), reserve=0,
-         root_clusters=1):
-    """Write image from folder, with the files in extra in the root directory too.
+         root_clusters=1, skip=()):
+    """Write image from folder without the names in skip, with the files in extra in the root directory too.
 
     The root directory takes at least root_clusters clusters. With reserve above 0, the files
     in extra go in a block of reserve clusters after the files of folder, and the FAT marks the
     clusters of the block they leave unused as bad. Exit status 1 when they need more.
     """
     cluster_bytes = sectors_per_cluster * SECTOR
-    root = scan(folder, None, extra)
+    root = scan(folder, None, extra, skip)
     fat = [0x0FFFFFF8, END_OF_CHAIN] + [0] * clusters
     next_free = [2]
 
