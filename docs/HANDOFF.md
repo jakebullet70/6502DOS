@@ -34,6 +34,19 @@ On 2027-01-01, one `AS` in a DIM or VAR types the names before it that have none
 - The build with `--card`, every program compiled: 30.79 s, outer 30.96 s. No program on the card changed but `CHOMP.COM`, whose source
   changed too.
 
+On 2027-01-01, a program can chain: end, and run another in its place. It is built and committed:
+
+- `DOS.CHAIN(PATH, TAIL)` in `lib/DOS.SYI` sets `PSP_CHAIN`, $020A, and calls `exec`. `exec` clears the byte, opens the file, ends the caller
+  (`chain_close` in `src/asm/exec.s`), and runs the new program as a child of the caller's parent. It takes no level and no save. `exec` is
+  used since all 64 call numbers are taken. Bank 0 has 4667 bytes free, 80 fewer than before.
+- It returns to the caller only when the file does not open, or is under 3 bytes. A bad file past that gives the parent `exec`'s error 11.
+- The new program gets the handles of the caller's parent, so a `>` of the shell still holds. Variables do not carry over.
+- **Trap.** `lib_open` with carry set empties the file. `api_exec` clears carry before it.
+- Seen in x16emu, on the host folder and, but for the last 2, on a card image: 200 chains in a row lose no bank and no heap, a file left open is closed,
+  a chain at the 4th level works, a program of 57862 bytes with 3 regions chains to itself, and a chain out of MOONBASE gives a clean screen.
+  No test of the suite was run, and none covers the chain. PLAN section 7 does not have it yet; `docs/API.md` has it at `exec`.
+- The build with `--card`, every program compiled: 30.49 s, outer 30.65 s. The ROM alone: 2.03 s.
+
 On 2027-01-01, CHOMP is MOONBASE, with a theme of its own. The theme is built and committed:
 
 - The source is `src/utils/moonbase/MOONBASE.SYB`, and the program is `C:\games\MOONBASE.COM`, 17861 bytes, 16102 as CHOMP. `CHOMP.COM` and

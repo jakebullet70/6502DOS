@@ -211,7 +211,11 @@ CALLS = [
          "caller's. `exec` saves the caller's PSP, its zero page, r0 to $7F and $A9 to $FF, and its "
          "pages from $0400 to the page in `PSP_TOP`, $0202, in the highest run of free RAM banks, "
          "and frees the run when the program ends. No free run gives error 8, and so does a fifth "
-         "program inside 4.",
+         "program inside 4. With the byte at $020A, `PSP_CHAIN`, not 0, `exec` clears it and runs the "
+         "program in place of the caller: it ends the caller as `exit` does, and the program gets "
+         "the handles of the caller's parent and returns to that parent. It saves nothing and takes "
+         "no level. It returns to the caller only when the file does not open or is too short. A "
+         "later error goes to the parent, as the error of its own `exec`.",
          in_=[("r0", "path"), ("r1", "command tail, length-prefixed")],
          errors=[2, 3, 8, 11, 15, 21, 30],
          written=True),

@@ -6,6 +6,8 @@
 ; exit, or RTS from the start, closes the child's handles and copies the parent back. keep does
 ; the same but keeps the child's banks. A file that fills $0801-$9EFF stays open, and exec_rest
 ; reads the rest of it.
+; With PSP_CHAIN set, exec ends the caller once the new file is open, and runs the new program in
+; its place, as a child of the caller's parent.
 
 .setcpu "65C02"
 
@@ -42,7 +44,7 @@ exit_code:    .res 1            ; the code of the last program that ended
 save_bank:    .res EXEC_LEVELS  ; the first bank of each level's save
 exec_open:    .res 1            ; bit 7 set while the running program's file is open
 exec_entry:   .res 2            ; the load address, then the program's start
-exec_result:  .res 1            ; exec_unwind: A to return
+exec_result:  .res 1            ; exec_unwind: A to return; api_exec: PSP_CHAIN at the call
 exit_how:     .res 1            ; how the last program ended: 0 exit, 1 break, 3 keep
 exec_file:    .res 1            ; the program file's context in the FAT32 library
 fill_slot:    .res 1            ; slots_fill: the descriptor's offset from HEAP_SYSTEM
@@ -56,6 +58,10 @@ hook_kept:    .res 3            ; the hook of the last program that ended with k
 .segment "CODE"
 
 api_exec:
+        lda PSP_CHAIN
+        stz PSP_CHAIN
+        sta exec_result
+        bne @open               ; a chain takes no level
         ldx exec_depth
         cpx #EXEC_LEVELS
         bcc @open
@@ -63,7 +69,8 @@ api_exec:
         rts                     ; carry set
 @open:
         jsr rest_close          ; exec_file takes the new program's file
-        lda #0                  ; read; carry clear: no create
+        lda #0                  ; read
+        clc                     ; no create. Trap: with carry set lib_open empties the program's file
         FARCALL lib_open
         bcc @opened
         rts
@@ -78,6 +85,16 @@ api_exec:
         bcs @fits
         jmp @bad_format
 @fits:
+        lda exec_result
+        beq @nested
+        stz hook+1              ; the caller ends here; an error from now on goes to its parent
+        jsr path_copy
+        jsr tail_copy
+        ldx PSP_STACK
+        txs                     ; the parent's RAM bank is on the stack
+        jsr chain_close
+        bra @begin
+@nested:
         lda RAM_BANK
         pha                     ; the child's bank, then the parent's again
         stz hook+1
@@ -90,11 +107,12 @@ api_exec:
         pla
         pha
         sta RAM_BANK            ; the caller's: the path and the tail may lie in it
+        jsr path_copy           ; first: r0 may point at the old tail
+        jsr tail_copy           ; r0 and r1 are the caller's up to here
+@begin:
         stz PSP_HOOK+1          ; the child has no hooks
         stz PSP_BRK+1
         jsr hook_load
-        jsr path_copy           ; first: r0 may point at the old tail
-        jsr tail_copy           ; r0 and r1 are the caller's up to here
         jsr handles_inherit
         jsr heap_exec
         jsr slots_fill
@@ -268,14 +286,9 @@ exec_quit:
         ldx PSP_STACK
         txs
         sta exit_code
-        cld
-        stz con_hide
         pha
-        FARCALL screen_back
-        jsr mouse_off
-        jsr spr_zero
+        jsr program_screen
         pla
-        cli                     ; the program may have ended with interrupts masked
         clc
         ; fall through
 
@@ -284,11 +297,7 @@ exec_quit:
 exec_unwind:
         sta exec_result
         php
-        jsr rest_close
-        jsr handles_close
-        jsr heap_exit
-        ldy #0                  ; free the child's banks
-        jsr bank_exit
+        jsr program_close
         dec exec_depth
         sec
         jsr parent_copy
@@ -299,6 +308,45 @@ exec_unwind:
         pla
         sta RAM_BANK
         lda exec_result
+        rts
+
+; program_screen: puts back the screen, the cursor, the mouse and the sprites that the ending program
+; had. Changes A, X and Y.
+program_screen:
+        cld
+        stz con_hide
+        FARCALL screen_back
+        jsr mouse_off
+        jsr spr_zero
+        cli                     ; the program may have ended with interrupts masked
+        rts
+
+; program_close: closes the files of the program at exec_depth, and frees its strings in VARBANK
+; and its banks. Changes A, X, Y and RAM_BANK.
+program_close:
+        jsr rest_close
+        jsr handles_close
+        jsr heap_exit
+        ldy #0                  ; free the banks
+        jmp bank_exit
+
+; chain_close: ends the program at exec_depth for the one that takes its place: closes it and gives the
+; PSP the parent's handles, not counted yet. Changes A, X, Y and RAM_BANK.
+chain_close:
+        jsr program_screen
+        lda SHARED_HEAP
+        sta RAM_BANK
+        jsr slots_clear         ; else program_close keeps the blocks of P1$ to P9$
+        jsr program_close
+        ldx exec_depth
+        lda save_bank-1,x
+        sta RAM_BANK
+        ldx #HANDLES - 1
+@handle:                        ; the parent's handles
+        lda SAVE_PSP + PSP_HANDLES - PSP,x
+        sta PSP_HANDLES,x
+        dex
+        bpl @handle
         rts
 
 ; vector_slot: returns X = the vector A, the offset of its hook from PSP_HOOK, and carry clear. For
@@ -440,11 +488,7 @@ tail_copy:
 ; no room in VARBANK leaves its slot and the ones after it empty. VARBANK must be selected.
 ; Changes A, X, Y, r0, r1 and the STRZP overlay.
 slots_fill:
-        ldx #ARGUMENT_SLOTS * 2 - 1
-@clear:                         ; a block whose owner no longer points at it is free
-        stz HEAP_SYSTEM,x
-        dex
-        bpl @clear
+        jsr slots_clear
         stz fill_slot
         ldy #0
 @space:
@@ -486,6 +530,16 @@ slots_fill:
 @done:
         rts
         .assert <HEAP_SYSTEM + ARGUMENT_SLOTS * 2 < 256, error, "slots_fill adds to <HEAP_SYSTEM alone"
+
+; slots_clear: empties P1$ to P9$. A block whose owner no longer points at it is free. VARBANK must
+; be selected. Changes X.
+slots_clear:
+        ldx #ARGUMENT_SLOTS * 2 - 1
+@clear:
+        stz HEAP_SYSTEM,x
+        dex
+        bpl @clear
+        rts
 
 ; word_walk: walks the word at COMMAND_TAIL+1,y to a space outside quotes, which it passes, or to
 ; the CR. Returns X = its length without the quotes. With bit 7 of fill_mode set it stores the word

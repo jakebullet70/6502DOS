@@ -51,6 +51,9 @@ NAMESPACE DOS
   CONST FIND_SIZE AS UBYTE = 46, FIND_NAME AS UBYTE = 50, FIND_BUFFER_SIZE AS UBYTE = 83
   ' ---- end of the generated CONSTs ----
 
+  ' The byte that makes the next API_EXEC a chain.
+  CONST PSP_CHAIN AS UWORD = $020A
+
   CONST ACCESS_READ AS UBYTE = 0, ACCESS_WRITE AS UBYTE = 1, ACCESS_READWRITE AS UBYTE = 2
   CONST ATTR_READ_ONLY AS UBYTE = $01, ATTR_HIDDEN AS UBYTE = $02, ATTR_SYSTEM AS UBYTE = $04
   CONST ATTR_LABEL AS UBYTE = $08, ATTR_DIRECTORY AS UBYTE = $10, ATTR_ARCHIVE AS UBYTE = $20
@@ -404,6 +407,17 @@ NAMESPACE DOS
 
   ' Runs the program at PATH with the command tail TAIL, and returns when it ends.
   SUB EXEC(PATH AS STRING, TAIL AS STRING)
+    R0 = @PATH + 1
+    R1 = @TAIL + 1
+    SYS API_EXEC
+    READ_ERR_STATUS()
+  END SUB
+
+  ' Ends this program and runs the program at PATH in its place, with the command tail TAIL. Its
+  ' files close and its variables are lost. When the new program ends, this program's parent goes on.
+  ' It returns only when PATH does not open, with ERROR set.
+  SUB CHAIN(PATH AS STRING, TAIL AS STRING)
+    ContentsAt(PSP_CHAIN) = 1
     R0 = @PATH + 1
     R1 = @TAIL + 1
     SYS API_EXEC
