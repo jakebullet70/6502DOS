@@ -1,19 +1,32 @@
 '=============================================================================================
 ' -- GAMEKIT
-' -- the screens that all games share. It shows the 10 best scores of a game over the game's own
-' -- picture. A game chains to it when it is over, and it chains back to the game.
+' -- the screens that all games share: the 10 best scores of a game, and its options, over the game's
+' -- own picture. A game chains to it when it is over, and it chains back to the game.
 ' --     GAME         the path of the game without .COM: C:\games\MOONBASE
 ' --     SCORE N      a new score, 0 to 4294967295. One of the 10 best asks for the player's name
 ' --                  and is saved.
+' --     OPTIONS      starts with the options and not with the scores
 ' -- The files of the game are beside it:
 ' --     GAME-HS.BMX  the picture, 320 by 240 pixels in 16 colors, as tools/png2bmx.py makes it.
 ' --                  Its colors start at color 16 or later: 0 to 15 are those of the text. The
 ' --                  scores are on a black screen when there is no such picture.
 ' --     GAME-HS.DAT  the scores, the best first, a line each: the name, |, the score
-' -- Keys:
+' --     GAME-OPT.DEF the options, at most 6, a line each: the key, the label, the choices, the first
+' --                  choice. A line without | is skipped:
+' --                      SPEED|Alien speed|Slow,Normal,Fast|Normal
+' --                  A line has at most 90 characters, a label 14 and a choice 10. Without the file
+' --                  the game has no options.
+' --     GAME-OPT.DAT the choices made, for the game to read, a line each: SPEED=Fast
+' -- Keys on the scores:
 ' --     Enter        ends the name
 ' --     Space        starts the game again
+' --     O            shows the options
 ' --     Esc          ends the program
+' -- Keys on the options:
+' --     Up, Down     the option
+' --     Left, Right  its choice
+' --     Space        saves the choices and starts the game
+' --     Esc          saves the choices and shows the scores
 ' -- Exit code 0, 1 when the game cannot start again, 4 for a bad parameter.
 ' --
 ' -- From a prompt:
@@ -64,8 +77,25 @@ DIM SCORES(ENTRIES) AS ULONG, NAMES(160) AS UBYTE
 DIM NEW_SCORE AS ULONG, HAS_SCORE AS UBYTE
 DIM PLACED AS UBYTE                             ' the entry of NEW_SCORE, or NOT_PLACED
 
+' ---- The options ----
+
+' OPTION_LINES holds the lines of the .DEF file, OPTION_BYTES bytes each: the length, then the text.
+' CHOICE is the number of the choice made, from 0.
+CONST MAX_OPTIONS AS UBYTE = 6, OPTION_BYTES AS UBYTE = 96
+DIM OPTION_LINES(576) AS UBYTE, CHOICE(MAX_OPTIONS), CHOICES(MAX_OPTIONS) AS UBYTE
+DIM OPTION_COUNT AS UBYTE
+DIM WANT_OPTIONS AS UBYTE                       ' 1 when the options are the next screen
+
+' The parts of a line of the .DEF file.
+ENUM PART
+  NAME, LABEL, CHOICES, FIRST_CHOICE
+END ENUM
+
+' The options have every second row from FIRST_ROW.
+CONST LABEL_COLUMN AS UBYTE = 5, CHOICE_COLUMN AS UBYTE = 18, CHOICE_WIDTH AS UBYTE = 10
+
 DIM GAME$ * 80, PARAMETER$ * 80
-DIM KEY AS UWORD
+DIM KEY AS UWORD, MESSAGE$ * 40
 
 ' ---- The picture ----
 
@@ -100,34 +130,55 @@ SUB SHOW_PICTURE()
   DOS.CLOSE_FILE(PICTURE)
 END SUB
 
+' ---- Texts in memory ----
+
+' Returns the text at PLACE: a length byte, then at most 95 characters.
+FUNCTION TEXT_AT(PLACE AS UWORD) AS STRING
+  DIM LETTER AS UBYTE, TO_PLACE AS UWORD, TEXT$ * 95
+  TO_PLACE = @TEXT$ + 1                         ' past the size
+  FOR LETTER = 0 TO ContentsAt(PLACE)
+    ContentsAt(TO_PLACE + LETTER) = ContentsAt(PLACE + LETTER)
+  NEXT
+  RETURN TEXT$
+END FUNCTION
+
+' Puts TEXT$ at PLACE, for TEXT_AT.
+SUB PUT_TEXT(PLACE AS UWORD, TEXT$ AS CONST)
+  DIM LETTER AS UBYTE, FROM_PLACE AS UWORD
+  FROM_PLACE = @TEXT$ + 1                       ' past the size
+  FOR LETTER = 0 TO LEN(TEXT$)
+    ContentsAt(PLACE + LETTER) = ContentsAt(FROM_PLACE + LETTER)
+  NEXT
+END SUB
+
+' Returns part NUMBER, from 0, of TEXT$, whose parts have SEPARATOR$ between them, or "" past the last.
+FUNCTION PART_OF(TEXT$ AS CONST, NUMBER AS UBYTE, SEPARATOR$ AS CONST) AS STRING
+  DIM FIRST, AFTER AS UBYTE
+  FIRST = 1
+  DO
+    AFTER = INSTR(TEXT$, SEPARATOR$, FIRST)
+    IF AFTER = 0 THEN AFTER = LEN(TEXT$) + 1
+    IF NUMBER = 0 THEN RETURN MID$(TEXT$, FIRST, AFTER - FIRST)
+    IF AFTER > LEN(TEXT$) THEN RETURN ""
+    FIRST = AFTER + 1
+    NUMBER = NUMBER - 1
+  LOOP
+END FUNCTION
+
 ' ---- The scores ----
 
 ' Returns the name of entry ENTRY.
 FUNCTION NAME_OF(ENTRY AS UBYTE) AS STRING
-  DIM PLACE AS UWORD, LETTERS AS UBYTE, TEXT$ * 16
+  DIM PLACE AS UWORD
   PLACE = ENTRY
-  PLACE = @NAMES + PLACE * NAME_BYTES
-  LETTERS = ContentsAt(PLACE)
-  TEXT$ = ""
-  DO WHILE LETTERS <> 0
-    PLACE = PLACE + 1
-    TEXT$ = TEXT$ + CHR$(ContentsAt(PLACE))
-    LETTERS = LETTERS - 1
-  LOOP
-  RETURN TEXT$
+  RETURN TEXT_AT(@NAMES + PLACE * NAME_BYTES)
 END FUNCTION
 
 ' Sets the name of entry ENTRY to TEXT$, cut to NAME_SIZE characters.
 SUB SET_NAME(ENTRY AS UBYTE, TEXT$ AS CONST)
-  DIM PLACE AS UWORD, LETTERS, LETTER AS UBYTE
+  DIM PLACE AS UWORD
   PLACE = ENTRY
-  PLACE = @NAMES + PLACE * NAME_BYTES
-  LETTERS = LEN(TEXT$)
-  IF LETTERS > NAME_SIZE THEN LETTERS = NAME_SIZE   ' a line of the file can have more
-  ContentsAt(PLACE) = LETTERS
-  FOR LETTER = 1 TO LETTERS
-    ContentsAt(PLACE + LETTER) = ASC(MID$(TEXT$, LETTER, 1))
-  NEXT
+  PUT_TEXT(@NAMES + PLACE * NAME_BYTES, LEFT$(TEXT$, NAME_SIZE))
 END SUB
 
 ' Reads the game's scores. Without a file every entry stays not taken.
@@ -178,6 +229,78 @@ SUB PLACE_SCORE()
   PLACED = ENTRY
 END SUB
 
+' ---- The options ----
+
+' Returns part NUMBER of option OPTION.
+FUNCTION OPTION_PART(OPTION AS UBYTE, NUMBER AS ENUM.PART) AS STRING
+  DIM PLACE AS UWORD
+  PLACE = OPTION
+  RETURN PART_OF(TEXT_AT(@OPTION_LINES + PLACE * OPTION_BYTES), NUMBER, "|")
+END FUNCTION
+
+' Returns choice NUMBER, from 0, of option OPTION, or "" past the last.
+FUNCTION CHOICE_TEXT(OPTION AS UBYTE, NUMBER AS UBYTE) AS STRING
+  RETURN PART_OF(OPTION_PART(OPTION, PART.CHOICES), NUMBER, ",")
+END FUNCTION
+
+' Makes VALUE$ the choice of option OPTION. It does nothing when VALUE$ is not one of its choices.
+SUB CHOOSE(OPTION AS UBYTE, VALUE$ AS CONST)
+  DIM NUMBER AS UBYTE
+  FOR NUMBER = 0 TO CHOICES(OPTION) - 1
+    IF CHOICE_TEXT(OPTION, NUMBER) = VALUE$ THEN CHOICE(OPTION) = NUMBER
+  NEXT
+END SUB
+
+' Reads the options of the game and the choices made. Sets OPTION_COUNT, 0 without a .DEF file.
+SUB READ_OPTIONS()
+  DIM FILE, PLACE AS UWORD, OPTION, NUMBER, EQUALS AS UBYTE, LINE$ * 90
+  FILE = OPEN(GAME$ + "-OPT.DEF", O.READ)
+  IF FILE = NOFILE THEN RETURN
+  PLACE = @OPTION_LINES
+  DO WHILE OPTION_COUNT < MAX_OPTIONS AND NOT EOF(FILE)
+    LINPUT #FILE, LINE$
+    IF INSTR(LINE$, "|") <> 0 THEN
+      PUT_TEXT(PLACE, LINE$)
+      NUMBER = 1
+      DO WHILE CHOICE_TEXT(OPTION_COUNT, NUMBER) <> ""
+        NUMBER = NUMBER + 1
+      LOOP
+      CHOICES(OPTION_COUNT) = NUMBER
+      CHOOSE(OPTION_COUNT, OPTION_PART(OPTION_COUNT, PART.FIRST_CHOICE))
+      OPTION_COUNT = OPTION_COUNT + 1
+      PLACE = PLACE + OPTION_BYTES
+    ENDIF
+  LOOP
+  CLOSE FILE
+  IF OPTION_COUNT = 0 THEN RETURN
+  FILE = OPEN(GAME$ + "-OPT.DAT", O.READ)
+  IF FILE = NOFILE THEN RETURN
+  DO WHILE NOT EOF(FILE)
+    LINPUT #FILE, LINE$
+    EQUALS = INSTR(LINE$, "=")
+    IF EQUALS <> 0 THEN
+      FOR OPTION = 0 TO OPTION_COUNT - 1
+        IF OPTION_PART(OPTION, PART.NAME) = LEFT$(LINE$, EQUALS - 1) THEN
+          CHOOSE(OPTION, MID$(LINE$, EQUALS + 1))
+        ENDIF
+      NEXT
+    ENDIF
+  LOOP
+  CLOSE FILE
+END SUB
+
+' Writes the choices made. Returns 0 when the file cannot be made.
+FUNCTION WRITE_OPTIONS() AS UBYTE
+  DIM FILE AS UWORD, OPTION AS UBYTE
+  FILE = OPEN(GAME$ + "-OPT.DAT", O.WRITE)
+  IF FILE = NOFILE THEN RETURN 0
+  FOR OPTION = 0 TO OPTION_COUNT - 1
+    PRINT #FILE, OPTION_PART(OPTION, PART.NAME) + "=" + CHOICE_TEXT(OPTION, CHOICE(OPTION))
+  NEXT
+  CLOSE FILE
+  RETURN 1
+END FUNCTION
+
 ' ---- The text ----
 
 ' Prints TEXT$ in the middle of row ROW, and clears the rest of the row.
@@ -199,16 +322,23 @@ SUB SHOW_ENTRY(ENTRY AS UBYTE)
   ENDIF
 END SUB
 
-' Prints the name of the game, the title and the 10 entries.
-SUB SHOW_SCORES()
-  DIM FOLDER_END, LETTER, CODE, ENTRY AS UBYTE
+' Clears the text, and prints the name of the game and TITLE$.
+SUB SHOW_TITLE(TITLE$ AS CONST)
+  DIM FOLDER_END, LETTER, CODE AS UBYTE
+  VERA.FILL(0, 0, COLUMNS, KEYS_ROW + 1, BLANK, DOS.WHITE)
   FOLDER_END = 0
   FOR LETTER = 1 TO LEN(GAME$)
     CODE = ASC(MID$(GAME$, LETTER, 1))
     IF CODE = ASC("\") OR CODE = ASC("/") OR CODE = ASC(":") THEN FOLDER_END = LETTER
   NEXT
   SHOW_MIDDLE(NAME_ROW, MID$(GAME$, FOLDER_END + 1), DOS.YELLOW)
-  SHOW_MIDDLE(TITLE_ROW, "HIGH SCORES", DOS.CYAN)
+  SHOW_MIDDLE(TITLE_ROW, TITLE$, DOS.CYAN)
+END SUB
+
+' Prints the title and the 10 entries.
+SUB SHOW_SCORES()
+  DIM ENTRY AS UBYTE
+  SHOW_TITLE("HIGH SCORES")
   FOR ENTRY = 0 TO ENTRIES - 1
     SHOW_ENTRY(ENTRY)
   NEXT
@@ -258,33 +388,106 @@ SUB ASK_NAME()
   IF WRITE_SCORES() = 0 THEN SHOW_MIDDLE(MESSAGE_ROW, "The scores cannot be saved", DOS.YELLOW)
 END SUB
 
+' Prints option OPTION on its row. It is yellow with < and > when it is OPEN_OPTION.
+SUB SHOW_OPTION(OPTION AS UBYTE, OPEN_OPTION AS UBYTE)
+  DIM ROW, COLOR AS UBYTE, TEXT$ * 16
+  ROW = FIRST_ROW + (OPTION << 1)
+  TEXT$ = STR.PADC(CHOICE_TEXT(OPTION, CHOICE(OPTION)), CHOICE_WIDTH)
+  COLOR = DOS.WHITE
+  IF OPTION = OPEN_OPTION THEN
+    COLOR = DOS.YELLOW
+    TEXT$ = "<" + TEXT$ + ">"
+  ELSE
+    TEXT$ = " " + TEXT$ + " "
+  ENDIF
+  VERA.PRINTAT(ROW, LABEL_COLUMN, OPTION_PART(OPTION, PART.LABEL), COLOR)
+  VERA.PRINTAT(ROW, CHOICE_COLUMN, TEXT$, COLOR)
+END SUB
+
+' Shows the options and changes them up to Space or Esc, which is in KEY then, and saves them. When they
+' cannot be saved, KEY is Esc, and the scores show why.
+SUB CHANGE_OPTIONS()
+  DIM OPTION, OLD_OPTION AS UBYTE
+  SHOW_TITLE("OPTIONS")
+  SHOW_MIDDLE(KEYS_ROW, "Arrows: change   Space: play   Esc: back", DOS.WHITE)
+  FOR OPTION = 0 TO OPTION_COUNT - 1
+    SHOW_OPTION(OPTION, 0)
+  NEXT
+  OPTION = 0
+  DO
+    KEY = NEXT_KEY()
+    OLD_OPTION = OPTION
+    SELECT CASE KEY
+      CASE KEYS.KEY_UP
+        IF OPTION = 0 THEN OPTION = OPTION_COUNT
+        OPTION = OPTION - 1
+      CASE KEYS.KEY_DOWN
+        OPTION = OPTION + 1
+        IF OPTION = OPTION_COUNT THEN OPTION = 0
+      CASE KEYS.KEY_LEFT
+        IF CHOICE(OPTION) = 0 THEN CHOICE(OPTION) = CHOICES(OPTION)
+        CHOICE(OPTION) = CHOICE(OPTION) - 1
+      CASE KEYS.KEY_RIGHT
+        CHOICE(OPTION) = CHOICE(OPTION) + 1
+        IF CHOICE(OPTION) = CHOICES(OPTION) THEN CHOICE(OPTION) = 0
+    END SELECT
+    IF OLD_OPTION <> OPTION THEN SHOW_OPTION(OLD_OPTION, OPTION)
+    SHOW_OPTION(OPTION, OPTION)
+  LOOP UNTIL KEY = KEYS.SPACE OR KEY = KEYS.ESC
+  MESSAGE$ = ""
+  IF WRITE_OPTIONS() = 0 THEN
+    MESSAGE$ = "The options cannot be saved"
+    KEY = KEYS.ESC
+  ENDIF
+END SUB
+
 ' ---- The program ----
 
 GAME$ = ARGS.PARAMETER()
 IF GAME$ = "" THEN ARGS.FAIL(ARGS.EXIT_CODE.BAD_PARAMETER, ARGS.MISSING$)
 PARAMETER$ = ARGS.PARAMETER()
 IF PARAMETER$ <> "" THEN
-  IF PARAMETER$ <> "SCORE" THEN ARGS.FAIL(ARGS.EXIT_CODE.BAD_PARAMETER, ARGS.INVALID$)
-  NEW_SCORE = LVAL(ARGS.PARAMETER())
-  HAS_SCORE = 1
+  SELECT CASE PARAMETER$
+    CASE "SCORE"
+      NEW_SCORE = LVAL(ARGS.PARAMETER())
+      HAS_SCORE = 1
+    CASE "OPTIONS"
+      WANT_OPTIONS = 1
+    CASE ELSE
+      ARGS.FAIL(ARGS.EXIT_CODE.BAD_PARAMETER, ARGS.INVALID$)
+  END SELECT
 ENDIF
 
 READ_SCORES()
+READ_OPTIONS()
+IF OPTION_COUNT = 0 THEN WANT_OPTIONS = 0
 PLACE_SCORE()
 VERA.SCREEN(2)
 VERA.FILL(0, 0, COLUMNS, 30, BLANK, DOS.WHITE)
 SHOW_PICTURE()
-SHOW_SCORES()
+IF WANT_OPTIONS = 0 THEN SHOW_SCORES()
 DROP_KEYS()
 IF PLACED <> NOT_PLACED THEN
   ASK_NAME()
 ELSEIF HAS_SCORE THEN
   SHOW_MIDDLE(MESSAGE_ROW, "Your score:" + STR$(NEW_SCORE), DOS.YELLOW)
 ENDIF
-SHOW_MIDDLE(KEYS_ROW, "Space: play    Esc: quit", DOS.WHITE)
 
 DO
+  IF WANT_OPTIONS AND OPTION_COUNT <> 0 THEN
+    CHANGE_OPTIONS()
+    IF KEY = KEYS.SPACE THEN EXIT DO
+    SHOW_SCORES()
+    SHOW_MIDDLE(MESSAGE_ROW, MESSAGE$, DOS.YELLOW)
+  ENDIF
+  WANT_OPTIONS = 0
+  IF OPTION_COUNT = 0 THEN
+    SHOW_MIDDLE(KEYS_ROW, "Space: play    Esc: quit", DOS.WHITE)
+  ELSE
+    SHOW_MIDDLE(KEYS_ROW, "Space: play   O: options   Esc: quit", DOS.WHITE)
+  ENDIF
   KEY = NEXT_KEY()
+  IF (KEY OR 32) = ASC("o") THEN WANT_OPTIONS = 1
 LOOP UNTIL KEY = KEYS.SPACE OR KEY = KEYS.ESC
 ' Trap: with layer 1 off the DOS sets up the whole screen when the program ends, and that gives
 ' the palette back.

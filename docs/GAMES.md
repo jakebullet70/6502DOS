@@ -33,10 +33,11 @@ and one rule of its own. None has a round eater with a mouth, ghosts with eyes, 
 ## The shared program
 
 `C:\games\GAMEKIT.COM`, source `src/utils/gamekit/GAMEKIT.SYB`, has the screens that all games share. It shows
-and keeps the high scores. The options and the title screen are not written.
+and keeps the high scores and the options. The title screen is not written.
 
 - A game chains to it with `DOS.CHAIN`, and it chains back to the game. The tail is the path of the game
   without `.COM`, then the screen: `"C:\games\MOONBASE" SCORE 12500`. With no screen named it shows the scores.
+  `OPTIONS` in place of `SCORE 12500` starts with the options. O on the scores shows them too.
 - A game looks for it in its own folder first, then in `C:\games`. `SHOW_SCORES` in MOONBASE is the example.
 - The files of a game are in its folder:
 
@@ -47,14 +48,15 @@ and keeps the high scores. The options and the title screen are not written.
 | `NAME-OPT.DEF` | the options to show |
 | `NAME-OPT.DAT` | the choices made, lines of `KEY=VALUE` |
 
-- A line of the `.DEF` file is the key, the label, the choices and the first choice:
+- A line of the `.DEF` file is the key, the label, the choices and the first choice. At most 6 options:
 
 ```
 LIVES|Lives|3,4,5|3
-SPEED|Ghost speed|Slow,Normal,Fast|Normal
+SPEED|Alien speed|Slow,Normal,Fast|Normal
 SOUND|Sound|On,Off|On
 ```
 
+- The game reads its `.DAT` file when it starts. `READ_OPTIONS` in MOONBASE is the example.
 - Proposed: the title screen shows the picture `NAME-TITLE.BMX` and a menu: Play, Options, High scores, Quit.
 
 ## The picture format

@@ -44,7 +44,12 @@ On 2027-01-01, GAMEKIT has the high scores of the games. It is built and committ
 - Seen in x16emu on the host folder: a game to its end, a name typed, a score in the middle of a full table, one too low, no `.DAT`, no
   picture, no GAMEKIT, the game in another folder than GAMEKIT, and the way back to the game. Not seen: a card that cannot be written.
 - The build with `--card`: 3.68 s, then 3.15 s.
-- The next step is the options in GAMEKIT, then the title screen.
+- The options are committed. `MOONBASE-OPT.DEF` names them: the lives, the speed of the aliens and the sound. O on the scores
+  or the word `OPTIONS` in the tail shows them, and leaving them saves `MOONBASE-OPT.DAT`, which MOONBASE reads at its start.
+  `GAMEKIT.COM` is 9.6 KB. Seen in x16emu: each key, the file written and read again, a file with unknown lines, a game without options,
+  4 lives in the game, and no sound at all in a recording with `SOUND=Off`. Not seen: how the slow and fast aliens play.
+- The builds with `--card`: 2.8 to 3.8 s.
+- The next step is the title screen, which the user has not agreed to yet.
 
 On 2027-01-01, a program can chain: end, and run another in its place. It is built and committed:
 

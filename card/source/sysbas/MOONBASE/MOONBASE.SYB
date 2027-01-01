@@ -18,6 +18,8 @@
 ' --     Esc          ends the program
 ' -- After GAME OVER it chains to GAMEKIT, which shows the high scores and starts a new game.
 ' -- GAMEKIT.COM is in the folder of MOONBASE or in C:\games. Without it Space starts a new game.
+' -- GAMEKIT also changes the options, MOONBASE-OPT.DEF, and saves the choices in MOONBASE-OPT.DAT: the
+' -- lives, the speed of the aliens, and the sound.
 ' -- The maze is 20 by 13 cells of 16 by 16 pixels. A cell is four tiles of 8 by 8, one a corner,
 ' -- and a corner is one picture turned over. Layer 0 shows the tiles, and layer 1 the text over
 ' -- them: 2 text rows above the maze and 2 below it.
@@ -81,10 +83,11 @@ DIM ORE_LEFT AS UBYTE                          ' pieces of ore and laser charges
 ' The score counts in tens: 65535 shows as 655350, and the next point makes it 0.
 CONST ORE_POINTS AS UBYTE = 1, CHARGE_POINTS AS UBYTE = 5
 CONST CRYSTAL_POINTS AS UBYTE = 10, FIRST_ALIEN AS UBYTE = 20
-CONST FIRST_LIVES AS UBYTE = 3, PAUSE_FRAMES AS UBYTE = 60
+CONST PAUSE_FRAMES AS UBYTE = 60
 DIM SCORE AS UWORD
 CONST MINE_POINTS AS UBYTE = 20, FIRST_MINES AS UBYTE = 3
 DIM MINES AS UBYTE                              ' left to lay in this maze
+DIM FIRST_LIVES AS UBYTE                        ' READ_OPTIONS sets it
 DIM LIVES AS UBYTE                              ' with the one in play. 0 is the end of the game.
 DIM MAZE AS UBYTE                               ' from 1, and on past the last of the 4 mazes
 DIM PAUSE AS UBYTE                              ' not 0 while all stand still, after a catch or
@@ -150,7 +153,9 @@ CONST EXIT_COLUMN AS UBYTE = 10, EXIT_ROW AS UBYTE = 4, NEST_ROW AS UBYTE = 6
 
 ' The speed is in sixteenths of a pixel a frame. The aliens go to their corners for SCATTER_FRAMES,
 ' then hunt for HUNT_FRAMES, and so on. An alien within CATCH_PIXELS across and down has the player.
-CONST ALIEN_SPEED AS UBYTE = 22, NEST_FRAMES AS UWORD = 180
+CONST SLOW_ALIENS AS UBYTE = 18, NORMAL_ALIENS AS UBYTE = 22, FAST_ALIENS AS UBYTE = 25
+DIM ALIEN_SPEED AS UBYTE                        ' READ_OPTIONS sets it
+CONST NEST_FRAMES AS UWORD = 180
 CONST SCATTER_FRAMES AS UWORD = 300, HUNT_FRAMES AS UWORD = 1200
 CONST CATCH_PIXELS AS UBYTE = 8
 
@@ -192,6 +197,7 @@ CONST VOICES_LOW AS UBYTE = $C0, VOICES_MIDDLE AS UBYTE = $F9, BOTH_SIDES AS UBY
 CONST PULSE AS UBYTE = $3F, SAWTOOTH AS UBYTE = $7F, TRIANGLE AS UBYTE = $BF
 CONST NOISE AS UBYTE = $FF
 CONST LOUDEST AS UBYTE = 63, HUM_VOLUME AS UBYTE = 50
+DIM SOUND_MASK AS UBYTE                         ' 63, or 0 to make every note silent
 
 ' Each kind of sound has its own voice, so none cuts off another. The HUM is the aliens, and it goes
 ' on while they move.
@@ -256,7 +262,7 @@ SUB NOTE(VOICE AS UBYTE, TONE AS UWORD, VOLUME AS UBYTE, WAVE AS UBYTE)
   VERA.ADDRESS_HIGH = $11                       ' 1 byte on after each write, VRAM $10000 and up
   VERA.DATA0 = TONE
   VERA.DATA0 = TONE >> 8
-  VERA.DATA0 = VOLUME OR BOTH_SIDES
+  VERA.DATA0 = (VOLUME AND SOUND_MASK) OR BOTH_SIDES
   VERA.DATA0 = WAVE
 END SUB
 
@@ -1310,6 +1316,33 @@ SUB ADD_SCORE(POINTS AS UWORD)
   SHOW_NUMBER(0, 6, SCORE, 5)
 END SUB
 
+' Reads the choices that GAMEKIT saved. What the file does not have is as the first choice of
+' MOONBASE-OPT.DEF.
+SUB READ_OPTIONS()
+  DIM FILE AS UWORD, LINE$ * 40
+  FIRST_LIVES = 3
+  ALIEN_SPEED = NORMAL_ALIENS
+  SOUND_MASK = 63
+  FILE = OPEN(DOS.PROGRAM_FOLDER() + "MOONBASE-OPT.DAT", O.READ)
+  IF FILE = NOFILE THEN RETURN
+  DO WHILE NOT EOF(FILE)
+    LINPUT #FILE, LINE$
+    SELECT CASE LINE$
+      CASE "LIVES=4"
+        FIRST_LIVES = 4
+      CASE "LIVES=5"
+        FIRST_LIVES = 5
+      CASE "SPEED=Slow"
+        ALIEN_SPEED = SLOW_ALIENS
+      CASE "SPEED=Fast"
+        ALIEN_SPEED = FAST_ALIENS
+      CASE "SOUND=Off"
+        SOUND_MASK = 0
+    END SELECT
+  LOOP
+  CLOSE FILE
+END SUB
+
 ' Puts the player and the aliens at their starts.
 SUB START_ALL()
   START_PLAYER()
@@ -1443,6 +1476,7 @@ VERA.PRINTAT(0, 0, "Score      0  MOONBASE   Maze    Lives", TEXT_COLOR)
 VERA.PRINTAT(1, 33, "Mines", TEXT_COLOR)
 VERA.PRINTAT(METER_ROW, 0, "Frame    %  Peak    %  Missed", TEXT_COLOR)
 
+READ_OPTIONS()
 METER_WAIT = METER_FRAMES
 DOS.STOP_KEY(CATCH)                             ' Ctrl+C would end the program with its voices on
 START_GAME()
