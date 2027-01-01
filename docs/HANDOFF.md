@@ -19,6 +19,16 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-01, MSBASIC finds keywords faster, and `LOAD` takes half the time. It is built and committed:
+
+- 31 bytes of bank 2, 1724 bytes free, no RAM. `MSBASIC/docs/changes.md` has it, under "Quick keyword search".
+- `CHOMPJR-GAME.BAS` loads in 3.8 s in place of 7.7 s at 8 MHz, and its source with comments in 4.2 s in place of 8.3 s.
+- Trap: no keyword may begin with a character from `!` to `)`, or with a comma.
+- Seen in x16emu, the old ROM beside the new: 35 programs, with each keyword and 400 lines of random text, have the same size in memory
+  and the same text after `SAVE`. So has CHOMPJR after 15 edits. Then `COMMAND$`, `HELP`, and the rounds of CHOMPJR. Not seen: real
+  hardware.
+- The build: 1.52 s, outer 1.67 s.
+
 On 2027-01-01, CHOMPJR's game file has no comments. It is committed:
 
 - `card/source/basic/CHOMPJR.bas` is the source, with comments. `tools/bascut.py` makes `CHOMPJR-GAME.BAS` from it. `docs/GAMES.md` has
@@ -28,7 +38,6 @@ On 2027-01-01, CHOMPJR's game file has no comments. It is committed:
   leaves a REM of dashes, which keeps each place the same modulo 64. The game then misses 58.
 - Seen in x16emu: the same picture, shapes and ways as the source, the tunnel, the maze filled again, Esc, and the rounds with GAMEKIT.
   Not seen: real hardware.
-- The load time is the search for keywords: a name, a comma or a bracket is compared with the whole list, about 2100 times in this file.
 
 On 2027-01-01, CHOMPJR sets up in half the time. It is committed:
 
@@ -76,7 +85,7 @@ On 2027-01-01, MSBASIC has `CHAIN`, GAMEKIT starts a game with a `.CMD`, and CHO
   again, and 603 cells of the ghosts without a fault. Not seen: the arrow keys by hand, the sound by ear, real hardware.
 - CHOMPJR misses about 5 percent of the frames. Trap: a change before its main loop moves the jumps in BASIC's cache of jumps, and can make
   it slower. New code goes behind the main loop.
-- CHOMPJR takes 8 s to load at 8 MHz and 4 s to set up.
+- CHOMPJR takes 4 s to load at 8 MHz and 4 s to set up.
 - The build: 2.43 s, outer 2.60 s, with GAMEKIT compiled.
 
 On 2027-01-01, MSBASIC has the words that a game needs. They are built and committed: `PRINT#` with its `#` apart, the second keyword

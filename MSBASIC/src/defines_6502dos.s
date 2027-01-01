@@ -20,6 +20,7 @@ CONFIG_NO_LET := 1 ; no LET keyword (A=1 still works); keeps the keyword table s
 CONFIG_NO_SPC := 1 ; no SPC( (RPT$(32,n) does the same)
 CONFIG_NO_GO := 1 ; no GO TO (GOTO does the same); its token is needed, the last one is $FF
 CONFIG_KW16 := 1 ; tokenizer and LIST walk the keyword table with KW_PTR (any length)
+CONFIG_FAST_CRUNCH := 1 ; quick keyword search for a typed or loaded line (KW_SKIP in program.s); needs CONFIG_KW16 and a 65C02
 CONFIG_FAST_FIN := 1 ; FIN reads digits as an integer and floats it once
 CONFIG_SAFE_NAMENOTFOUND := 1 ; check both bytes of PTRGET's caller
 CONFIG_INSTR := 1 ; INSTR([start,] a$, b$) function

@@ -1281,3 +1281,16 @@ are allowed in this target only.
 - `HELPBAS.HLP` has the topic `COMMAND$`.
 - `sim` is byte for byte as before.
 - Bank 2 holds 14629 bytes, and 1755 bytes are free.
+
+## Quick keyword search (+31 bytes in 6502dos)
+
+- `CONFIG_FAST_CRUNCH`, in `6502dos` only, makes `PARSE_INPUT_LINE` in `program.s` faster. A name or a sign that begins
+  no keyword was compared with the whole keyword list, at about 3 ms each.
+- The characters `!` to `)`, the comma and the end of the line go past the search. Trap: no keyword may begin with one of them.
+- `KW_SKIP` passes all keywords with another first character in one loop. Y grows from keyword to keyword, and goes into
+  `KW_PTR` only when it reaches 128.
+- `KW_START` holds the start of the search, which keeps the branches of `PARSE_INPUT_LINE` in reach. A space goes to
+  `L24AC` by way of `L2485` for the same reason.
+- `CHOMPJR.bas`, 419 lines, loads in 4.2 s in place of 8.3 s at 8 MHz. The tokens are the same.
+- No RAM. `sim` is byte for byte as before.
+- Bank 2 holds 14660 bytes, and 1724 bytes are free.

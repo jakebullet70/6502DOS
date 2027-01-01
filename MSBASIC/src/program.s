@@ -325,7 +325,15 @@ RET3:
 ; KW_INIT: KW_PTR at the first keyword, Y = 0.
 ; KW_NEXT: skip the rest of the keyword at (KW_PTR),y; KW_PTR at the next
 ; keyword, Y = 0, Z set.
+; KW_STEP: KW_PTR = KW_PTR + Y, Y = 0, Z set.
 ; ----------------------------------------------------------------------------
+.ifdef CONFIG_FAST_CRUNCH
+KW_START:			; the start of a search by PARSE_INPUT_LINE
+        sty     STRNG2
+        stx     TXTPTR
+        dex
+        stz     EOLPNTR
+.endif
 KW_INIT:
         lda     #<TOKEN_NAME_TABLE
         sta     KW_PTR
@@ -339,6 +347,7 @@ KW_NEXT:
         iny
         asl     a		; C = last character
         bcc     KW_NEXT
+KW_STEP:
         tya			; Y = offset of the next keyword
         clc
         adc     KW_PTR
@@ -348,6 +357,34 @@ KW_NEXT:
 @done:
         ldy     #0
         rts
+
+.ifdef CONFIG_FAST_CRUNCH
+; ----------------------------------------------------------------------------
+; KW_SKIP: skip the rest of the keyword at (KW_PTR),y, and all that follow with
+; another first character than INPUTBUFFERX,x. EOLPNTR counts them. It returns
+; the first byte of the keyword at (KW_PTR),y, or Z set at the end of the
+; table. X is kept. Y goes into KW_PTR only when it reaches 128.
+; ----------------------------------------------------------------------------
+KW_SKIP:
+        inc     EOLPNTR
+        dey
+@char:
+        iny
+        lda     (KW_PTR),y
+        bpl     @char
+        iny
+        bpl     @first
+        jsr     KW_STEP
+@first:
+        lda     (KW_PTR),y
+        beq     @end
+        eor     INPUTBUFFERX,x
+        asl     a		; bit 7 marks the last character of a keyword
+        bne     KW_SKIP
+        lda     (KW_PTR),y
+@end:
+        rts
+.endif
 .endif
 
 ; ----------------------------------------------------------------------------
@@ -371,7 +408,11 @@ L246C:
 LC49E:
 .endif
         cmp     #$20
+.ifdef CONFIG_FAST_CRUNCH
+        beq     L2485		; L24AC is too far
+.else
         beq     L24AC
+.endif
         sta     ENDCHR
         cmp     #$22
         beq     L24D0
@@ -393,6 +434,14 @@ L2480:
         lda     #TOKEN_PRINT
         bne     L24AC
 L2484:
+.ifdef CONFIG_FAST_CRUNCH
+; TRAP: NO KEYWORD MAY BEGIN WITH A CHARACTER FROM ! TO ), OR WITH A COMMA.
+        cmp     #'*'
+        bcc     L24AC
+        cmp     #','
+L2485:
+        beq     L24AC
+.endif
         cmp     #$30
         bcc     L248C
         cmp     #$3C
@@ -412,16 +461,21 @@ L2484:
 ; WITH CURRENT CHAR FROM INPUT LINE
 ; ----------------------------------------------------------------------------
 L248C:
-        sty     STRNG2
-.ifdef CONFIG_KW16
-        jsr     KW_INIT
+.ifdef CONFIG_FAST_CRUNCH
+        jsr     KW_START
+        dey
 .else
+        sty     STRNG2
+  .ifdef CONFIG_KW16
+        jsr     KW_INIT
+  .else
         ldy     #$00
-.endif
+  .endif
         sty     EOLPNTR
         dey
         stx     TXTPTR
         dex
+.endif
 L2496:
         iny
 L2497:
@@ -541,16 +595,20 @@ L24A6:
 ; ----------------------------------------------------------------------------
 L24D7:
         ldx     TXTPTR
+.ifdef CONFIG_FAST_CRUNCH
+        jsr     KW_SKIP
+.else
         inc     EOLPNTR
-.ifdef CONFIG_KW16
+  .ifdef CONFIG_KW16
         jsr     KW_NEXT
         lda     (KW_PTR),y
-.else
+  .else
 L24DB:
         iny
         lda     MATHTBL+MT_RELOPS+2,y
         bpl     L24DB
         lda     TOKEN_NAME_TABLE,y
+  .endif
 .endif
         bne     L2498
         lda     INPUTBUFFERX,x
