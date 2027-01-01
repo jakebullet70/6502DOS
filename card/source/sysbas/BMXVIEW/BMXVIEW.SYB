@@ -3,6 +3,9 @@
 ' -- shows BMX pictures on the whole screen.
 ' --     FILE         a BMX picture, or a text file that names one picture a line. A name in it
 ' --                  without a folder is in the current folder. Empty lines are skipped.
+' --     -T N         ends the program after N seconds, 1 to 1092
+' --     -K           ends the program at any key
+' -- With -T and -K the first of the two ends it. Esc always does.
 ' -- A picture is 320 or 640 pixels wide, at most 480 high, not compressed, with at most 76800
 ' -- bytes of pixels: 320 by 240 in 256 colors, 640 by 480 in 4.
 ' -- Keys:
@@ -13,6 +16,8 @@
 ' -- From a prompt:
 ' --     BMXVIEW C:\games\MOONBASE-TITLE.BMX
 ' --     BMXVIEW PICTURES.TXT
+' -- From a program, a picture for 5 seconds or up to a key:
+' --     DOS.EXEC("C:\sys\BMXVIEW.COM", " -T 5 -K C:\games\MOONBASE-TITLE.BMX")
 '=============================================================================================
 #INCLUDE "DOS.SYI"
 #INCLUDE "HEAP.SYI"
@@ -51,6 +56,11 @@ DIM FILE_NAME$ * 255, PICTURE_NAME$ * 255
 DIM IS_LIST AS UBYTE, PICTURE_NUMBER AS UWORD
 DIM PIXEL_BYTES AS ULONG, WIDE AS UWORD, HIGH AS UWORD
 DIM KEY AS UWORD
+
+' The switches: the ticks up to the end, 0 without -T, and 1 with -K.
+CONST TICKS_A_SECOND AS UBYTE = 60
+DIM WAIT_TICKS AS UWORD, ANY_KEY AS UBYTE
+DIM START_TICKS AS UWORD, PASSED_TICKS AS UWORD
 
 ' Returns 1 when HEADER starts as that of a BMX file, version 1.
 FUNCTION HEADER_IS_BMX() AS UBYTE
@@ -165,15 +175,44 @@ SUB OPEN_FIRST()
   IF PICK_NAME(1) = 0 THEN ARGS.FAIL(ARGS.EXIT_CODE.FAILED, "No picture in the file")
 END SUB
 
+' Reads the command line into FILE_NAME$, WAIT_TICKS and ANY_KEY. Ends the program when it is wrong.
+SUB READ_PARAMETERS()
+  DIM ARGUMENT$ * 255
+  DO
+    ARGUMENT$ = ARGS.PARAMETER()
+    IF ARGUMENT$ = "" THEN EXIT DO
+    SELECT CASE ARGS.SWITCH(ARGUMENT$, "tk")
+      CASE ASC("t")
+        ARGUMENT$ = ARGS.PARAMETER()
+        IF ARGUMENT$ = "" THEN ARGS.FAIL(ARGS.EXIT_CODE.BAD_PARAMETER, ARGS.MISSING$)
+        WAIT_TICKS = ARGS.NUMBER(ARGUMENT$) * TICKS_A_SECOND
+      CASE ASC("k")
+        ANY_KEY = 1
+      CASE ELSE
+        IF FILE_NAME$ <> "" THEN ARGS.FAIL(ARGS.EXIT_CODE.BAD_PARAMETER, ARGS.TOO_MANY$)
+        FILE_NAME$ = ARGUMENT$
+    END SELECT
+  LOOP
+  IF FILE_NAME$ = "" THEN ARGS.FAIL(ARGS.EXIT_CODE.BAD_PARAMETER, ARGS.MISSING$)
+END SUB
+
 ' ---- The program ----
 
-FILE_NAME$ = ARGS.PARAMETER()
-IF FILE_NAME$ = "" THEN ARGS.FAIL(ARGS.EXIT_CODE.BAD_PARAMETER, ARGS.MISSING$)
+READ_PARAMETERS()
 OPEN_FIRST()
 SHOW_PICTURE()
+' A key from before the picture must not end it.
+DO WHILE KEYS.GETEXTKEY() <> 0
+LOOP
+START_TICKS = DOS.TICKS()
 DO
   ' WAITKEY would show the console's cursor.
   KEY = KEYS.GETEXTKEY()
+  IF ANY_KEY <> 0 AND KEY <> 0 THEN EXIT DO
+  IF WAIT_TICKS <> 0 THEN
+    PASSED_TICKS = DOS.TICKS() - START_TICKS
+    IF PASSED_TICKS >= WAIT_TICKS THEN EXIT DO
+  ENDIF
   IF IS_LIST THEN
     IF KEY = KEYS.KEY_LEFT THEN
       IF PICK_NAME(PICTURE_NUMBER - 1) THEN SHOW_PICTURE()

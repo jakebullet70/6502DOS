@@ -39,7 +39,7 @@ On 2027-01-01, `BMXVIEW.COM` shows BMX pictures, and XT runs it. It is built and
 - The build with `--card`: 5.90 s, outer 6.11 s.
 - `RUN_CHILD` in `XTRUN.SYI` has `CURSOR ON` before the `EXEC`, since a child starts with the cursor of its parent: TED from XT
   had none. Seen by the user, and committed. The build with `--card`: 4.76 s, outer 4.94 s.
-- `-T N` ends BMXVIEW after N seconds, and `-K` at any key, for other programs to run it. Built, not run, not committed: 4970 bytes.
+- `-T N` ends BMXVIEW after N seconds, and `-K` at any key, for other programs to run it. Seen by the user, and committed: 4970 bytes.
   The build with `--card`: 2.64 s, outer 2.82 s.
 
 On 2027-01-01, the maze of MOONBASE looks like the inside of a base. It is built and committed:
