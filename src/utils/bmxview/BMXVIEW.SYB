@@ -1,0 +1,190 @@
+'=============================================================================================
+' -- BMXVIEW
+' -- shows BMX pictures on the whole screen.
+' --     FILE         a BMX picture, or a text file that names one picture a line. A name in it
+' --                  without a folder is in the current folder. Empty lines are skipped.
+' -- A picture is 320 or 640 pixels wide, at most 480 high, not compressed, with at most 76800
+' -- bytes of pixels: 320 by 240 in 256 colors, 640 by 480 in 4.
+' -- Keys:
+' --     Left, Right  the picture before, the next picture of the text file
+' --     Esc          ends the program
+' -- Exit code 0, 1 when FILE does not open, 4 when it is missing.
+' --
+' -- From a prompt:
+' --     BMXVIEW C:\games\MOONBASE-TITLE.BMX
+' --     BMXVIEW PICTURES.TXT
+'=============================================================================================
+#INCLUDE "DOS.SYI"
+#INCLUDE "HEAP.SYI"
+#INCLUDE "ARGS.SYI"
+#INCLUDE "KEYS.SYI"
+#INCLUDE "VERA.SYI"
+
+' ---- The screen ----
+
+' VERA's layers that are on, $10 layer 0 and $20 layer 1, and its scales: 64 doubles each pixel, 128
+' does not. They need VERA.CONTROL 0.
+DIM VIDEO AS UBYTE AT $9F29, ACROSS_SCALE AS UBYTE AT $9F2A, DOWN_SCALE AS UBYTE AT $9F2B
+CONST PICTURE_LAYER AS UBYTE = $10, TEXT_LAYER AS UBYTE = $20, NO_LAYERS AS UBYTE = $CF
+CONST DOUBLED AS UBYTE = 64, SINGLE AS UBYTE = 128
+
+' Layer 0: BITMAP plus the color depth, the width, 0 for 320 and 1 for 640, and the first color of the
+' picture divided by 16.
+DIM LAYER_MODE AS UBYTE AT $9F2D, LAYER_WIDTH AS UBYTE AT $9F2F, LAYER_PAINT AS UBYTE AT $9F31
+CONST BITMAP AS UBYTE = 4
+
+' ---- The picture file ----
+
+' The header of a BMX file: the places of its fields. DEPTH is 0 to 3 for 1, 2, 4 and 8 bits a pixel.
+ENUM BMX
+  LETTERS = 0, VERSION = 3, DEPTH = 5, WIDTH = 6, HEIGHT = 8, COLORS = 10, FIRST_COLOR = 11
+  PIXELS = 12, PACKED = 14, HEADER_SIZE = 32
+END ENUM
+DIM HEADER(BMX.HEADER_SIZE) AS UBYTE
+CONST VERA_COLORS AS ULONG = $1FA00             ' 2 bytes a color
+CONST MOST_BYTES AS ULONG = 76800
+' The bitmap that VERA.SCREEN(2) clears, and half of MOST_BYTES.
+CONST HALF_BYTES AS UWORD = 38400
+CONST PART_BYTES AS UWORD = 32768
+
+DIM FILE_NAME$ * 255, PICTURE_NAME$ * 255
+DIM IS_LIST AS UBYTE, PICTURE_NUMBER AS UWORD
+DIM PIXEL_BYTES AS ULONG, WIDE AS UWORD, HIGH AS UWORD
+DIM KEY AS UWORD
+
+' Returns 1 when HEADER starts as that of a BMX file, version 1.
+FUNCTION HEADER_IS_BMX() AS UBYTE
+  IF HEADER(0) <> ASC("B") OR HEADER(1) <> ASC("M") OR HEADER(2) <> ASC("X") THEN RETURN 0
+  RETURN HEADER(BMX.VERSION) = 1
+END FUNCTION
+
+' Returns 1 when HEADER is that of a picture BMXVIEW can show. Sets WIDE, HIGH and PIXEL_BYTES.
+FUNCTION PICTURE_FITS() AS UBYTE
+  IF HEADER_IS_BMX() = 0 THEN RETURN 0
+  IF HEADER(BMX.PACKED) <> 0 OR HEADER(BMX.DEPTH) > 3 THEN RETURN 0
+  WIDE = ContentsAtW(@HEADER + BMX.WIDTH)
+  HIGH = ContentsAtW(@HEADER + BMX.HEIGHT)
+  IF WIDE <> 320 AND WIDE <> 640 THEN RETURN 0
+  IF HIGH > 480 THEN RETURN 0
+  PIXEL_BYTES = (WIDE >> 3) << HEADER(BMX.DEPTH)
+  PIXEL_BYTES = PIXEL_BYTES * HIGH
+  RETURN PIXEL_BYTES <= MOST_BYTES
+END FUNCTION
+
+' Shows PICTURE_NAME$ and TEXT$ on a black screen.
+SUB SHOW_MESSAGE(TEXT$ AS CONST)
+  VERA.PALETTE(DOS.BLACK, $000)
+  VERA.PALETTE(DOS.WHITE, $FFF)
+  VERA.PRINTAT(13, 1, LEFT$(PICTURE_NAME$, 38), DOS.WHITE)
+  VERA.PRINTAT(15, 1, LEFT$(TEXT$, 38), DOS.WHITE)
+  VIDEO = VIDEO OR TEXT_LAYER
+END SUB
+
+' Reads the colors and the pixels of the open file PICTURE, whose header is in HEADER, and shows them.
+' Trap: more than 65536 bytes of pixels run over the text at $10000, so the text layer stays off.
+SUB LOAD_PICTURE(PICTURE AS UWORD)
+  DIM COLOR_BYTES, FIRST_COLOR, COUNT AS UWORD, PLACE AS ULONG
+  VERA.VMEMSET(HALF_BYTES, 0, HALF_BYTES)
+  COLOR_BYTES = HEADER(BMX.COLORS)
+  IF COLOR_BYTES = 0 THEN COLOR_BYTES = 256
+  COLOR_BYTES = COLOR_BYTES << 1
+  FIRST_COLOR = HEADER(BMX.FIRST_COLOR)
+  VERA.VLOAD(PICTURE, VERA_COLORS + (FIRST_COLOR << 1), COLOR_BYTES)
+  DOS.SEEK(PICTURE, 0, ContentsAtW(@HEADER + BMX.PIXELS), 0)
+  PLACE = 0
+  DO WHILE PLACE < PIXEL_BYTES
+    COUNT = PART_BYTES
+    IF PIXEL_BYTES - PLACE < PART_BYTES THEN COUNT = PIXEL_BYTES - PLACE
+    VERA.VLOAD(PICTURE, PLACE, COUNT)
+    PLACE = PLACE + COUNT
+  LOOP
+  LAYER_MODE = BITMAP OR HEADER(BMX.DEPTH)
+  ' A pixel of 8 bits is the number of its color.
+  LAYER_PAINT = 0
+  IF HEADER(BMX.DEPTH) < 3 THEN LAYER_PAINT = FIRST_COLOR >> 4
+  LAYER_WIDTH = 0
+  IF WIDE = 640 THEN
+    LAYER_WIDTH = 1
+    ACROSS_SCALE = SINGLE
+  ENDIF
+  IF HIGH > 240 THEN DOWN_SCALE = SINGLE
+  VIDEO = VIDEO OR PICTURE_LAYER
+END SUB
+
+' Shows the picture PICTURE_NAME$, or why it does not show.
+SUB SHOW_PICTURE()
+  DIM PICTURE AS UWORD
+  VIDEO = VIDEO AND NO_LAYERS                   ' dark while the picture comes in
+  DOWN_SCALE = DOUBLED
+  VERA.SCREEN(2)
+  VIDEO = VIDEO AND NO_LAYERS
+  PICTURE = DOS.OPEN_FILE(PICTURE_NAME$, DOS.ACCESS_READ)
+  IF DOS.ERROR <> 0 THEN
+    SHOW_MESSAGE(DOS.ERRMSG(DOS.ERROR))
+    RETURN
+  ENDIF
+  HEADER(0) = 0                                 ' an empty file leaves HEADER as it was
+  DOS.READ_FILE(PICTURE, @HEADER, BMX.HEADER_SIZE)
+  IF PICTURE_FITS() THEN
+    LOAD_PICTURE(PICTURE)
+  ELSE
+    SHOW_MESSAGE("Not a BMX picture that fits")
+  ENDIF
+  DOS.CLOSE_FILE(PICTURE)
+END SUB
+
+' Sets PICTURE_NAME$ and PICTURE_NUMBER to name NUMBER of the text file, from 1, and returns 1. Returns
+' 0 and changes nothing when the file has no such name.
+FUNCTION PICK_NAME(NUMBER AS UWORD) AS UBYTE
+  DIM FILE, COUNT AS UWORD, LINE$ * 255
+  FILE = OPEN(FILE_NAME$, O.READ)
+  IF FILE = NOFILE THEN RETURN 0
+  COUNT = 0
+  DO WHILE COUNT < NUMBER AND NOT EOF(FILE)
+    LINPUT #FILE, LINE$
+    IF LINE$ <> "" THEN COUNT = COUNT + 1
+  LOOP
+  CLOSE FILE
+  IF COUNT < NUMBER OR NUMBER = 0 THEN RETURN 0
+  PICTURE_NAME$ = LINE$
+  PICTURE_NUMBER = NUMBER
+  RETURN 1
+END FUNCTION
+
+' Finds out if FILE_NAME$ is a picture or a text file, and sets IS_LIST and the first picture. Ends the
+' program when it does not open or names no picture.
+SUB OPEN_FIRST()
+  DIM FILE AS UWORD
+  FILE = DOS.OPEN_FILE(FILE_NAME$, DOS.ACCESS_READ)
+  IF DOS.ERROR <> 0 THEN ARGS.FAIL(ARGS.EXIT_CODE.FAILED, DOS.ERRMSG(DOS.ERROR))
+  DOS.READ_FILE(FILE, @HEADER, BMX.HEADER_SIZE)
+  DOS.CLOSE_FILE(FILE)
+  PICTURE_NAME$ = FILE_NAME$
+  IF HEADER_IS_BMX() THEN RETURN
+  IS_LIST = 1
+  IF PICK_NAME(1) = 0 THEN ARGS.FAIL(ARGS.EXIT_CODE.FAILED, "No picture in the file")
+END SUB
+
+' ---- The program ----
+
+FILE_NAME$ = ARGS.PARAMETER()
+IF FILE_NAME$ = "" THEN ARGS.FAIL(ARGS.EXIT_CODE.BAD_PARAMETER, ARGS.MISSING$)
+OPEN_FIRST()
+SHOW_PICTURE()
+DO
+  ' WAITKEY would show the console's cursor.
+  KEY = KEYS.GETEXTKEY()
+  IF IS_LIST THEN
+    IF KEY = KEYS.KEY_LEFT THEN
+      IF PICK_NAME(PICTURE_NUMBER - 1) THEN SHOW_PICTURE()
+    ELSEIF KEY = KEYS.KEY_RIGHT THEN
+      IF PICK_NAME(PICTURE_NUMBER + 1) THEN SHOW_PICTURE()
+    ENDIF
+  ENDIF
+LOOP UNTIL KEY = KEYS.ESC
+DOWN_SCALE = DOUBLED
+VERA.SCREEN(0)
+' Trap: with layer 1 off the DOS sets up the whole screen when the program ends, and that gives
+' the palette back.
+VIDEO = VIDEO AND NO_LAYERS
+END 0

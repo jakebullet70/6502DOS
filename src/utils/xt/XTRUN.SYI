@@ -59,9 +59,12 @@ SUB RUN_HELP()
 END SUB
 
 ' Runs PROGRAM$, from XT's own folder, on the file that FOLDER_PATH and ROW_NAME name. The path goes in
-' quotes, as a long name may hold a space.
+' quotes, as a long name may hold a space. BMXVIEW runs in place of VIEW on a .BMX file.
 SUB RUN_ON_NAME(PROGRAM$ AS CONST)
-  RUN_CHILD(DOS.PROGRAM_FOLDER() + PROGRAM$, " " + CHR$(QUOTE_CODE) + FOLDER_PATH + ROW_NAME + CHR$(QUOTE_CODE))
+  DIM RUN_NAME AS STRING * 12
+  RUN_NAME = PROGRAM$
+  IF PROGRAM$ = "VIEW.COM" AND UCASE$(RIGHT$(ROW_NAME, 4)) = ".BMX" THEN RUN_NAME = "BMXVIEW.COM"
+  RUN_CHILD(DOS.PROGRAM_FOLDER() + RUN_NAME, " " + CHR$(QUOTE_CODE) + FOLDER_PATH + ROW_NAME + CHR$(QUOTE_CODE))
 END SUB
 
 ' Acts on V and E: runs PROGRAM$ on the highlighted file, and shows why under LABEL$ when it fails. The

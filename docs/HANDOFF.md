@@ -19,6 +19,15 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-01, `BMXVIEW.COM` shows BMX pictures, and XT runs it. It is built and committed, not run:
+
+- The source is `src/utils/bmxview/BMXVIEW.SYB`, the program `C:\sys\BMXVIEW.COM`, 4189 bytes. No asm.
+- `BMXVIEW FILE` takes a picture, or a text file with the name of a picture a line. Left and Right go through the names, Esc ends.
+- A picture is 320 or 640 wide, at most 480 high, not compressed, at most 76,800 bytes of pixels. The loader is `SHOW_PICTURE` of GAMEKIT
+  with more sizes and 256 colors.
+- V and Ctrl-V in XT run it in place of VIEW on a `.BMX` file: `RUN_ON_NAME` in `XTRUN.SYI`.
+- The build with `--card`: 5.90 s, outer 6.11 s.
+
 On 2027-01-01, the maze of MOONBASE looks like the inside of a base. It is built and committed:
 
 - The user picked this look from 2 mock-ups. The floor is steel plates in 2 tones, the walls are bulkheads with blue lamps, and the nest has
