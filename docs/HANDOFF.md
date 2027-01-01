@@ -36,7 +36,8 @@ On 2027-01-01, the maze of MOONBASE looks like the inside of a base. It is built
   picture from `FIGURE`, its top left corner. There are 100 pictures of 32 bytes, in VRAM from $00100.
 - A maze must have no wall but the nest's in columns 7 to 14 of rows 5 to 7. The checklist above `MAKE_MAZE` has it.
 - Seen in x16emu: the 4 mazes, mines, scared aliens, the longest frame at 16 to 18 percent, 16 before. The start takes 7 frames more.
-- The build with `--card`: 3.27 s, outer 3.44 s. `MOONBASE.COM` is 21.4 KB.
+- The lamps are dimmer since then, built and committed: they have the blue of the edge of a laser charge, color 14, which is $018B now.
+- The builds with `--card`: 3.27 s, outer 3.44 s, then 3.36 s, outer 3.52 s. `MOONBASE.COM` is 21.4 KB.
 
 On 2027-01-01, one `AS` in a DIM or VAR types the names before it that have none. It is built and committed:
 

@@ -82,7 +82,7 @@ ENUM WALL_SHAPE
 END ENUM
 
 ' The colors of the tiles that the program works with by name.
-CONST SEAM AS UBYTE = 9, STEEL AS UBYTE = 5, PLATE AS UBYTE = 7, LAMP AS UBYTE = 6
+CONST SEAM AS UBYTE = 9, STEEL AS UBYTE = 5, PLATE AS UBYTE = 7, LAMP AS UBYTE = 14
 CONST RIVET AS UBYTE = 10, STRIPE AS UBYTE = 12
 
 ' The top left corner of a cell, 8 rows of 8 pixels, a color each. 0 is the floor. FIRST_EDGE and up
@@ -511,7 +511,6 @@ SUB MAKE_PICTURES()
   VERA.PALETTE(FIRST_COLOR + 3, $0456)          ' the edge in the shade, and the lines of a wall
   VERA.PALETTE(FIRST_COLOR + 4, $0345)
   VERA.PALETTE(FIRST_COLOR + STEEL, $0567)
-  VERA.PALETTE(FIRST_COLOR + LAMP, $02CF)       ' also in a laser charge
   VERA.PALETTE(FIRST_COLOR + PLATE, $0123)      ' the two plates of the floor
   VERA.PALETTE(FIRST_COLOR + PLATE + 1, $0134)
   VERA.PALETTE(FIRST_COLOR + SEAM, $0012)
@@ -519,7 +518,8 @@ SUB MAKE_PICTURES()
   VERA.PALETTE(FIRST_COLOR + 11, $0B62)         ' ore
   VERA.PALETTE(FIRST_COLOR + STRIPE, $0FC5)     ' also the light on the ore
   VERA.PALETTE(FIRST_COLOR + 13, $0F42)         ' the door, a beam, and the light of a mine
-  VERA.PALETTE(FIRST_COLOR + 14, $006A)         ' a laser charge, its edge and its middle
+  VERA.PALETTE(FIRST_COLOR + LAMP, $018B)       ' also the edge of a laser charge
+  VERA.PALETTE(FIRST_COLOR + 6, $02CF)          ' inside that edge, and the middle of the charge
   VERA.PALETTE(FIRST_COLOR + 15, $0EFF)
 END SUB
 
