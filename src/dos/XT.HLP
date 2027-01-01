@@ -81,7 +81,8 @@
    Ctrl-D, Ctrl-X
                Delete them. A prompt asks whether to confirm each. In each
                prompt, A deletes the rest and Esc stops.
-   Ctrl-V      Run VIEW on them in turn. Q or Esc in VIEW goes to the next.
+   Ctrl-V      Run VIEW on them in turn, or BMXVIEW on a .BMX picture. Esc goes
+               to the next, and so does Q in VIEW.
    Ctrl-S, Ctrl-E
                Ask for a text, and untag those that do not hold it, in either
                case. Esc stops, and the files not reached stay tagged.

@@ -1217,6 +1217,7 @@ COPY C:\startup.old C:\startup.cmd
 |---|---|
 | `LIST`, `TYPE` | Print a text |
 | `VIEW` | Shows a text page by page, and finds words |
+| `BMXVIEW` | Shows BMX pictures |
 | `MORE` | Shows the output a screen at a time |
 | `HEAD`, `TAIL` | Print the first or the last lines |
 | `GREP` | Prints the lines that match |

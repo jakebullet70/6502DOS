@@ -42,6 +42,7 @@ On 2027-01-01, `BMXVIEW.COM` shows BMX pictures, and XT runs it. It is built and
   had none. Seen by the user, and committed. The build with `--card`: 4.76 s, outer 4.94 s.
 - `-T N` ends BMXVIEW after N seconds, and `-K` at any key, for other programs to run it. Seen by the user, and committed: 4970 bytes.
   The build with `--card`: 2.64 s, outer 2.82 s.
+- `HELP BMXVIEW` is a topic of `HELP.HLP`, and the XT topic, `XT.HLP`, `GUIDE.md` and `REFERENCE.md` name it. Committed.
 
 On 2027-01-01, the maze of MOONBASE looks like the inside of a base. It is built and committed:
 

@@ -528,6 +528,21 @@ VIEW name                       (Command line only)
   The colors come from the theme REG THEME names.
   Example:
     VIEW DOCS\README.TXT
+:BMXVIEW
+BMXVIEW [-T n] [-K] file        (Command line or Script)
+  Shows the BMX picture file on the whole screen.
+  File is also a text file with the name of a picture on each line. Left and
+  Right show the picture before and the next one. A name without a folder is
+  in the current folder.
+  Esc ends it.
+  -T n ends it after n seconds, 1 to 1092. -K ends it at any key.
+  With both, the first of the two ends it. They are for scripts and programs.
+  A picture is 320 or 640 pixels wide, at most 480 high and not compressed.
+  Its pixels take at most 76800 bytes: 320 by 240 in 256 colors, or 640 by 480
+  in 4.
+  Examples:
+    BMXVIEW C:\games\MOONBASE-TITLE.BMX
+    BMXVIEW -T 5 -K C:\games\MOONBASE-TITLE.BMX
 :EDIT
 EDIT [name]                     (Command line only)
   Edits the text file name, or a new text UNTITLED, with menus and dialogs.
@@ -558,8 +573,9 @@ XT                              (Command line only)
   Folders: Enter logs and expands, - collapses. M makes a folder. R renames
     and D deletes the folder. S or G shows the files of every logged folder,
     and B those of the branch.
-  Files: T tags and U untags. V runs VIEW and E runs TED. C copies, M moves,
-    R renames and D deletes the file. Alt-X runs a .COM file.
+  Files: T tags and U untags. V runs VIEW, or BMXVIEW on a .BMX picture, and
+    E runs TED. C copies, M moves, R renames and D deletes the file. Alt-X
+    runs a .COM file.
   Ctrl: T tags, U untags and N flips the files that match the filespec. W tags
     by a wildcard. C copies, O moves and D deletes the tagged files. V views
     them in turn. F finds files on the disk. S untags the tagged files that do
