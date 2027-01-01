@@ -1,9 +1,9 @@
 '=============================================================================================
 ' -- MOONBASE
 ' -- a maze game on VERA's tiles and sprites, 320 by 240 pixels. The player is a rover that goes
-' -- through the tunnels of the moon and digs up their ore. Four aliens hunt it. An alien that
-' -- catches the rover takes one of its 3 lives and sends all five back to their starts. The ore dug
-' -- up stays away.
+' -- through the halls of a base on the moon and picks up the ore there. Four aliens hunt it. An alien
+' -- that catches the rover takes one of its 3 lives and sends all five back to their starts. The ore
+' -- picked up stays away.
 ' -- A laser charge scares the aliens for some seconds, and the rover can shoot them. The escape pod
 ' -- of a shot alien flies back to the nest, and a new alien comes out. A crystal shows twice in each
 ' -- maze. With all the ore dug up the next of the 4 mazes starts, and after the last the first.
@@ -22,8 +22,8 @@
 ' -- and Space starts a new game.
 ' -- GAMEKIT also changes the options, MOONBASE-OPT.DEF, and saves the choices in MOONBASE-OPT.DAT: the
 ' -- lives, the speed of the aliens, and the sound.
-' -- The maze is 20 by 13 cells of 16 by 16 pixels. A cell is four tiles of 8 by 8, one a corner,
-' -- and a corner is one picture turned over. Layer 0 shows the tiles, and layer 1 the text over
+' -- The maze is 20 by 13 cells of 16 by 16 pixels. A cell is four tiles of 8 by 8, one a corner.
+' -- Layer 0 shows the tiles, and layer 1 the text over
 ' -- them: 2 text rows above the maze and 2 below it.
 ' -- The frame meter is on the last row:
 ' --     Frame        the longest frame of the last half second, in percent of a frame's time
@@ -66,13 +66,30 @@ CONST MAP_64_BY_32 AS UBYTE = $12               ' with 4 bits a pixel
 ' The tiles use colors 32 to 47 of the palette: color 1 of a picture is 33.
 CONST TILE_COLORS AS UBYTE = $20, FIRST_COLOR AS UBYTE = 32
 
-' What a cell holds. Each but WALL is also the number of its picture.
+' What a cell holds.
 CONST EMPTY AS UBYTE = 0, WALL AS UBYTE = 1, ORE AS UBYTE = 2, CHARGE AS UBYTE = 3
-CONST DOOR AS UBYTE = 4, MINE AS UBYTE = 9
+CONST DOOR AS UBYTE = 4, MINE AS UBYTE = 5
 
-' The pictures of a wall's top left corner, by the walls beside it, above it and across from it.
-CONST FULL AS UBYTE = 1, OUTER AS UBYTE = 5, EDGE_ABOVE AS UBYTE = 6, EDGE_BESIDE AS UBYTE = 7
-CONST INNER AS UBYTE = 8
+' The pictures. Each is 4 in a row, for the corners of a cell: top left, top right, bottom left,
+' bottom right. Picture 0 stays black. The floor with KIND on it is at 8 * KIND + FLOORS, on the dark
+' plate and then on the light one. Each group of walls has one WALL_SHAPE after the other.
+CONST FLOORS AS UBYTE = 8, STANDING_WALLS AS UBYTE = 56, LYING_WALLS AS UBYTE = 76
+CONST NEST_WALLS AS UBYTE = 96
+
+' The shape of a wall's corner, by the walls beside it, above it and across from it.
+ENUM WALL_SHAPE
+  FULL, OUTER, EDGE_ABOVE, EDGE_BESIDE, INNER
+END ENUM
+
+' The colors of the tiles that the program works with by name.
+CONST SEAM AS UBYTE = 9, STEEL AS UBYTE = 5, PLATE AS UBYTE = 7, LAMP AS UBYTE = 6
+CONST RIVET AS UBYTE = 10, STRIPE AS UBYTE = 12
+
+' The top left corner of a cell, 8 rows of 8 pixels, a color each. 0 is the floor. FIRST_EDGE and up
+' are the 2 pixels of a wall's edge above and the 2 of its edge beside, whose colors EDGE has. The
+' light comes from the top left, so they are not the same in each corner.
+CONST FIRST_EDGE AS UBYTE = 16
+DIM FIGURE(64), EDGE(4) AS UBYTE
 
 ' ---- The maze ----
 
@@ -81,6 +98,9 @@ CONST INNER AS UBYTE = 8
 CONST MAZE_WIDTH AS UBYTE = 20, MAZE_HEIGHT AS UBYTE = 13
 CONST ONE_ROW AS UWORD = 32
 DIM CELLS(480) AS UBYTE
+
+' The walls of the nest have stripes. No other wall is in these columns and rows.
+CONST NEST_LEFT AS UBYTE = 7, NEST_RIGHT AS UBYTE = 14, NEST_TOP AS UBYTE = 5, NEST_BOTTOM AS UBYTE = 7
 DIM ORE_LEFT AS UBYTE                          ' pieces of ore and laser charges
 
 ' ---- The game ----
@@ -245,9 +265,8 @@ SUB TILES(CONFIG AS UBYTE, MAP_AT AS ULONG, TILES_AT AS ULONG)
   LAYER_DOWN = 0
 END SUB
 
-' Puts picture PICTURE in the map at COLUMN, 0 to 63, and ROW, 0 to 31. FLIP is 4 to turn it over
-' across, 8 to turn it over down, 12 for both.
-SUB PUT_TILE(COLUMN AS UBYTE, ROW AS UBYTE, PICTURE AS UBYTE, FLIP AS UBYTE)
+' Puts picture PICTURE in the map at COLUMN, 0 to 63, and ROW, 0 to 31.
+SUB PUT_TILE(COLUMN AS UBYTE, ROW AS UBYTE, PICTURE AS UBYTE)
   DIM PLACE AS UWORD
   PLACE = ROW
   PLACE = ((PLACE << 6) + COLUMN) << 1
@@ -255,7 +274,7 @@ SUB PUT_TILE(COLUMN AS UBYTE, ROW AS UBYTE, PICTURE AS UBYTE, FLIP AS UBYTE)
   VERA.ADDRESS_MIDDLE = (PLACE >> 8) + MAP_HIGH
   VERA.ADDRESS_HIGH = $10                       ' 1 byte on after each write
   VERA.DATA0 = PICTURE
-  VERA.DATA0 = FLIP OR TILE_COLORS
+  VERA.DATA0 = TILE_COLORS
 END SUB
 
 ' ---- Sound commands ----
@@ -293,17 +312,113 @@ FUNCTION PIXEL_PAIR(TEXT_AT AS UWORD) AS UBYTE
   RETURN (LEFT_PIXEL << 4) OR (RIGHT_PIXEL AND 15)
 END FUNCTION
 
-' Writes row ROW, 0 to 7, of picture PICTURE from PIXELS$, 8 pixels.
-SUB PIXELS(PICTURE AS UBYTE, ROW AS UBYTE, PIXELS$ AS CONST)
-  DIM PLACE, TEXT_AT AS UWORD, PAIR AS UBYTE
-  PLACE = PICTURE
-  PLACE = (PLACE << 5) + (ROW << 2)
+' Fills row ROW, 0 to 7, of FIGURE from PIXELS$, 8 pixels: "." is the floor, "1" to "9" and "A" to "F"
+' are colors 1 to 15, and "a" to "d" are FIRST_EDGE and up.
+SUB PIXELS(ROW AS UBYTE, PIXELS$ AS CONST)
+  DIM COLUMN, CODE AS UBYTE, TEXT_AT AS UWORD
   TEXT_AT = @PIXELS$ + 2                        ' past the size and the length
-  FOR PAIR = 0 TO 3
-    VERA.VPOKE(PICTURES + PLACE, PIXEL_PAIR(TEXT_AT))
-    PLACE = PLACE + 1
-    TEXT_AT = TEXT_AT + 2
+  ROW = ROW << 3
+  FOR COLUMN = 0 TO 7
+    CODE = ContentsAt(TEXT_AT + COLUMN)
+    IF CODE = 46 THEN                           ' "."
+      CODE = 0
+    ELSEIF CODE >= 97 THEN                      ' "a"
+      CODE = CODE - 97 + FIRST_EDGE
+    ELSEIF CODE >= 65 THEN                      ' "A"
+      CODE = CODE - 55
+    ELSE
+      CODE = CODE AND 15
+    ENDIF
+    FIGURE(ROW + COLUMN) = CODE
   NEXT
+END SUB
+
+' Writes FIGURE for the 4 corners of a cell, as picture PICTURE and the 3 after it. GROUND is the
+' color of the floor. With STRIPED not 0 the edges are yellow and black.
+SUB WRITE_CORNERS(PICTURE AS UBYTE, GROUND AS UBYTE, STRIPED AS UBYTE)
+  DIM CORNER, ROW, COLUMN, FIGURE_ROW, PIXEL, COLOR, LEFT_COLOR AS UBYTE
+  DIM TURN_ACROSS, TURN_DOWN AS UBYTE, PLACE AS UWORD
+  PLACE = PICTURE
+  PLACE = PLACE << 5
+  VERA.ADDRESS_LOW = PLACE
+  VERA.ADDRESS_MIDDLE = PLACE >> 8
+  VERA.ADDRESS_HIGH = $10                       ' 1 byte on after each write
+  FOR CORNER = 0 TO 3
+    TURN_ACROSS = 0
+    EDGE(2) = 1
+    EDGE(3) = 2
+    IF CORNER AND 1 THEN
+      TURN_ACROSS = 7
+      EDGE(2) = 3
+      EDGE(3) = 4
+    ENDIF
+    TURN_DOWN = 0
+    EDGE(0) = 1
+    EDGE(1) = 2
+    IF CORNER AND 2 THEN
+      TURN_DOWN = 7
+      EDGE(0) = 3
+      EDGE(1) = 4
+    ENDIF
+    FOR ROW = 0 TO 7
+      FIGURE_ROW = (ROW XOR TURN_DOWN) << 3
+      FOR COLUMN = 0 TO 7
+        PIXEL = FIGURE_ROW + (COLUMN XOR TURN_ACROSS)
+        COLOR = FIGURE(PIXEL)
+        IF COLOR = 0 THEN
+          COLOR = GROUND
+          IF PIXEL = 18 THEN COLOR = RIVET      ' row 2, column 2
+          IF ROW + TURN_DOWN = 0 OR COLUMN + TURN_ACROSS = 0 THEN COLOR = SEAM
+        ELSEIF COLOR >= FIRST_EDGE THEN
+          IF STRIPED = 0 THEN
+            COLOR = EDGE(COLOR - FIRST_EDGE)
+          ELSEIF (ROW + COLUMN) AND 4 THEN
+            COLOR = STRIPE
+          ELSE
+            COLOR = SEAM
+          ENDIF
+        ENDIF
+        IF COLUMN AND 1 THEN
+          VERA.DATA0 = LEFT_COLOR OR COLOR
+        ELSE
+          LEFT_COLOR = COLOR << 4
+        ENDIF
+      NEXT
+    NEXT
+  NEXT
+END SUB
+
+' Writes FIGURE on the floor as the pictures of KIND, and clears it.
+SUB WRITE_FLOOR(KIND AS UBYTE)
+  DIM PICTURE, ROW AS UBYTE
+  PICTURE = (KIND << 3) + FLOORS
+  WRITE_CORNERS(PICTURE, PLATE, 0)
+  WRITE_CORNERS(PICTURE + 4, PLATE + 1, 0)
+  FOR ROW = 0 TO 7
+    PIXELS(ROW, "........")
+  NEXT
+END SUB
+
+' Writes FIGURE as shape SHAPE of each group of walls, with a lamp along the wall and a seam between
+' 2 cells.
+SUB WRITE_WALL(SHAPE AS ENUM.WALL_SHAPE)
+  DIM PICTURE, PIXEL, DOWN AS UBYTE
+  PICTURE = SHAPE << 2
+  FOR PIXEL = 5 TO 7
+    DOWN = PIXEL << 3
+    IF FIGURE(PIXEL) = STEEL THEN FIGURE(PIXEL) = 4
+    FIGURE(DOWN + 7) = LAMP
+  NEXT
+  WRITE_CORNERS(STANDING_WALLS + PICTURE, 0, 0)
+  FOR PIXEL = 5 TO 7
+    DOWN = PIXEL << 3
+    IF FIGURE(PIXEL) = 4 THEN FIGURE(PIXEL) = STEEL
+    IF FIGURE(DOWN) = STEEL THEN FIGURE(DOWN) = 4
+    FIGURE(DOWN + 7) = STEEL
+    FIGURE(56 + PIXEL) = LAMP
+  NEXT
+  WRITE_CORNERS(LYING_WALLS + PICTURE, 0, 0)
+  WRITE_CORNERS(NEST_WALLS + PICTURE, 0, 1)
 END SUB
 
 ' Writes 16 pixels of a sprite's shape from PIXELS$, where VERA's data port 0 is.
@@ -316,75 +431,96 @@ SUB SHAPE_ROW(PIXELS$ AS CONST)
   NEXT
 END SUB
 
-' Writes the pictures, each the top left corner of a cell, and their colors.
+' Writes the pictures and their colors.
 SUB MAKE_PICTURES()
   DIM ROW AS UBYTE
-  VERA.VMEMSET(PICTURES, 0, 320)                ' 10 pictures; EMPTY stays so
+  VERA.VMEMSET(PICTURES, 0, 32)                 ' picture 0
+  FOR ROW = 0 TO 7
+    PIXELS(ROW, "........")
+  NEXT
+  WRITE_FLOOR(EMPTY)
+
+  PIXELS(5, ".......B")
+  PIXELS(6, "......BC")
+  PIXELS(7, ".....BCC")
+  WRITE_FLOOR(ORE)
+
+  PIXELS(1, ".......E")
+  PIXELS(2, "......E6")
+  PIXELS(3, ".....E66")
+  PIXELS(4, "....E66F")
+  PIXELS(5, "...E66FF")
+  PIXELS(6, "..E66FFF")
+  PIXELS(7, ".E66FFFF")
+  WRITE_FLOOR(CHARGE)
+
+  PIXELS(7, "DD..DDD.")
+  WRITE_FLOOR(DOOR)
+
+  PIXELS(1, ".......1")
+  PIXELS(2, "..1...11")
+  PIXELS(3, "...11555")
+  PIXELS(4, "...15555")
+  PIXELS(5, "...55544")
+  PIXELS(6, "..1554DD")
+  PIXELS(7, "11554DDF")
+  WRITE_FLOOR(MINE)
 
   FOR ROW = 0 TO 7
-    PIXELS(FULL, ROW, "33333333")
-    PIXELS(EDGE_BESIDE, ROW, "..123333")
-    PIXELS(INNER, ROW, "33333333")
-    PIXELS(EDGE_ABOVE, ROW, "33333333")
+    PIXELS(ROW, "55555555")
   NEXT
+  WRITE_WALL(WALL_SHAPE.FULL)
 
-  PIXELS(FULL, 2, "33332333")
-  PIXELS(FULL, 6, "32333333")
+  FOR ROW = 0 TO 7
+    PIXELS(ROW, "99cd4555")
+  NEXT
+  WRITE_WALL(WALL_SHAPE.EDGE_BESIDE)
 
-  PIXELS(EDGE_BESIDE, 2, "..122333")
-  PIXELS(EDGE_BESIDE, 3, "..122323")
+  PIXELS(0, "99999999")
+  PIXELS(1, "99999999")
+  PIXELS(2, "999aaaaa")
+  PIXELS(3, "99cbbbbb")
+  PIXELS(4, "99cd4444")
+  FOR ROW = 5 TO 7
+    PIXELS(ROW, "99cd4555")
+  NEXT
+  WRITE_WALL(WALL_SHAPE.OUTER)
 
-  PIXELS(EDGE_ABOVE, 0, "........")
-  PIXELS(EDGE_ABOVE, 1, "........")
-  PIXELS(EDGE_ABOVE, 2, "11111111")
-  PIXELS(EDGE_ABOVE, 3, "22222222")
-  PIXELS(EDGE_ABOVE, 4, "33223333")
-  PIXELS(EDGE_ABOVE, 6, "33333233")
+  PIXELS(0, "99999999")
+  PIXELS(1, "99999999")
+  PIXELS(2, "aaaaaaaa")
+  PIXELS(3, "bbbbbbbb")
+  PIXELS(4, "44444444")
+  FOR ROW = 5 TO 7
+    PIXELS(ROW, "55555555")
+  NEXT
+  WRITE_WALL(WALL_SHAPE.EDGE_ABOVE)
 
-  PIXELS(INNER, 0, "..123333")
-  PIXELS(INNER, 1, ".1223333")
-  PIXELS(INNER, 2, "11223333")
-  PIXELS(INNER, 3, "22233333")
-  PIXELS(INNER, 5, "33332333")
+  PIXELS(0, "99cd4555")
+  PIXELS(1, "99cd4555")
+  PIXELS(2, "aaad4555")
+  PIXELS(3, "bbbb4555")
+  PIXELS(4, "44444555")
+  FOR ROW = 5 TO 7
+    PIXELS(ROW, "55555555")
+  NEXT
+  WRITE_WALL(WALL_SHAPE.INNER)
 
-  PIXELS(OUTER, 2, "....1111")
-  PIXELS(OUTER, 3, "...12222")
-  PIXELS(OUTER, 4, "..122333")
-  PIXELS(OUTER, 5, "..123323")
-  PIXELS(OUTER, 6, "..123333")
-  PIXELS(OUTER, 7, "..123333")
-
-  PIXELS(ORE, 5, ".......4")
-  PIXELS(ORE, 6, "......45")
-  PIXELS(ORE, 7, ".....455")
-
-  PIXELS(CHARGE, 1, ".......7")
-  PIXELS(CHARGE, 2, "......78")
-  PIXELS(CHARGE, 3, ".....788")
-  PIXELS(CHARGE, 4, "....7889")
-  PIXELS(CHARGE, 5, "...78899")
-  PIXELS(CHARGE, 6, "..788999")
-  PIXELS(CHARGE, 7, ".7889999")
-
-  PIXELS(MINE, 1, ".......1")
-  PIXELS(MINE, 2, "..1...11")
-  PIXELS(MINE, 3, "...11222")
-  PIXELS(MINE, 4, "...12222")
-  PIXELS(MINE, 5, "...22233")
-  PIXELS(MINE, 6, "..122366")
-  PIXELS(MINE, 7, "11223669")
-
-  PIXELS(DOOR, 7, "66..666.")
-
-  VERA.PALETTE(FIRST_COLOR + 1, $0BBC)          ' the edge of the moon rock
-  VERA.PALETTE(FIRST_COLOR + 2, $0778)          ' inside the edge, and the specks
-  VERA.PALETTE(FIRST_COLOR + 3, $0445)          ' the rock
-  VERA.PALETTE(FIRST_COLOR + 4, $0B62)          ' ore
-  VERA.PALETTE(FIRST_COLOR + 5, $0FC5)          ' the light on it
-  VERA.PALETTE(FIRST_COLOR + 6, $0F42)          ' the door, a beam, and the light of a mine
-  VERA.PALETTE(FIRST_COLOR + 7, $006A)          ' a laser charge, from its edge to its middle
-  VERA.PALETTE(FIRST_COLOR + 8, $02CF)
-  VERA.PALETTE(FIRST_COLOR + 9, $0EFF)
+  VERA.PALETTE(FIRST_COLOR + 1, $0BCD)          ' the edge of a wall in the light, 2 pixels
+  VERA.PALETTE(FIRST_COLOR + 2, $0789)
+  VERA.PALETTE(FIRST_COLOR + 3, $0456)          ' the edge in the shade, and the lines of a wall
+  VERA.PALETTE(FIRST_COLOR + 4, $0345)
+  VERA.PALETTE(FIRST_COLOR + STEEL, $0567)
+  VERA.PALETTE(FIRST_COLOR + LAMP, $02CF)       ' also in a laser charge
+  VERA.PALETTE(FIRST_COLOR + PLATE, $0123)      ' the two plates of the floor
+  VERA.PALETTE(FIRST_COLOR + PLATE + 1, $0134)
+  VERA.PALETTE(FIRST_COLOR + SEAM, $0012)
+  VERA.PALETTE(FIRST_COLOR + RIVET, $0356)
+  VERA.PALETTE(FIRST_COLOR + 11, $0B62)         ' ore
+  VERA.PALETTE(FIRST_COLOR + STRIPE, $0FC5)     ' also the light on the ore
+  VERA.PALETTE(FIRST_COLOR + 13, $0F42)         ' the door, a beam, and the light of a mine
+  VERA.PALETTE(FIRST_COLOR + 14, $006A)         ' a laser charge, its edge and its middle
+  VERA.PALETTE(FIRST_COLOR + 15, $0EFF)
 END SUB
 
 ' ---- The maze ----
@@ -417,9 +553,10 @@ END SUB
 
 ' Fills CELLS with maze MAZE: 1 to 4, and then the 4 again.
 ' Checklist for a maze: the door, the nest and the cell above the door, column 10 of row 4, stay
-' where they are. Column 10 of rows 8 and 10, for the crystal and the player's start, is open, and so
-' is column 9 of row 10. It has 81 to 255 pieces of ore and charges and no dead ends. The escape pod
-' gets to the cell above the door from everywhere: TURN_ALIEN can go round in a ring.
+' where they are. No other wall is in columns 7 to 14 of rows 5 to 7. Column 10 of rows 8 and 10, for
+' the crystal and the player's start, is open, and so is column 9 of row 10. It has 81 to 255 pieces of
+' ore and charges and no dead ends. The escape pod gets to the cell above the door from everywhere:
+' TURN_ALIEN can go round in a ring.
 SUB MAKE_MAZE()
   ORE_LEFT = 0
   MAZE_ROW(1,  "####################")
@@ -476,38 +613,47 @@ SUB MAKE_MAZE()
   MAZE_ROW(13, "####################")
 END SUB
 
-' Returns the picture of a wall's corner. BESIDE, ABOVE and ACROSS are the cells that touch the
+' Returns the shape of a wall's corner. BESIDE, ABOVE and ACROSS are the cells that touch the
 ' corner: across, down and on the slant.
-FUNCTION WALL_PICTURE(BESIDE AS UBYTE, ABOVE AS UBYTE, ACROSS AS UBYTE) AS UBYTE
+FUNCTION SHAPE_OF(BESIDE AS UBYTE, ABOVE AS UBYTE, ACROSS AS UBYTE) AS UBYTE
   IF BESIDE = WALL THEN
-    IF ABOVE <> WALL THEN RETURN EDGE_ABOVE
-    IF ACROSS = WALL THEN RETURN FULL
-    RETURN INNER
+    IF ABOVE <> WALL THEN RETURN WALL_SHAPE.EDGE_ABOVE
+    IF ACROSS = WALL THEN RETURN WALL_SHAPE.FULL
+    RETURN WALL_SHAPE.INNER
   ENDIF
-  IF ABOVE = WALL THEN RETURN EDGE_BESIDE
-  RETURN OUTER
+  IF ABOVE = WALL THEN RETURN WALL_SHAPE.EDGE_BESIDE
+  RETURN WALL_SHAPE.OUTER
 END FUNCTION
 
 ' Draws cell COLUMN, ROW from CELLS: its four corners.
 SUB DRAW_CELL(COLUMN AS UBYTE, ROW AS UBYTE)
-  DIM CORNER, PICTURE, TILE_COLUMN, TILE_ROW AS UBYTE
+  DIM CORNER, KIND, GROUP, PICTURE, TILE_COLUMN, TILE_ROW AS UBYTE
   DIM HERE, BESIDE, ABOVE AS UWORD
   HERE = ROW
   HERE = (HERE << 5) + COLUMN
   TILE_COLUMN = (COLUMN - 1) << 1
   TILE_ROW = ROW << 1                           ' row 1 is below the 2 rows of text
-  ' Bit 0 of CORNER is the right half and bit 1 the lower half. Bits 2 and 3 of a flip turn the
-  ' picture over the same way.
+  KIND = CELLS(HERE)
+  IF KIND <> WALL THEN
+    GROUP = (KIND << 3) + FLOORS + (((COLUMN + ROW) AND 1) << 2)
+  ELSEIF ROW >= NEST_TOP AND ROW <= NEST_BOTTOM AND COLUMN >= NEST_LEFT AND COLUMN <= NEST_RIGHT THEN
+    GROUP = NEST_WALLS
+  ELSEIF CELLS(HERE - 1) = WALL OR CELLS(HERE + 1) = WALL THEN
+    GROUP = LYING_WALLS
+  ELSE
+    GROUP = STANDING_WALLS
+  ENDIF
+  ' Bit 0 of CORNER is the right half and bit 1 the lower half.
   FOR CORNER = 0 TO 3
-    PICTURE = CELLS(HERE)
-    IF PICTURE = WALL THEN
+    PICTURE = GROUP + CORNER
+    IF KIND = WALL THEN
       BESIDE = HERE - 1
       IF CORNER AND 1 THEN BESIDE = HERE + 1
       ABOVE = HERE - ONE_ROW
       IF CORNER AND 2 THEN ABOVE = HERE + ONE_ROW
-      PICTURE = WALL_PICTURE(CELLS(BESIDE), CELLS(ABOVE), CELLS(ABOVE + BESIDE - HERE))
+      PICTURE = PICTURE + (SHAPE_OF(CELLS(BESIDE), CELLS(ABOVE), CELLS(ABOVE + BESIDE - HERE)) << 2)
     ENDIF
-    PUT_TILE(TILE_COLUMN + (CORNER AND 1), TILE_ROW + (CORNER >> 1), PICTURE, CORNER << 2)
+    PUT_TILE(TILE_COLUMN + (CORNER AND 1), TILE_ROW + (CORNER >> 1), PICTURE)
   NEXT
 END SUB
 

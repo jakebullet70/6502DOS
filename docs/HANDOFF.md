@@ -19,6 +19,16 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-01, the maze of MOONBASE looks like the inside of a base. It is built and committed:
+
+- The user picked this look from 2 mock-ups. The floor is steel plates in 2 tones, the walls are bulkheads with blue lamps, and the nest has
+  yellow and black stripes. All is in `src/utils/moonbase/MOONBASE.SYB`. No asm, no new file.
+- The light comes from the top left, so a corner is no longer one picture turned over. `WRITE_CORNERS` writes the 4 corners of each
+  picture from `FIGURE`, its top left corner. There are 100 pictures of 32 bytes, in VRAM from $00100.
+- A maze must have no wall but the nest's in columns 7 to 14 of rows 5 to 7. The checklist above `MAKE_MAZE` has it.
+- Seen in x16emu: the 4 mazes, mines, scared aliens, the longest frame at 16 to 18 percent, 16 before. The start takes 7 frames more.
+- The build with `--card`: 3.27 s, outer 3.44 s. `MOONBASE.COM` is 21.4 KB.
+
 On 2027-01-01, one `AS` in a DIM or VAR types the names before it that have none. It is built and committed:
 
 - `DIM NOW, LINES, LATE AS UWORD` makes three UWORDs. `DIM A, B AS UBYTE, C AS UWORD` makes two UBYTEs and a UWORD. A `$` name between them

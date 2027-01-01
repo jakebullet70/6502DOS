@@ -11,7 +11,7 @@ and one rule of its own. None has a round eater with a mouth, ghosts with eyes, 
 
 | Name | The player | The chasers | Dots / power / bonus | Its own rule |
 |---|---|---|---|---|
-| MOONBASE | a rover in moon tunnels | aliens | ore / laser / crystal | The rover lays a mine behind it, 3 in each maze. |
+| MOONBASE | a rover in the halls of a moon base | aliens | ore / laser / crystal | The rover lays a mine behind it, 3 in each maze. |
 | BAD SECTOR | a repair tool on the tracks of a disk | bugs | stray bits / breakpoint / floppy | The bugs leave bad sectors, and the player cleans them again. |
 | BUGHUNT | a debugger probe on a circuit board | 4 bugs | stray bits / breakpoint / floppy | The bugs drop bits back in the maze. |
 | GREMLINS | a repair robot in a machine | 4 gremlins | loose screws / wrench / gear | The gremlins break pipes, and the robot drives over a pipe to fix it. |
