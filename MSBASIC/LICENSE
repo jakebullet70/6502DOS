@@ -25,8 +25,8 @@ For more information, please refer to <https://unlicense.org>
 
 ---
 
-The dedication above covers the ux6502Basic changes and new files only.
-ux6502Basic also contains code by others under their own licenses, which
+The dedication above covers the DOSBASIC changes and new files only.
+DOSBASIC also contains code by others under their own licenses, which
 still apply to that code:
 
 - m6502.asm, the original 1978 Microsoft source: MIT license, Copyright (c)

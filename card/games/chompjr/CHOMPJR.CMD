@@ -1,1 +1,1 @@
-C:\sys\BASIC C:\games\chompjr\CHOMPJR.BAS
+C:\sys\DOSBASIC C:\games\chompjr\CHOMPJR.BAS

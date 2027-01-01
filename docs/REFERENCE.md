@@ -4,7 +4,7 @@ The help text of every command. [GUIDE.md](GUIDE.md) shows how to use them, step
 
 `tools/mkref.py` makes this file from the help files on the card. Change those, not this file.
 
-**DOS:** [`HELP`](#dos-help) [`EXIST`](#dos-exist) [`DISKFREE`](#dos-diskfree) [`DISKINFO`](#dos-diskinfo) [`DATE`](#dos-date) [`TIME`](#dos-time) [`UPTIME`](#dos-uptime) [`MEM`](#dos-mem) [`NETSTAT`](#dos-netstat) [`NETTIME`](#dos-nettime) [`SI`](#dos-si) [`CONCOLOR`](#dos-concolor) [`WHERE`](#dos-where) [`REG`](#dos-reg) [`VOL`](#dos-vol) [`SHELL`](#dos-shell) [`ROMSHELL`](#dos-romshell) [`CMDSHELL`](#dos-cmdshell) [`SCRIPTS`](#dos-scripts) [`VARIABLES`](#dos-variables) [`EXPRESSIONS`](#dos-expressions) [`PRINT`](#dos-print) [`INPUT`](#dos-input) [`IF`](#dos-if) [`ENDIF`](#dos-endif) [`REPEAT`](#dos-repeat) [`ENDREP`](#dos-endrep) [`GOTO`](#dos-goto) [`GOSUB`](#dos-gosub) [`RETURN`](#dos-return) [`ONERROR`](#dos-onerror) [`EXIT`](#dos-exit) [`REM`](#dos-rem) [`RUN`](#dos-run) [`CALL`](#dos-call) [`FILES`](#dos-files) [`DIR`](#dos-dir) [`LIST`](#dos-list) [`TYPE`](#dos-type) [`COPY`](#dos-copy) [`CHDIR`](#dos-chdir) [`CD`](#dos-cd) [`DELETE`](#dos-delete) [`DEL`](#dos-del) [`MKDIR`](#dos-mkdir) [`MD`](#dos-md) [`RMDIR`](#dos-rmdir) [`RD`](#dos-rd) [`RENAME`](#dos-rename) [`REN`](#dos-ren) [`VERSION`](#dos-version) [`VER`](#dos-ver) [`SETSYS`](#dos-setsys) [`BIND`](#dos-bind) [`COLOR`](#dos-color) [`COLORS`](#dos-colors) [`CLS`](#dos-cls) [`BEEP`](#dos-beep) [`LOCATE`](#dos-locate) [`WAIT`](#dos-wait) [`PAUSE`](#dos-pause) [`PROMPT`](#dos-prompt) [`REDIRECT`](#dos-redirect) [`TO`](#dos-to) [`APPEND`](#dos-append) [`FROM`](#dos-from) [`VIEW`](#dos-view) [`BMXVIEW`](#dos-bmxview) [`EDIT`](#dos-edit) [`TED`](#dos-ted) [`XT`](#dos-xt) [`TREE`](#dos-tree) [`MORE`](#dos-more) [`HEAD`](#dos-head) [`TAIL`](#dos-tail) [`GREP`](#dos-grep) [`XCOPY`](#dos-xcopy) [`DELTREE`](#dos-deltree) [`SUBST`](#dos-subst) [`CHKDSK`](#dos-chkdsk) [`BASIC`](#dos-basic) [`XBASE`](#dos-xbase) [`HELPBAS`](#dos-helpbas) [`HELPXBASE`](#dos-helpxbase) [`HELPSYSBAS`](#dos-helpsysbas) [`HDIR`](#dos-hdir) [`HELPED`](#dos-helped) [`THEMED`](#dos-themed) [`FONT`](#dos-font) [`FONTEDIT`](#dos-fontedit) [`SPRITEEDIT`](#dos-spriteedit) [`SPRDEMO`](#dos-sprdemo) [`GUIDEMO`](#dos-guidemo) [`ZIP`](#dos-zip) [`UNZIP`](#dos-unzip) [`PUSHD`](#dos-pushd) [`POPD`](#dos-popd) [`SHUTDOWN`](#dos-shutdown) [`RESTART`](#dos-restart)
+**DOS:** [`HELP`](#dos-help) [`EXIST`](#dos-exist) [`DISKFREE`](#dos-diskfree) [`DISKINFO`](#dos-diskinfo) [`DATE`](#dos-date) [`TIME`](#dos-time) [`UPTIME`](#dos-uptime) [`MEM`](#dos-mem) [`NETSTAT`](#dos-netstat) [`NETTIME`](#dos-nettime) [`SI`](#dos-si) [`CONCOLOR`](#dos-concolor) [`WHERE`](#dos-where) [`REG`](#dos-reg) [`VOL`](#dos-vol) [`SHELL`](#dos-shell) [`ROMSHELL`](#dos-romshell) [`CMDSHELL`](#dos-cmdshell) [`SCRIPTS`](#dos-scripts) [`VARIABLES`](#dos-variables) [`EXPRESSIONS`](#dos-expressions) [`PRINT`](#dos-print) [`INPUT`](#dos-input) [`IF`](#dos-if) [`ENDIF`](#dos-endif) [`REPEAT`](#dos-repeat) [`ENDREP`](#dos-endrep) [`GOTO`](#dos-goto) [`GOSUB`](#dos-gosub) [`RETURN`](#dos-return) [`ONERROR`](#dos-onerror) [`EXIT`](#dos-exit) [`REM`](#dos-rem) [`RUN`](#dos-run) [`CALL`](#dos-call) [`FILES`](#dos-files) [`DIR`](#dos-dir) [`LIST`](#dos-list) [`TYPE`](#dos-type) [`COPY`](#dos-copy) [`CHDIR`](#dos-chdir) [`CD`](#dos-cd) [`DELETE`](#dos-delete) [`DEL`](#dos-del) [`MKDIR`](#dos-mkdir) [`MD`](#dos-md) [`RMDIR`](#dos-rmdir) [`RD`](#dos-rd) [`RENAME`](#dos-rename) [`REN`](#dos-ren) [`VERSION`](#dos-version) [`VER`](#dos-ver) [`SETSYS`](#dos-setsys) [`BIND`](#dos-bind) [`COLOR`](#dos-color) [`COLORS`](#dos-colors) [`CLS`](#dos-cls) [`BEEP`](#dos-beep) [`LOCATE`](#dos-locate) [`WAIT`](#dos-wait) [`PAUSE`](#dos-pause) [`PROMPT`](#dos-prompt) [`REDIRECT`](#dos-redirect) [`TO`](#dos-to) [`APPEND`](#dos-append) [`FROM`](#dos-from) [`VIEW`](#dos-view) [`BMXVIEW`](#dos-bmxview) [`EDIT`](#dos-edit) [`TED`](#dos-ted) [`XT`](#dos-xt) [`TREE`](#dos-tree) [`MORE`](#dos-more) [`HEAD`](#dos-head) [`TAIL`](#dos-tail) [`GREP`](#dos-grep) [`XCOPY`](#dos-xcopy) [`DELTREE`](#dos-deltree) [`SUBST`](#dos-subst) [`CHKDSK`](#dos-chkdsk) [`DOSBASIC`](#dos-dosbasic) [`XBASE`](#dos-xbase) [`HELPBAS`](#dos-helpbas) [`HELPXBASE`](#dos-helpxbase) [`HELPSYSBAS`](#dos-helpsysbas) [`HDIR`](#dos-hdir) [`HELPED`](#dos-helped) [`THEMED`](#dos-themed) [`FONT`](#dos-font) [`FONTEDIT`](#dos-fontedit) [`SPRITEEDIT`](#dos-spriteedit) [`SPRDEMO`](#dos-sprdemo) [`GUIDEMO`](#dos-guidemo) [`ZIP`](#dos-zip) [`UNZIP`](#dos-unzip) [`PUSHD`](#dos-pushd) [`POPD`](#dos-popd) [`SHUTDOWN`](#dos-shutdown) [`RESTART`](#dos-restart)
 
 **BASIC:** [`ABS`](#basic-abs) [`AND`](#basic-and) [`ASC`](#basic-asc) [`ATN`](#basic-atn) [`BIN$`](#basic-bin) [`CHAIN`](#basic-chain) [`CHAR`](#basic-char) [`CHR$`](#basic-chr) [`CIRCLE`](#basic-circle) [`CLEAR`](#basic-clear) [`CLOSE`](#basic-close) [`CLS`](#basic-cls) [`CMD`](#basic-cmd) [`COLOR`](#basic-color) [`COMMAND$`](#basic-command) [`CONT`](#basic-cont) [`CONTINUE`](#basic-continue) [`COS`](#basic-cos) [`DATA`](#basic-data) [`DEEK`](#basic-deek) [`DEF`](#basic-def) [`DIM`](#basic-dim) [`DO`](#basic-do) [`DOKE`](#basic-doke) [`ELSE`](#basic-else) [`END`](#basic-end) [`EXIT`](#basic-exit) [`EXP`](#basic-exp) [`FILES`](#basic-files) [`FN`](#basic-fn) [`FOR`](#basic-for) [`FRAME`](#basic-frame) [`FRE`](#basic-fre) [`GET`](#basic-get) [`GOSUB`](#basic-gosub) [`GOTO`](#basic-goto) [`HELP`](#basic-help) [`HEX$`](#basic-hex) [`IF`](#basic-if) [`INPUT`](#basic-input) [`INPUT#`](#basic-input-1) [`INSTR`](#basic-instr) [`INT`](#basic-int) [`JOY`](#basic-joy) [`KEYHELD`](#basic-keyheld) [`KILL`](#basic-kill) [`LABELS`](#basic-labels) [`LCASE$`](#basic-lcase) [`LEFT$`](#basic-left) [`LEN`](#basic-len) [`LINE`](#basic-line) [`LIST`](#basic-list) [`LOAD`](#basic-load) [`LOCATE`](#basic-locate) [`LOG`](#basic-log) [`LOOP`](#basic-loop) [`MEMCPYMV`](#basic-memcpymv) [`MEMCPYVM`](#basic-memcpyvm) [`MID$`](#basic-mid) [`MOD`](#basic-mod) [`MOUSE`](#basic-mouse) [`NAME`](#basic-name) [`NEW`](#basic-new) [`NEXT`](#basic-next) [`NOT`](#basic-not) [`ON`](#basic-on) [`OPEN`](#basic-open) [`OR`](#basic-or) [`PALETTE`](#basic-palette) [`PAUSE`](#basic-pause) [`PEEK`](#basic-peek) [`PI`](#basic-pi) [`POINT`](#basic-point) [`POKE`](#basic-poke) [`POS`](#basic-pos) [`PRINT`](#basic-print) [`PRINT#`](#basic-print-1) [`PSET`](#basic-pset) [`QUIT`](#basic-quit) [`READ`](#basic-read) [`RECT`](#basic-rect) [`REM`](#basic-rem) [`RESTORE`](#basic-restore) [`RETURN`](#basic-return) [`RIGHT$`](#basic-right) [`RND`](#basic-rnd) [`RPT$`](#basic-rpt) [`RUN`](#basic-run) [`SAVE`](#basic-save) [`SCREEN`](#basic-screen) [`SGN`](#basic-sgn) [`SHL`](#basic-shl) [`SHR`](#basic-shr) [`SIN`](#basic-sin) [`SOUND`](#basic-sound) [`SPRITE`](#basic-sprite) [`SPRITEHIT`](#basic-spritehit) [`SQR`](#basic-sqr) [`ST`](#basic-st) [`STEP`](#basic-step) [`STOP`](#basic-stop) [`STR$`](#basic-str) [`SYS`](#basic-sys) [`TAB`](#basic-tab) [`TAN`](#basic-tan) [`TEXTAT`](#basic-textat) [`THEN`](#basic-then) [`TO`](#basic-to) [`UCASE$`](#basic-ucase) [`VAL`](#basic-val) [`VLOAD`](#basic-vload) [`VMEMSET`](#basic-vmemset) [`VPEEK`](#basic-vpeek) [`VPOKE`](#basic-vpoke) [`WAIT`](#basic-wait) [`XOR`](#basic-xor)
 
@@ -26,7 +26,7 @@ HELP [-F file] [topic | -R]
   edited. Without a good index HELP still works, more slowly.
   A program with a topic here shows it for -H or -? first: TREE -? is
   HELP TREE.
-  BASIC and ROMSHELL do not. A statement of the shell takes -? alone: DIR -?.
+  DOSBASIC and ROMSHELL do not. A shell statement takes -? alone: DIR -?.
   HELPBAS is the help of BASIC, HELPXBASE of XBASE and HELPSYSBAS of SysBAS.
   DISKFREE, DISKINFO, DATE, TIME, UPTIME, MEM, NETSTAT, NETTIME, VOL, WHERE
   and REG work at the prompt and in a script.
@@ -1011,10 +1011,10 @@ CHKDSK [d:]                     (Command line or Script)
     CHKDSK C: > REPORT.TXT
 ```
 
-### DOS BASIC
+### DOS DOSBASIC
 
 ```text
-BASIC [file]                    (Command line only)
+DOSBASIC [file]                 (Command line only)
   Starts Microsoft BASIC, with words for the X16's screen, sprites and pads.
   With file it loads that program and runs it. Give the name with its .BAS.
   In BASIC, LOAD "NAME.BAS" loads a program, RUN runs it, and QUIT goes back
@@ -1022,8 +1022,8 @@ BASIC [file]                    (Command line only)
   HELP in BASIC, or HELPBAS here, gives its help.
   C:\source\basic holds samples.
   Examples:
-    BASIC
-    BASIC C:\source\basic\GFXDEMO.bas
+    DOSBASIC
+    DOSBASIC C:\source\basic\GFXDEMO.bas
 ```
 
 ### DOS XBASE
@@ -1046,7 +1046,7 @@ XBASE [file]                    (Command line only)
 
 ```text
 HELPBAS [topic | -R]            (Command line only)
-  Prints the help on the MSBASIC keyword topic,
+  Prints the help on the DOSBASIC keyword topic,
   from C:\sys\basic\HELPBAS.HLP.
   With no topic it lists the topics. Small letters are the same as capitals.
   HELPBAS -R remakes the topic index, C:\sys\basic\HELPBAS.IDX,
@@ -1447,8 +1447,8 @@ COLOR fg[,bg]
 ```text
 COMMAND$
   Returns the command line past the name of the program file, without the
-  spaces before it, or "" when there is none. After BASIC GAME.BAS PLAY it
-  is "PLAY". It stays the same until BASIC ends. See CHAIN.
+  spaces before it, or "" when there is none. After DOSBASIC GAME.BAS PLAY
+  it is "PLAY". It stays the same until BASIC ends. See CHAIN.
   IF COMMAND$="PLAY" THEN PRINT "GO"
 ```
 

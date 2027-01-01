@@ -8,7 +8,7 @@
 
 		.segment "HEADER"
 .ifdef DOS6502
-; BASIC.COM calls $C000
+; DOSBASIC.COM calls $C000
         jmp     COLD_START
 .endif
 .ifdef W65C816SXB

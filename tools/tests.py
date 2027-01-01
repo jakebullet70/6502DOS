@@ -207,7 +207,7 @@ def normalize(text):
 
 def after_banner(text):
     """The transcript after MSBASIC's banner line, which names the free bytes."""
-    start = text.find("UX6502BASIC ")
+    start = text.find("DOSBASIC V")
     return text[text.index("\n", start) + 1:] if start >= 0 else text
 
 
@@ -226,7 +226,7 @@ def basic_tests(names, update):
         source = open(os.path.join(BASIC_TESTS, name + ".bas"), encoding="latin-1").read()
         shutil.copyfile(SD_IMAGE, RUN_IMAGE)
         took = time.time()
-        got = boot(SHELL_ROM, None, "BASIC\n" + source + "QUIT\n",
+        got = boot(SHELL_ROM, None, "DOSBASIC\n" + source + "QUIT\n",
                    done=lambda output: BASIC_END in output)
         took = time.time() - took
         quit = BASIC_END in got

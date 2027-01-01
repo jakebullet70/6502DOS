@@ -171,13 +171,13 @@ XBASE, and `HELPSYSBAS` covers SysBAS.
 | Path | Holds |
 |---|---|
 | `C:\startup.cmd` | The start-up script |
-| `C:\sys` | `ROMSHELL.COM`, which starts the shell in ROM; `CMDSHELL.COM`, the same shell built to run from RAM; `BASIC.COM`, which starts Microsoft BASIC in ROM bank 2; `XBASE.COM`, which starts XBASE in ROM banks 6 to 8; `HDIR`, `HELPED`, `GUIDEMO`, `SPRITEEDIT`, `SPRDEMO`; `TED`, `VIEW`, `XT`, `MORE`, `HEAD`, `TAIL`, `GREP`, `TREE`, `XCOPY`, `DELTREE`, `SUBST`, `ZIP`, `UNZIP`, `CHKDSK`, `SI`, `FONT`, `PUSHD`, `POPD`, `HELP`, `HELPBAS`, `HELPXBASE`, `HELPSYSBAS`, `SHUTDOWN`, `RESTART`, and the commandlets `DATE`, `TIME`, `UPTIME`, `MEM`, `NETSTAT`, `NETTIME`, `DISKFREE`, `DISKINFO`, `WHERE`, `EXIST`, `REG`, `CONCOLOR`, `VOL` |
+| `C:\sys` | `ROMSHELL.COM`, which starts the shell in ROM; `CMDSHELL.COM`, the same shell built to run from RAM; `DOSBASIC.COM`, which starts Microsoft BASIC in ROM bank 2; `XBASE.COM`, which starts XBASE in ROM banks 6 to 8; `HDIR`, `HELPED`, `GUIDEMO`, `SPRITEEDIT`, `SPRDEMO`; `TED`, `VIEW`, `XT`, `MORE`, `HEAD`, `TAIL`, `GREP`, `TREE`, `XCOPY`, `DELTREE`, `SUBST`, `ZIP`, `UNZIP`, `CHKDSK`, `SI`, `FONT`, `PUSHD`, `POPD`, `HELP`, `HELPBAS`, `HELPXBASE`, `HELPSYSBAS`, `SHUTDOWN`, `RESTART`, and the commandlets `DATE`, `TIME`, `UPTIME`, `MEM`, `NETSTAT`, `NETTIME`, `DISKFREE`, `DISKINFO`, `WHERE`, `EXIST`, `REG`, `CONCOLOR`, `VOL` |
 | `C:\sys\themes` | The fonts and color themes; `THEMED` |
 | `C:\sys\basic` | `HELPBAS.HLP` and `HELPBAS.IDX`, the BASIC help that `HELPBAS` reads |
 | `C:\sys\xbase` | `XBASE.STR`, the text of XBASE; `HELPXBASE.HLP` and `HELPXBASE.IDX`, the help that `HELPXBASE` reads; `MODSTRU.COM` and `APPFROM.COM` |
 | `C:\sys\sysbas` | `HELPSYSBAS.HLP` and `HELPSYSBAS.IDX`, the SysBAS help that `HELPSYSBAS` reads |
 | `C:\sys\temp`, `edit`, `xt` | Data of the system and its programs |
-| `C:\source\basic` | MSBASIC sample programs |
+| `C:\source\basic` | DOSBASIC sample programs |
 | `C:\source\sysbas` | The sources of the utilities; `EDIT\EDIT.COM` and `FONTEDIT\FONTEDIT.COM`, which are still in test |
 | `C:\source\xbase` | XBASE programs; `bugs`, the sample |
 | `C:\games` | `GAMEKIT.COM`, the title, the options, the high scores and the about text that all games share; a folder for each game |
@@ -245,7 +245,7 @@ its empty folders and `card/sys/temp`. Files saved on `build/6502DOS.IMG` stay i
 | `tests` | Test programs, their keys and their expected output |
 | `tools` | The build, the tests, the card writer `mksd.py`, the checker `fatcheck.py` |
 | `SYSBAS` | The SysBAS compiler, pysyb, its templates and its tests |
-| `MSBASIC` | Microsoft BASIC for the 6502, a fork of `mist64/msbasic` |
+| `MSBASIC` | DOSBASIC, Microsoft BASIC for the 6502, a fork of `mist64/msbasic` |
 | `docs` | The design, the API reference, the state of the work |
 
 ## Documents

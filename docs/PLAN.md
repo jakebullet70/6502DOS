@@ -124,7 +124,7 @@ The SysBAS library is the folder `lib/`. Each file holds one namespace of the sa
 | `$A000–$BFFF` the other banks | handed out by `bank_alloc`: `exec`'s saves (section 7) and the programs' banks |
 | `$C000–$FFFF` ROM bank 0 | kernel core and the vectors. `$FFCF` and `$FFD2` jump to `con_in` and `con_out`, and `$FFF6–$FFF9` hold `MIST` (section 10) |
 | `$C000–$FFFF` ROM bank 1 | the FAT32 library, the kernel's file calls on it, and its glue to the SD driver |
-| `$C000–$FFFF` ROM bank 2 | MSBASIC, started by `BASIC.COM` |
+| `$C000–$FFFF` ROM bank 2 | DOSBASIC, started by `DOSBASIC.COM` |
 | `$C000–$FFFF` ROM banks 3 and 4 | the SysBAS program in `src/bank3`, the shell `ROMSHELL`, started by its `.COM` stub |
 | `$C000–$FFFF` ROM bank 5 | the DB library, call 57, MSBASIC's float, call 58, call 61, `vera`, call 62, `gfx`, the font, and the setup of the screen |
 | `$C000–$FFFF` ROM banks 6 to 8 | the SysBAS program in `src/bank6`, `DB`, started by `XBASE.COM` |
@@ -1282,7 +1282,7 @@ Short names:
   from `basic\HELPBAS.HLP` in its own folder, `C:\sys\basic\HELPBAS.HLP` on the card, and
   with no topic lists the topics.
   - `HELPBAS.HLP` has the format of `HELP.HLP`, with CR LF line ends. MSBASIC's `HELP [topic]`
-    reads the same file, from `basic\HELPBAS.HLP` in the folder of `BASIC.COM`.
+    reads the same file, from `basic\HELPBAS.HLP` in the folder of `DOSBASIC.COM`.
   - No help for the topic gives exit code 1, and no `HELPBAS.HLP` exit code 2.
 - `HELPXBASE [topic]` is a DOS utility, `HELPXBASE.COM`, from `src/dos/HELPXBASE.SYB`. It prints the
   help on a DB command from `C:\sys\xbase\HELPXBASE.HLP`, and with no topic lists the topics. DB's
@@ -1510,14 +1510,14 @@ Folders:
   them.
 - The folder `card` is the whole card. Git tracks all of it but its empty folders and
   `card/sys/temp`. The build writes its programs there. `CMDSHELL.COM`, `ROMSHELL.COM` and
-  `BASIC.COM` go in `card/sys`. The other `src/bas` programs and the entries of `tests/sd` go in
+  `DOSBASIC.COM` go in `card/sys`. The other `src/bas` programs and the entries of `tests/sd` go in
   `card/TEST`.
 - `build.py --release` builds as above, then empties `build/release` and fills it with `6502DOS.IMG`,
   `6502DOS.ROM`, `LICENSE`, `NOTICE`, the files of `tools/release`, and x16emu with the DLLs it
   loads in the folder `x16emu`. `tools/release` holds `RUN.BAT`, which starts x16emu with the
   ROM and the card, and the licences of x16emu, SDL2, zlib and winpthreads. That `6502DOS.IMG` is
   4 MB and holds the folder `card` less the names in `RELEASE_SKIP`, `CMDSHELL.COM`,
-  `ROMSHELL.COM`, `MSBASIC.COM`, `DOS` and `UTILS`. `RELEASE_SKIP` holds `TEST`, `WIDE.TXT`,
+  `ROMSHELL.COM`, `DOSBASIC.COM`, `DOS` and `UTILS`. `RELEASE_SKIP` holds `TEST`, `WIDE.TXT`,
   `BIG.TXT`, `ss111`, `test.PAL`, `test.SPR`, `gobugs.cmd`, `*.HIS`, the history files of `XT`, and
   `cmds.bin`, the history of XBASE.
   Then it zips `build/release` to `release/6502DOS-VERSION-win.zip`, under the folder

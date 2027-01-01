@@ -7,7 +7,7 @@
 ' --                  A game that is no .COM has GAME.CMD, a script. GAMEKIT does not run the script: it
 ' --                  starts the program of its first line, a path without .COM and then the
 ' --                  parameters, and puts PLAY after them:
-' --                      C:\sys\BASIC C:\games\maze\MAZE.BAS
+' --                      C:\sys\DOSBASIC C:\games\maze\MAZE.BAS
 ' --     SCORE N      a new score, 0 to 4294967295. One of the 10 best asks for the player's name
 ' --                  and is saved.
 ' --     OPTIONS      starts with the options and not with the scores

@@ -445,12 +445,12 @@ TODAY
 ## 9. Your first program
 
 ```
-BASIC
+DOSBASIC
 PRINT 6*7
 PRINT "Hello"
 ```
 
-`BASIC` starts Microsoft BASIC. A line without a number runs at once. A line with a number becomes a part of the program:
+`DOSBASIC` starts Microsoft BASIC. A line without a number runs at once. A line with a number becomes a part of the program:
 
 ```
 10 PRINT "One"
@@ -483,7 +483,7 @@ FILES "*.BAS"
 
 `SAVE` replaces a file with the same name, and does not ask. `NEW` clears the program from memory. `LOAD` brings it back.
 
-`QUIT` goes back to DOS. There, `BASIC FIRST.BAS` starts BASIC and runs the program.
+`QUIT` goes back to DOS. There, `DOSBASIC FIRST.BAS` starts BASIC and runs the program.
 
 You can write a program with TED too. BASIC does not keep the spaces at the start of a line, and TED does.
 
@@ -629,7 +629,7 @@ the text.
 
 **Warning:** these statements do not check the numbers. Keep each point on the screen.
 
-`BASIC C:\source\basic\GFXDEMO.bas` at the DOS prompt shows more.
+`DOSBASIC C:\source\basic\GFXDEMO.bas` at the DOS prompt shows more.
 
 ## 13. Keys, joystick, mouse and sprites
 
@@ -1072,7 +1072,7 @@ Put your lines at the end. Some to try:
 | `LIST C:\TODO.TXT` | Shows your list of things to do |
 | `NETTIME` | Sets the clock from the network |
 | `XT` | Starts the file manager, or any program. Put it last. |
-| `BASIC C:\GUESS.BAS` | Starts a BASIC program |
+| `DOSBASIC C:\GUESS.BAS` | Starts a BASIC program |
 
 `RUN C:\sys\ROMSHELL.COM` runs the start-up script at once, so you see your change without a restart. `EXIT` comes back.
 
@@ -1273,7 +1273,7 @@ COPY C:\startup.old C:\startup.cmd
 
 | Command | What it does |
 |---|---|
-| `BASIC`, `HELPBAS` | Microsoft BASIC, and its help |
+| `DOSBASIC`, `HELPBAS` | Microsoft BASIC, and its help |
 | `XBASE`, `HELPXBASE` | The database, and its help |
 | `HELPSYSBAS` | The help of SysBAS, the compiler that 6502DOS is written with. The compiler runs on a PC. |
 | `SPRITEEDIT` | Draws sprites |

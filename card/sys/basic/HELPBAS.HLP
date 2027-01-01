@@ -66,8 +66,8 @@ COLOR fg[,bg]
 :COMMAND$
 COMMAND$
   Returns the command line past the name of the program file, without the
-  spaces before it, or "" when there is none. After BASIC GAME.BAS PLAY it
-  is "PLAY". It stays the same until BASIC ends. See CHAIN.
+  spaces before it, or "" when there is none. After DOSBASIC GAME.BAS PLAY
+  it is "PLAY". It stays the same until BASIC ends. See CHAIN.
   IF COMMAND$="PLAY" THEN PRINT "GO"
 :CONT
 CONT

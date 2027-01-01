@@ -47,13 +47,13 @@ orders of the 6502DOS `CLAUDE.md` apply here. All paths below are relative to `M
   start-up prompts, the banner first, lowercase folding (`UPPER`). The long branches that
   `6502dos` needs go through `bne_far`, `beq_far` and `bcs_far` in `macros.s`, so the other
   binaries do not change. `tools/build.py` of the 6502DOS repo links the image as bank 2 of
-  the ROM and assembles `src/6502dos_com.s` to `BASIC.COM`, the program that starts it.
-  `BASIC NAME.BAS` loads NAME.BAS and runs it; `QUIT [n]` returns to the shell.
+  the ROM and assembles `src/6502dos_com.s` to `DOSBASIC.COM`, the program that starts it.
+  `DOSBASIC NAME.BAS` loads NAME.BAS and runs it; `QUIT [n]` returns to the shell.
   The file keywords, in `6502dos_extra.s`, details in `docs/changes.md`:
   - `HELP [topic]` (`CONFIG_HELP`), direct mode only, prints a topic of `basic\HELPBAS.HLP`
-    in the folder of `BASIC.COM`, or with no topic the list. A token in the topic is spelled out, so `HELP TAB(` finds
+    in the folder of `DOSBASIC.COM`, or with no topic the list. A token in the topic is spelled out, so `HELP TAB(` finds
     `TAB`. In a program it is ?SYNTAX ERROR.
-  - `LOAD "name"` does a NEW and reads the program text, as `BASIC NAME.BAS` does; in a
+  - `LOAD "name"` does a NEW and reads the program text, as `DOSBASIC NAME.BAS` does; in a
     program it runs the loaded program. A missing file keeps the program. A line ends at CR, or
     at LF when it holds text, so files with CR LF or LF line ends load.
   - `SAVE "name"` writes the program as LIST does, with no space before a line number, and

@@ -13,7 +13,7 @@ Runs tools/genapi.py, assembles every src/asm/*.s and build/gen/*.s with ca65, l
 with src/asm/rom.cfg into build/6502DOS.ROM, ROM banks 0, 1 and 5, and copies LICENSE and NOTICE
 beside it. MSBASIC's 6502dos target, MSBASIC/src/msbasic.s with MSBASIC/src/6502dos.cfg, is
 ROM bank 2, appended to the image; its labels are build/MSBASIC.LBL. MSBASIC/src/6502dos_com.s
-assembles to build/bas/BASIC.COM, which starts it. ROM banks 3 and 4, appended next, are the
+assembles to build/bas/DOSBASIC.COM, which starts it. ROM banks 3 and 4, appended next, are the
 one src/bank3/NAME.SYB, which sets #ORG $C000 and #ROMBANKS 3, 4, compiled and linked with
 src/bank3/bank.s and bank.cfg; src/bank3/stub.s assembles to build/bas/NAME.COM, which starts
 it. Bank 5, the table library, follows bank 4. ROM banks 6, 7 and 8 are src/bank6/XBASE.SYB, with
@@ -38,7 +38,7 @@ card/sys/sysbas/HELPSYSBAS.IDX, the index that HELPSYSBAS -R writes. Each
 src/utils/FOLDER/NAME.SYB, a utility, compiles to card/sys/NAME.COM, one of GAME_PROGRAMS to
 card/games/NAME/NAME.COM, GAMEKIT to card/games/GAMEKIT.COM, and the files of
 src/utils/FOLDER are copied to card/source/sysbas/FOLDER. Each test named in SHOWN_TESTS, tests/NAME.SYB,
-compiles to card/sys/NAME.COM as well. CMDSHELL.COM, ROMSHELL.COM and BASIC.COM are copied to card/sys.
+compiles to card/sys/NAME.COM as well. CMDSHELL.COM, ROMSHELL.COM and DOSBASIC.COM are copied to card/sys.
 
 The folder card is the whole card, and git tracks all of it but its empty folders and card/sys/temp.
 The build makes the folders of CARD_FOLDERS in it and fills card/TEST with the other COM files in
@@ -185,7 +185,7 @@ def targets():
                 folder = os.path.join(folder, name.lower())
         add(group, [source], folder, ".COM")
     add("test", [os.path.join(ROOT, "tests", name + ".SYB") for name in SHOWN_TESTS], SYS_OUT, ".COM")
-    found.append(("BASIC", "rom", os.path.join(MSBASIC_SRC, "msbasic.s"), os.path.join(BAS_OUT, "BASIC.COM")))
+    found.append(("DOSBASIC", "rom", os.path.join(MSBASIC_SRC, "msbasic.s"), os.path.join(BAS_OUT, "DOSBASIC.COM")))
     for first in (3, 6):
         add("rom", sorted(glob.glob(os.path.join(ROOT, "src", "bank%d" % first, "*.SYB"))), BAS_OUT, ".COM")
     return found
@@ -316,7 +316,7 @@ def build_only(names, force):
 
 def build_basic():
     """Append MSBASIC's 6502dos target to build/6502DOS.ROM as ROM bank 2, and assemble
-    build/bas/BASIC.COM. Return the COM path."""
+    build/bas/DOSBASIC.COM. Return the COM path."""
     obj = os.path.join(OBJ, "msbasic.o")
     image = os.path.join(BUILD, "MSBASIC.BIN")
     run([CA65, "-D", "DOS6502", "-I", MSBASIC_SRC, "-I", ASM, "-I", GEN, "-o", obj,
@@ -337,7 +337,7 @@ def build_basic():
     run([CA65, "-I", ASM, "-I", GEN, "-o", obj, os.path.join(MSBASIC_SRC, "6502dos_com.s")])
     run([LD65, "-C", config, "-o", stub, obj])
     os.makedirs(BAS_OUT, exist_ok=True)
-    program = os.path.join(BAS_OUT, "BASIC.COM")
+    program = os.path.join(BAS_OUT, "DOSBASIC.COM")
     with open(program, "wb") as out:
         out.write(PROGRAM_START.to_bytes(2, "little") + open(stub, "rb").read())
     return program

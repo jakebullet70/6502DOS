@@ -590,7 +590,7 @@ MOUSEFN:
 .ifdef CONFIG_QUIT
 ; ----------------------------------------------------------------------------
 ; "QUIT" STATEMENT: QUIT [N]. ENDS BASIC AND RETURNS TO THE PROGRAM THAT RAN
-; BASIC.COM, WITH THE EXIT CODE N, 0-255, OR 0. exit closes BASIC's files.
+; DOSBASIC.COM, WITH THE EXIT CODE N, 0-255, OR 0. exit closes BASIC's files.
 ; ----------------------------------------------------------------------------
 QUIT:
         beq     @zero			; no N
@@ -611,14 +611,14 @@ QUIT:
 ; ----------------------------------------------------------------------------
 ; "HELP" STATEMENT: HELP [TOPIC], DIRECT MODE ONLY; ?SYNTAX ERROR IN A
 ; PROGRAM. PRINTS THE TOPIC'S TEXT FROM basic\HELPBAS.HLP IN THE FOLDER OF
-; BASIC.COM, OR WITH NO TOPIC THE TOPIC NAMES, A NEW LINE BEFORE A NAME THAT
+; DOSBASIC.COM, OR WITH NO TOPIC THE TOPIC NAMES, A NEW LINE BEFORE A NAME THAT
 ; WOULD PASS COLUMN 79.
 ; THE FILE IS HELP.HLP'S FORMAT: A LINE :NAME STARTS THE TOPIC NAME, CR LF
 ; LINE ENDS. A TOKEN IN THE TOPIC IS SPELLED OUT AND "(" IS DROPPED, SO
 ; HELP PRINT AND HELP TAB( FIND PRINT AND TAB.
 ; ----------------------------------------------------------------------------
 ; Trap: the path goes in DOS_BUF and on over FILES_COUNT, 87 bytes that hold
-; progpath's 84. The folder of BASIC.COM may have up to 69 characters.
+; progpath's 84. The folder of DOSBASIC.COM may have up to 69 characters.
 .assert FILES_COUNT+4-DOS_BUF = 1+69+HELP_TAIL_END-HELP_TAIL, error, "HELP's path does not fit"
 HELP_TOPIC	:= HIO_NAME+20		; the topic, CR at its end
 HELP_NAME	:= HIO_NAME+40		; a :NAME line, CR at its end
@@ -1005,7 +1005,7 @@ DOS_BOTH:
 ; ----------------------------------------------------------------------------
 ; "CHAIN" STATEMENT: CHAIN "name.COM"[,tail$] ends BASIC and runs the program
 ; in its place, with the command tail tail$, at most 63 characters. The
-; program returns to the one that ran BASIC.COM. A file that does not open is
+; program returns to the one that ran DOSBASIC.COM. A file that does not open is
 ; ?FILE NOT FOUND ERROR, and BASIC goes on with its sounds ended.
 ; ----------------------------------------------------------------------------
 CHAIN:

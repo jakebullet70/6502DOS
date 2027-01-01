@@ -39,7 +39,7 @@ Third-party code in the ROM, from x16-rom, github.com/X16Community/x16-rom, unde
   (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
   SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-ROM bank 2 and MSBASIC.COM hold Microsoft BASIC for the 6502, built from MSBASIC/src:
+ROM bank 2 and DOSBASIC.COM hold Microsoft BASIC for the 6502, built from MSBASIC/src:
 
 - Microsoft BASIC for the 6502, under the MIT licence below.
   Copyright (c) Microsoft Corporation.

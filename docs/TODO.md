@@ -336,7 +336,7 @@ Shell.
 
 Commands.
 
-- F19. Done. Every program and commandlet takes `-H` and `-?`, but BASIC.COM and ROMSHELL.COM.
+- F19. Done. Every program and commandlet takes `-H` and `-?`, but DOSBASIC.COM and ROMSHELL.COM.
   Each has a topic in `HELP.HLP`, and MODSTRU and APPFROM in `HELPXBASE.HLP`. A statement of the shell
   takes `-?` alone.
 - F20. MS-DOS 2.0 commands with no counterpart: SORT, FC or COMP, LABEL, ATTRIB, FORMAT, PRINT,

@@ -8,7 +8,7 @@ HELP [-F file] [topic | -R]
   edited. Without a good index HELP still works, more slowly.
   A program with a topic here shows it for -H or -? first: TREE -? is
   HELP TREE.
-  BASIC and ROMSHELL do not. A statement of the shell takes -? alone: DIR -?.
+  DOSBASIC and ROMSHELL do not. A shell statement takes -? alone: DIR -?.
   HELPBAS is the help of BASIC, HELPXBASE of XBASE and HELPSYSBAS of SysBAS.
   DISKFREE, DISKINFO, DATE, TIME, UPTIME, MEM, NETSTAT, NETTIME, VOL, WHERE
   and REG work at the prompt and in a script.
@@ -675,8 +675,8 @@ CHKDSK [d:]                     (Command line or Script)
   Examples:
     CHKDSK
     CHKDSK C: > REPORT.TXT
-:BASIC
-BASIC [file]                    (Command line only)
+:DOSBASIC
+DOSBASIC [file]                 (Command line only)
   Starts Microsoft BASIC, with words for the X16's screen, sprites and pads.
   With file it loads that program and runs it. Give the name with its .BAS.
   In BASIC, LOAD "NAME.BAS" loads a program, RUN runs it, and QUIT goes back
@@ -684,8 +684,8 @@ BASIC [file]                    (Command line only)
   HELP in BASIC, or HELPBAS here, gives its help.
   C:\source\basic holds samples.
   Examples:
-    BASIC
-    BASIC C:\source\basic\GFXDEMO.bas
+    DOSBASIC
+    DOSBASIC C:\source\basic\GFXDEMO.bas
 :XBASE
 XBASE [file]                    (Command line only)
   Starts the database, with a dot as its prompt. It keeps tables of records,
@@ -700,7 +700,7 @@ XBASE [file]                    (Command line only)
     XBASE REPORT
 :HELPBAS
 HELPBAS [topic | -R]            (Command line only)
-  Prints the help on the MSBASIC keyword topic,
+  Prints the help on the DOSBASIC keyword topic,
   from C:\sys\basic\HELPBAS.HLP.
   With no topic it lists the topics. Small letters are the same as capitals.
   HELPBAS -R remakes the topic index, C:\sys\basic\HELPBAS.IDX,

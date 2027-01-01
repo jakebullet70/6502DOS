@@ -1294,3 +1294,11 @@ are allowed in this target only.
 - `CHOMPJR.bas`, 419 lines, loads in 4.2 s in place of 8.3 s at 8 MHz. The tokens are the same.
 - No RAM. `sim` is byte for byte as before.
 - Bank 2 holds 14660 bytes, and 1724 bytes are free.
+
+## The name is DOSBASIC (saves 3 bytes)
+
+- The start program is `DOSBASIC.COM`, so `DOSBASIC NAME.BAS` loads and runs a program. It was `BASIC.COM`.
+- The banner in `init.s` is `DOSBASIC V0.1 -`, in place of `UX6502BASIC V0.1 -`, in `sim` and in `6502dos`. The first line
+  of each `tests/*.out` changes.
+- The folder `MSBASIC`, `HELPBAS` and `HELPBAS.HLP` keep their names.
+- Bank 2 holds 14657 bytes, and 1727 bytes are free.

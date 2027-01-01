@@ -1,4 +1,4 @@
-# ux6502Basic
+# DOSBASIC
 
 Microsoft BASIC for the 6502, brought forward from its 1978 source and extended for new 6502
 hardware with a new DOS-style kernal. This code is an exercise at the moment; maybe something
@@ -95,7 +95,7 @@ make run      # start the sim build interactively
   the source are in `docs/README-microsoft.md`.
 - `src/`: forked from msbasic by Michael Steil and the msbasic contributors, 2-clause BSD
   (`LICENSE-msbasic`, `src/README-msbasic.md`).
-- ux6502Basic, our changes and new files: public domain under the Unlicense (`LICENSE`).
+- DOSBASIC, our changes and new files: public domain under the Unlicense (`LICENSE`).
   Anyone may use them for any purpose, without conditions.
 
 This project is not affiliated with Microsoft or Commodore.

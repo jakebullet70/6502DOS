@@ -7,7 +7,7 @@ design for a pass over the program before `RUN` starts it, which gives full vari
 
 ## 1. Where the project stands
 
-ux6502Basic is Microsoft BASIC for the NMOS 6502, built with ca65. `src/` is a fork of
+DOSBASIC is Microsoft BASIC for the NMOS 6502, built with ca65. `src/` is a fork of
 mist64/msbasic. One source tree builds three targets:
 
 | Target | Purpose | Check |

@@ -43,10 +43,10 @@ the title with its menu, and shows and keeps the high scores and the options.
 - GAMEKIT starts the game with the tail `PLAY`. A game that starts without it chains to GAMEKIT for the title.
   When that returns there is no GAMEKIT, and the game starts.
 - A game that is no `.COM` has `NAME.CMD` in its place, a script of one line: the program without `.COM`, then its parameters, as in
-  `C:\sys\BASIC C:\games\maze\MAZE.BAS`. GAMEKIT does not run the script. It starts the program of that line itself, with `PLAY`
+  `C:\sys\DOSBASIC C:\games\maze\MAZE.BAS`. GAMEKIT does not run the script. It starts the program of that line itself, with `PLAY`
   after the parameters. A shell that ran the script would stay in memory, one more for each game, and the DOS has room for 4 programs.
 - In a game in BASIC `COMMAND$` is `PLAY` when GAMEKIT started it. The game chains to GAMEKIT with `CHAIN`.
-- A long game in BASIC has a short program in front, since `BASIC` reads the whole file before its first line runs. `CHOMPJR.BAS` chains
+- A long game in BASIC has a short program in front, since `DOSBASIC` reads the whole file before its first line runs. `CHOMPJR.BAS` chains
   to GAMEKIT when its tail has no `PLAY`, and with `PLAY` it does a `LOAD` of `CHOMPJR-GAME.BAS`, which runs it.
 - `CHOMPJR-GAME.BAS` has no comments. Its source is `card/source/basic/CHOMPJR.bas`. Change the source, then make the game from it:
   `python tools/bascut.py card/source/basic/CHOMPJR.bas card/games/chompjr/CHOMPJR-GAME.BAS`. The line numbers are the same in both.

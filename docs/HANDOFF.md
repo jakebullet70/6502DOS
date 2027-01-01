@@ -19,6 +19,17 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-01, the BASIC interpreter is named DOSBASIC. It is built and committed:
+
+- `C:\sys\DOSBASIC.COM` starts it, in place of `BASIC.COM`. Its banner is `DOSBASIC V0.1 -`, in place of `UX6502BASIC V0.1 -`.
+- The help topic is `HELP DOSBASIC`. `HELPBAS`, `C:\sys\basic` and the folder `MSBASIC` keep their names.
+- A script with `BASIC NAME.BAS` must be changed to `DOSBASIC NAME.BAS`. `CHOMPJR.CMD` is.
+- The older entries of this file, of `MSBASIC/docs/changes.md` and of the README's release notes have the old names.
+- 3 bytes of bank 2 less, 1727 bytes free.
+- Seen in x16emu: the start by its name, `HELP` in it and in the shell, and CHOMPJR with GAMEKIT, with Esc and with two games. The tests
+  `arith` on the ROM and `HELPSW2` pass. Not run: the tests of `sim`, since `sim65` is not on this PC.
+- The build: 2.25 s, outer 2.41 s, with GAMEKIT compiled.
+
 On 2027-01-01, CHOMPJR has a title picture, options and an about text. It is committed:
 
 - `CHOMPJR-TITLE.BMX`, `CHOMPJR-OPT.DEF` and `CHOMPJR-ABOUT.TXT` are in `card/games/chompjr`. `tools/png2bmx.py` makes the picture from

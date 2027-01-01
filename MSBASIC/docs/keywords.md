@@ -195,7 +195,7 @@ $RGB.
 program in its place, with the command tail tail$.
 
 `COMMAND$` (`CONFIG_COMMANDSTR`, 51 bytes) is in the `6502dos` target only. It is the command line past the name of
-the program file: `PLAY` after `BASIC GAME.BAS PLAY`.
+the program file: `PLAY` after `DOSBASIC GAME.BAS PLAY`.
 
 `MOUSE n` and `MOUSE(n)` (`CONFIG_MOUSE`, 131 bytes) are in the `6502dos` target only, one keyword for the
 statement and the function. `MOUSE 1` turns the mouse on. `MOUSE(0)` to `MOUSE(3)` give x, y, the buttons
@@ -204,7 +204,7 @@ and the wheel. `INPUT#` has no token in that target (`CONFIG_INPUT_HASH`): it is
 
 `HELP [topic]` (`CONFIG_HELP`, 348 bytes) is in the `6502dos` target only, in direct mode only;
 in a program it gives ?SYNTAX ERROR. It prints the topic from `basic\HELPBAS.HLP` in the folder
-of `BASIC.COM`, or with no topic the topic names.
+of `DOSBASIC.COM`, or with no topic the topic names.
 
 `LOAD "name"` and `SAVE "name"` (114 bytes, no flag) work in the `6502dos` target only. SAVE
 writes the program as text, as LIST shows it but with no space before a line number (23 bytes
@@ -236,7 +236,7 @@ It lists the names that match, each with its size or `<DIR>`, then their count, 
 File I/O (`OPEN`, `CLOSE`, `PRINT#`, `INPUT#`, `GET#`, `CMD`, `SYS`, `ST`) uses the CBM keywords
 through `handle_io.s`. Its cost is not listed, because the sim build does not assemble without it.
 
-In the `6502dos` target, `BASIC NAME.BAS` loads NAME.BAS and runs it: 118 bytes, with no flag.
+In the `6502dos` target, `DOSBASIC NAME.BAS` loads NAME.BAS and runs it: 118 bytes, with no flag.
 
 ## Planned keywords (estimates)
 

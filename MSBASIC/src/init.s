@@ -561,7 +561,7 @@ QT_BASIC:
 		.byte	"APPLE BASIC V1.1"
   .endif
   .ifdef CONFIG_HOSTED
-        .byte   "UX6502BASIC V0.1 -",0 ; LINPRT adds a space
+        .byte   "DOSBASIC V0.1 -",0 ; LINPRT adds a space
   .elseif !.def(CONFIG_CBM_ALL)
         .byte   CR,LF
     .ifdef MICROTAN
