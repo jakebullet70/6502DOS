@@ -19,6 +19,24 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-01, MSBASIC has `CHAIN`, GAMEKIT starts a game with a `.CMD`, and CHOMPJR has lives. It is built and committed:
+
+- `CHAIN "name.COM"[,tail$]` runs a program in place of BASIC, 47 bytes of bank 2, 1806 bytes free. `MSBASIC/docs/changes.md` has it.
+- GAMEKIT starts `GAME.COM`, and without one the program of the first line of `GAME.CMD`. It does not run the script. `docs/GAMES.md` has it.
+- `card/source/basic/CHOMPJR.bas` has 3 lives, GAME OVER, and a new game with Space. It does not use GAMEKIT yet.
+- Seen in x16emu: `CHAIN` with and without a tail and with a missing file, `NAME`, and 7 games in a row from a small BASIC game through
+  `.CMD`, with a copy of GAMEKIT that does not drop the keys typed ahead. In CHOMPJR: 2 games to their end, Esc, the tunnel, the maze filled
+  again, and 603 cells of the ghosts without a fault. Not seen: the arrow keys by hand, the sound by ear, real hardware.
+- CHOMPJR misses about 5 percent of the frames. Trap: a change before its main loop moves the jumps in BASIC's cache of jumps, and can make
+  it slower. New code goes behind the main loop.
+- CHOMPJR takes 16 s to load at 8 MHz and about 9 s to set up. About half of the load is `FIX_LINKS` in `MSBASIC/src/program.s`, which
+  goes over the whole program after each line.
+- The build: 2.43 s, outer 2.60 s, with GAMEKIT compiled.
+
+On 2027-01-01, MSBASIC has the words that a game needs. They are built and committed: `PRINT#` with its `#` apart, the second keyword
+list behind `$FF`, `SOUND` for effects and for a tune, and `PALETTE`. `MSBASIC/docs/changes.md` has each of them. `CHOMPJR.bas` is the
+maze game made with them.
+
 On 2027-01-01, MOONBASE has its own folder, `C:\games\moonbase`. It is built and committed:
 
 - `GAMEKIT.COM` stays in `C:\games`. `targets()` in `tools/build.py` puts each other one of `GAME_PROGRAMS` in `card/games/NAME`, in
