@@ -1,0 +1,44 @@
+# MOONBASE
+
+The ore ran out on Earth long ago.
+Now it comes from the Moon, from one
+small base.
+
+Last night the base stopped
+answering. Something came up through
+the floor, and it has made a nest in
+the middle.
+
+The crew got out. The ore did not.
+
+You have one rover, three mines, and
+a laser with very little charge.
+Bring it home.
+
+
+# HOW TO PLAY
+
+Arrows   drive
+Space    lay a mine
+Esc      leave the game
+
+Pick up all the ore to open the next
+maze. Keep away from the aliens.
+
+A laser charge lets you shoot them,
+for a few seconds. A mine sends one
+back to its nest.
+
+Ore                    10
+Laser charge           50
+Crystal               100 and up
+Alien on a mine       200
+Aliens shot           200, 400,
+                      800, 1600
+
+
+# ABOUT
+
+Made for the Commander X16.
+Runs on 6502DOS.
+Written in SysBAS.

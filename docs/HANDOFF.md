@@ -19,7 +19,17 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-On 2027-01-01, `BMXVIEW.COM` shows BMX pictures, and XT runs it. It is built and committed, not run:
+On 2027-01-01, GAMEKIT has an about text. It is built and committed:
+
+- The title's menu has About when `NAME-ABOUT.TXT` is beside the game. `ABOUT_SCREEN` in `src/utils/gamekit/GAMEKIT.SYB` scrolls it. The
+  format is in `docs/GAMES.md`. The text of MOONBASE is `card/games/MOONBASE-ABOUT.TXT`, with no name in the credits. No asm.
+- Layer 1 has the text and layer 0 the headings, each on a map of 2048 pixels in VRAM $00000 to $0AFFF, over the picture.
+- The menu starts at row 9, 10 before, and its message is on row 19, 18 before.
+- Seen in x16emu: the whole scroll, Space, Up, Down, a held Esc, the text twice, the options and the game after it, no about file.
+  Not seen: Ctrl+C in the text.
+- The builds with `--card`: 2.95 s, outer 3.11 s, then 2.91 s, outer 3.06 s. `GAMEKIT.COM` is 11.9 KB, 10.4 KB before.
+
+On 2027-01-01, `BMXVIEW.COM` shows BMX pictures, and XT runs it. It is built and committed, and the user saw it work:
 
 - The source is `src/utils/bmxview/BMXVIEW.SYB`, the program `C:\sys\BMXVIEW.COM`, 4189 bytes. No asm.
 - `BMXVIEW FILE` takes a picture, or a text file with the name of a picture a line. Left and Right go through the names, Esc ends.
@@ -29,6 +39,8 @@ On 2027-01-01, `BMXVIEW.COM` shows BMX pictures, and XT runs it. It is built and
 - The build with `--card`: 5.90 s, outer 6.11 s.
 - `RUN_CHILD` in `XTRUN.SYI` has `CURSOR ON` before the `EXEC`, since a child starts with the cursor of its parent: TED from XT
   had none. Seen by the user, and committed. The build with `--card`: 4.76 s, outer 4.94 s.
+- `-T N` ends BMXVIEW after N seconds, and `-K` at any key, for other programs to run it. Built, not run, not committed: 4970 bytes.
+  The build with `--card`: 2.64 s, outer 2.82 s.
 
 On 2027-01-01, the maze of MOONBASE looks like the inside of a base. It is built and committed:
 
