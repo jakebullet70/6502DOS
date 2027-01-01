@@ -7,8 +7,8 @@
 ' -- A laser charge scares the aliens for some seconds, and gives the laser of the rover power for as
 ' -- long. The beam goes ahead to the next wall and hits the first scared alien there. To touch a scared
 ' -- alien does nothing. The escape pod of a shot alien flies back to the nest, and a new alien comes
-' -- out. A crystal shows twice in each maze. With all the ore dug up the next of the 4 mazes starts,
-' -- and after the last the first.
+' -- out. A crystal shows twice in each maze. With all the ore dug up the next of the 8 mazes starts,
+' -- and after the last the first, with faster aliens.
 ' -- The rover can lay 3 mines in each maze. An alien that comes to one goes back to the nest as an
 ' -- escape pod. A mine does nothing to the rover or to a pod, and stays when the rover is caught.
 ' -- Points: a piece of ore 10, a laser charge 50, a crystal 100 times the number of the maze, and
@@ -19,6 +19,8 @@
 ' --     Space        fires the laser while the aliens are scared. At other times it lays a mine
 ' --                  where the rover is
 ' --     Esc          ends the game and shows the title. Without GAMEKIT it ends the program
+' --     1 to 8       the boss keys: that maze starts. The score of the game is then not for the high
+' --                  scores, and the title comes after GAME OVER
 ' -- It starts by chaining to GAMEKIT, which shows the title and chains back with the parameter PLAY. That
 ' -- starts the game. After GAME OVER it chains to GAMEKIT again, for the high scores.
 ' -- GAMEKIT.COM is in the folder of MOONBASE or in C:\games. Without it the game starts with no title,
@@ -117,7 +119,9 @@ CONST MINE_POINTS AS UBYTE = 20, FIRST_MINES AS UBYTE = 3
 DIM MINES AS UBYTE                              ' left to lay in this maze
 DIM FIRST_LIVES AS UBYTE                        ' READ_OPTIONS sets it
 DIM LIVES AS UBYTE                              ' with the one in play. 0 is the end of the game.
-DIM MAZE AS UBYTE                               ' from 1, and on past the last of the 4 mazes
+DIM MAZE AS UBYTE                               ' from 1, and on past the last of the 8 mazes
+DIM BOSS_MAZE AS UBYTE                          ' the maze of the boss key just typed, or 0
+DIM BOSS_USED AS UBYTE                          ' 1 when a boss key was used in this game
 DIM PAUSE AS UBYTE                              ' not 0 while all stand still, after a catch or
                                                 ' the last piece of ore
 CONST OVER_FRAMES AS UBYTE = 120
@@ -145,7 +149,7 @@ DIM ROVER(256) AS UBYTE
 
 ' The speed is in sixteenths of a pixel a frame. The ore of the next cell goes at DIG_PIXEL.
 CONST PLAYER_START AS UWORD = 10 * ONE_ROW + 10
-CONST PLAYER_SPEED AS UBYTE = 21, DIG_PIXEL AS UBYTE = 12
+CONST PLAYER_SPEED AS UBYTE = 22, DIG_PIXEL AS UBYTE = 12
 
 ' The player is PLAYER_PIXEL pixels, 0 to 15, past the cell at PLAYER_PLACE in CELLS, the way
 ' FACING. WANTED is the way of the last arrow key.
@@ -183,6 +187,11 @@ CONST EXIT_COLUMN AS UBYTE = 10, EXIT_ROW AS UBYTE = 4, NEST_ROW AS UBYTE = 6
 ' then hunt for HUNT_FRAMES, and so on. An alien within CATCH_PIXELS across and down has the player.
 CONST SLOW_ALIENS AS UBYTE = 14, NORMAL_ALIENS AS UBYTE = 19, FAST_ALIENS AS UBYTE = 23
 DIM ALIEN_SPEED AS UBYTE                        ' READ_OPTIONS sets it
+
+' Each time the 8 mazes start again the aliens are faster by REPEAT_SPEED. ROAM_SPEED is their
+' speed in this maze, when they are not scared.
+CONST REPEAT_SPEED AS UBYTE = 2
+DIM ROAM_SPEED AS UBYTE
 CONST NEST_FRAMES AS UWORD = 180
 CONST SCATTER_FRAMES AS UWORD = 300, HUNT_FRAMES AS UWORD = 1200
 CONST CATCH_PIXELS AS UBYTE = 8
@@ -563,7 +572,7 @@ SUB MAZE_ROW(ROW AS UBYTE, CELLS$ AS CONST)
   NEXT
 END SUB
 
-' Fills CELLS with maze MAZE: 1 to 4, and then the 4 again.
+' Fills CELLS with maze MAZE: 1 to 8, and then the 8 again.
 ' Checklist for a maze: the door, the nest and the cell above the door, column 10 of row 4, stay
 ' where they are. No other wall is in columns 7 to 14 of rows 5 to 7. Column 10 of rows 8 and 10, for
 ' the crystal and the player's start, is open, and so is column 9 of row 10. It has 81 to 255 pieces of
@@ -572,7 +581,7 @@ END SUB
 SUB MAKE_MAZE()
   ORE_LEFT = 0
   MAZE_ROW(1,  "####################")
-  SELECT CASE (MAZE - 1) AND 3
+  SELECT CASE (MAZE - 1) AND 7
     CASE 0
       MAZE_ROW(2,  "#..................#")
       MAZE_ROW(3,  "#o#####.####.#####o#")
@@ -619,6 +628,54 @@ SUB MAKE_MAZE()
       MAZE_ROW(8,  "#..................#")
       MAZE_ROW(9,  "#.#.##.######.##.#.#")
       MAZE_ROW(10, "#o#.#.... .....#.#o#")
+      MAZE_ROW(11, "#.#.#.#.####.#.#.#.#")
+      MAZE_ROW(12, "#...#..........#...#")
+    CASE 4
+      MAZE_ROW(2,  "#o...#........#...o#")
+      MAZE_ROW(3,  "#.##...######...##.#")
+      MAZE_ROW(4,  " .##.#........#.##. ")
+      MAZE_ROW(5,  "#......##--##......#")
+      MAZE_ROW(6,  "#.####.#    #.####.#")
+      MAZE_ROW(7,  "#.#....######....#.#")
+      MAZE_ROW(8,  " ...##........##... ")
+      MAZE_ROW(9,  "#.#.##.######.##.#.#")
+      MAZE_ROW(10, "#o#...... .......#o#")
+      MAZE_ROW(11, "#.###.########.###.#")
+      MAZE_ROW(12, "#..................#")
+    CASE 5
+      MAZE_ROW(2,  "#o................o#")
+      MAZE_ROW(3,  "#.#.###.####.###.#.#")
+      MAZE_ROW(4,  "#.#...#......#...#.#")
+      MAZE_ROW(5,  "#.###.###--###.###.#")
+      MAZE_ROW(6,  " .....##    ##..... ")
+      MAZE_ROW(7,  "#.#.#.########.#.#.#")
+      MAZE_ROW(8,  "#...#..........#...#")
+      MAZE_ROW(9,  "#.#####.####.#####.#")
+      MAZE_ROW(10, "#o....#.. ...#....o#")
+      MAZE_ROW(11, "#.###.#.####.#.###.#")
+      MAZE_ROW(12, "#..................#")
+    CASE 6
+      MAZE_ROW(2,  "#...#..........#...#")
+      MAZE_ROW(3,  "#o#.#.########.#.#o#")
+      MAZE_ROW(4,  "#.#..............#.#")
+      MAZE_ROW(5,  "#.####.##--##.####.#")
+      MAZE_ROW(6,  " ...##.#    #.##... ")
+      MAZE_ROW(7,  "###.##.######.##.###")
+      MAZE_ROW(8,  "#...##........##...#")
+      MAZE_ROW(9,  "#.#.###.####.###.#.#")
+      MAZE_ROW(10, "#o#...... .......#o#")
+      MAZE_ROW(11, "#.##.##.####.##.##.#")
+      MAZE_ROW(12, "#..................#")
+    CASE 7
+      MAZE_ROW(2,  "#..................#")
+      MAZE_ROW(3,  "#.#.##.######.##.#.#")
+      MAZE_ROW(4,  "#o#.#..........#.#o#")
+      MAZE_ROW(5,  "#.#.#.###--###.#.#.#")
+      MAZE_ROW(6,  "#.....##    ##.....#")
+      MAZE_ROW(7,  "#.###.########.###.#")
+      MAZE_ROW(8,  " ...#..........#... ")
+      MAZE_ROW(9,  "#.#.#.#.####.#.#.#.#")
+      MAZE_ROW(10, "#o....#.. ...#....o#")
       MAZE_ROW(11, "#.#.#.#.####.#.#.#.#")
       MAZE_ROW(12, "#...#..........#...#")
   END SELECT
@@ -857,9 +914,9 @@ SUB START_PLAYER()
 END SUB
 
 ' Reads the keys into HELD, and the keys that went down since the last call into WANTED, an arrow
-' key, and SPACE_KEY.
+' key, and SPACE_KEY. BOSS_MAZE is the boss key typed.
 SUB READ_KEYS()
-  DIM PRESSED AS UBYTE
+  DIM PRESSED AS UBYTE, TYPED AS UWORD
   PRESSED = HELD XOR $FF
   HELD = KEYS.HELD_KEYS()
   PRESSED = PRESSED AND HELD
@@ -868,6 +925,10 @@ SUB READ_KEYS()
   IF PRESSED AND KEYS.HELD_KEY.DOWN THEN WANTED = WAY.DOWN
   IF PRESSED AND KEYS.HELD_KEY.UP THEN WANTED = WAY.UP
   SPACE_KEY = PRESSED AND KEYS.HELD_KEY.SPACE
+  ' HELD_KEYS keeps one character for GETEXTKEY, and loses the next ones until it is read.
+  BOSS_MAZE = 0
+  TYPED = KEYS.GETEXTKEY()
+  IF TYPED >= 49 AND TYPED <= 56 THEN BOSS_MAZE = TYPED - 48   ' "1" to "8"
 END SUB
 
 ' Moves the player one pixel. It turns in the middle of a cell, and turns back anywhere. A wall
@@ -1230,7 +1291,7 @@ SUB MOVE_ALIENS()
     IF ALIEN_WAIT(ALIEN) <> 0 THEN
       ALIEN_WAIT(ALIEN) = ALIEN_WAIT(ALIEN) - 1
     ELSE
-      SPEED = ALIEN_SPEED
+      SPEED = ROAM_SPEED
       IF ALIEN_SCARED(ALIEN) THEN SPEED = SCARED_SPEED
       SELECT CASE ALIEN_ERRAND(ALIEN)
         CASE ERRAND.SHOT, ERRAND.ENTERING
@@ -1620,6 +1681,7 @@ SUB START_MAZE()
   MAKE_MAZE()
   DRAW_MAZE()
   SHOW_NUMBER(0, 29, MAZE, 3)
+  ROAM_SPEED = ((MAZE - 1) >> 3) * REPEAT_SPEED + ALIEN_SPEED
   MINES = FIRST_MINES
   SHOW_NUMBER(1, 38, MINES, 2)
   START_ALL()
@@ -1634,6 +1696,7 @@ SUB START_GAME()
   ADD_SCORE(0)
   LIVES = FIRST_LIVES
   SHOW_NUMBER(0, 38, LIVES, 2)
+  BOSS_USED = 0
   MAZE = 1
   START_MAZE()
   PLAY_TUNE("AcegecAFAcfcA", 6)
@@ -1665,11 +1728,16 @@ SUB CHAIN_GAMEKIT(SCREEN$ AS CONST)
   DOS.CHAIN("C:\games\GAMEKIT.COM", TAIL$)
 END SUB
 
-' Shows the scores. It returns only when there is no GAMEKIT, and Space then starts a new game.
+' Shows the scores, or the title when a boss key was used. It returns only when there is no GAMEKIT, and
+' Space then starts a new game.
 SUB SHOW_SCORES()
   END_SOUNDS()
   VIDEO = VIDEO AND $DF                         ' see the trap at the end of the program
-  CHAIN_GAMEKIT(" SCORE" + STR$(SCORE) + "0")
+  IF BOSS_USED THEN
+    CHAIN_GAMEKIT("")
+  ELSE
+    CHAIN_GAMEKIT(" SCORE" + STR$(SCORE) + "0")
+  ENDIF
   VIDEO = VIDEO OR $20
   VERA.PRINTAT(1, 16, "Space: a new game", TEXT_COLOR)
   LAST_TICK = DOS.TICKS()
@@ -1770,6 +1838,10 @@ DO
   ELSEIF PAUSE <> 0 THEN
     PAUSE = PAUSE - 1
     IF PAUSE = 0 THEN GO_ON()
+  ELSEIF BOSS_MAZE <> 0 THEN
+    BOSS_USED = 1
+    MAZE = BOSS_MAZE
+    START_MAZE()
   ELSE
     IF SPACE_KEY THEN
       IF SCARED_WAIT <> 0 THEN

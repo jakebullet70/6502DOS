@@ -19,6 +19,22 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-01, MOONBASE has 8 mazes, its aliens get faster, and it has boss keys. It is built and committed:
+
+- The boss keys are 1 to 8: in play, that maze starts at once, with the score and the lives as they are. `BOSS_USED` is then 1 until the
+  next game, and after GAME OVER `SHOW_SCORES` chains to the title, not to the high scores. `MOONBASE-ABOUT.TXT` does not tell about them.
+- Seen in x16emu: keys 5, 7 and 8, the title after GAME OVER, the high scores after a game without a boss key, and Esc and Ctrl+C after a
+  boss key.
+- Mazes 5 to 8 are new, in `MAKE_MAZE` of `src/utils/moonbase/MOONBASE.SYB`. Maze 9 is maze 1 again.
+- Each time the 8 mazes start again the aliens are faster by 2 sixteenths of a pixel a frame, `REPEAT_SPEED`. `START_MAZE` puts the speed
+  in `ROAM_SPEED`. A scared alien and the pod stay as they are. There is no highest speed.
+- `PLAYER_SPEED` is 22, 21 before.
+- Checked by a script for all 8 mazes: no dead ends, every cell can be reached, and a shot alien is home from every cell and every way in at
+  most 46 cells, in maze 6.
+- Seen in x16emu, 25 s of random play in each of mazes 5 to 9 and 17: no alien or rover in a wall, the longest frame 43 percent, none
+  missed. With the option at Normal the speed is 19, 21 and 23 in mazes 5, 9 and 17.
+- The builds with `--card`: 3.36 s, outer 3.54 s, then 3.30 s, outer 3.49 s. `MOONBASE.COM` is 24.0 KB, 22.6 KB before.
+
 On 2027-01-01, MOONBASE has new speeds. It is built and committed:
 
 - In sixteenths of a pixel a frame: the rover 21 (24 before), the aliens 14, 19 and 23 for Slow, Normal and Fast (18, 22 and 25 before),
