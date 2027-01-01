@@ -19,6 +19,16 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-01, CHOMPJR sets up in half the time. It is committed:
+
+- From the first line to the first frame: 4.0 s in place of 7.6 s at 8 MHz. 0.7 s of it is the pause before the ghosts start.
+- `CHOMPJR-GAME.BAS` reads the map once, and finds the ways, the walls and the dots in that one pass. The dots are in a list, which also
+  fills the maze again. The player is drawn with boxes in place of `SQR` and `LINE`.
+- Seen in x16emu, the old file beside the new: the same picture to the pixel, the same shapes, the same ways, and as many frames missed.
+  Then the ways of the ghosts, the tunnel, the maze filled again, Esc, 3 lives, a new game, and the rounds with GAMEKIT. Not seen: real
+  hardware.
+- No ROM change, so no build.
+
 On 2027-01-01, MSBASIC has `COMMAND$`, the command line past the name of the program file. It is built and committed:
 
 - 51 bytes of bank 2, 1755 bytes free, and 1 byte of `IORAM`. `MSBASIC/docs/changes.md` has it.
@@ -55,7 +65,7 @@ On 2027-01-01, MSBASIC has `CHAIN`, GAMEKIT starts a game with a `.CMD`, and CHO
   again, and 603 cells of the ghosts without a fault. Not seen: the arrow keys by hand, the sound by ear, real hardware.
 - CHOMPJR misses about 5 percent of the frames. Trap: a change before its main loop moves the jumps in BASIC's cache of jumps, and can make
   it slower. New code goes behind the main loop.
-- CHOMPJR takes 8 s to load at 8 MHz and about 9 s to set up.
+- CHOMPJR takes 8 s to load at 8 MHz and 4 s to set up.
 - The build: 2.43 s, outer 2.60 s, with GAMEKIT compiled.
 
 On 2027-01-01, MSBASIC has the words that a game needs. They are built and committed: `PRINT#` with its `#` apart, the second keyword
