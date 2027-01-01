@@ -19,6 +19,10 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-01, `docs/MDVIEW.PLAN.md` is the plan of MDVIEW, a viewer for Markdown files. It is committed. Nothing is
+built. The user chose colors only, a program that `VIEW` starts, and tables, links, contents and pictures in the first version.
+Still open: which `.MD` files go on the card. Step 1 waits for the user's "go".
+
 On 2027-01-01, `card/games/GAMEKIT-README.TXT` tells what GAMEKIT is and how a game uses it. It is committed. Its examples in BASIC and
 in SysBAS ran in x16emu. No build.
 
