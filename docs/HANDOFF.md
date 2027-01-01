@@ -19,6 +19,19 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-02, DEFRAG, a game like SameGame in DOSBASIC, is made. It is committed:
+
+- `card/games/defrag` has the game, and `card/source/basic` the source `DEFRAG.bas` and 3 PNG files. `docs/GAMES.md` tells how they are
+  made. GAMEKIT has its title, scores, options and about text. No asm and no ROM change, so no build.
+- The left button or Space takes a group, the right button or Enter shows it in white with its points. The options are Disk size, Colors
+  and Sound.
+- `tools/png2bmx.py` has `--tiles`: the tiles, the colors and a map, for a layer of tiles. Its other two ways give the same files as before.
+- From `LOAD` to the first text 1.9 s, then 0.4 s. A move takes 7 frames on average, and one of 19 blocks 25.
+- Seen in x16emu: 122 random moves on the 3 sizes with 3, 4 and 5 colors, each board, score and end of a disk checked by a script. A copy
+  playing itself to the score in GAMEKIT. Game over and a new game without GAMEKIT. The mouse code with positions from a script. With key
+  messages to the window: the title, the options, the about text, show, take, Esc, and the shell with its letters and colors.
+- Not seen: the mouse by hand, the sound by ear, an empty disk, real hardware.
+
 On 2027-01-01, `docs/MDVIEW.PLAN.md` is the plan of MDVIEW, a viewer for Markdown files. It is committed. Nothing is
 built. The user chose colors only, a program that `VIEW` starts, and tables, links, contents and pictures in the first version.
 Still open: which `.MD` files go on the card. Step 1 waits for the user's "go".

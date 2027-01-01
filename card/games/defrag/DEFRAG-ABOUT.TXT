@@ -1,0 +1,69 @@
+# DEFRAG
+
+Ten years of letters, holiday
+pictures and songs, and nobody ever
+tidied the disk. Now it grinds all
+night to find one file.
+
+There was a program for this once.
+It moved little colored blocks
+about, and people watched it for
+hours and called it work.
+
+Tonight the program is you.
+
+
+# HOW TO PLAY
+
+Left button    take a group
+Right button   show a group
+
+Arrows         move the frame
+Space          take
+Enter          show
+Esc            leave the game
+
+A group is 2 or more blocks of one
+color, side by side or one on top of
+the other. Take it, and the blocks
+above fall down. An empty column
+closes.
+
+With no group left the disk is done.
+"May stay" tells how many blocks may
+be left. The number of blocks turns
+green when you are there.
+
+With few enough left you get the
+next disk, and there fewer may stay.
+With too many the game is over.
+
+
+# POINTS
+
+Group of 2             10
+Group of 5            100
+Group of 10           450
+Group of 20          1900
+Each block fewer       50
+Empty disk           1000
+
+A big group is worth far more than
+two small ones. Keep one color for
+last, and let it grow.
+
+
+# OPTIONS
+
+Disk size   80, 140 or 180 blocks
+Colors      3 is easy, 5 is hard
+Sound       on or off
+
+
+# ABOUT
+
+Made for the Commander X16.
+Runs on 6502DOS.
+Written in BASIC. The title, the
+scores and the options are those of
+GAMEKIT, which any game can use.

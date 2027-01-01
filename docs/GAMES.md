@@ -42,6 +42,22 @@ all its good sectors read is saved, and the next one has more bad ones.
   changes the numbers: see `RECT`, `FRAME` and `PALETTE` 16 to 31 in the source.
 - Trap: `DOSBASIC` cuts a line of a program file at 80 characters, and gives no error.
 
+DEFRAG, in DOSBASIC, is a game like SameGame: a click takes a group of blocks of one color, and the blocks above fall. A disk with
+few enough blocks left leads to the next one, where fewer may stay.
+
+- `C:\games\defrag` has the starter `DEFRAG.BAS` and the game `DEFRAG-GAME.BAS`. The source is `card/source/basic/DEFRAG.bas`, and
+  `tools/bascut.py` makes the game from it.
+- The bottom layer of the screen shows tiles of 16 by 16 pixels in place of the bitmap. `DEFRAG-ART.BIN` has the tiles, the colors and the
+  map. To make it from its PNG:
+  `python tools/png2bmx.py card/source/basic/DEFRAG-GAME.PNG card/games/defrag/DEFRAG-ART.BIN --tiles`.
+- The blocks in the PNG are in 5 greys. The program gives each kind its own colors in their places, 1, 4, 10, 12 and 15. A color added to
+  the PNG or taken out changes these numbers.
+- The program keeps rows 1 to 12 of the map in RAM, `$0400` to `$06FF`, changes them there, and copies all of them at once. Rows 1 and 12
+  have no blocks, so a board has at most 10 rows.
+- A group of N blocks scores 5*N*(N-1). `DN` in `OPTIONS` is the part of the first disk that may stay: 8% with 3 colors, 16% with 4, 28%
+  with 5. Each disk after it allows 15% less.
+- The name has not been looked up.
+
 ## The shared program
 
 `C:\games\GAMEKIT.COM`, source `src/utils/gamekit/GAMEKIT.SYB`, has the screens that all games share. It shows

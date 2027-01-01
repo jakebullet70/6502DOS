@@ -2,6 +2,7 @@
 
     python tools/png2bmx.py IN.PNG OUT.BMX [--first N]
     python tools/png2bmx.py IN.PNG OUT.BIN --raw
+    python tools/png2bmx.py IN.PNG OUT.BIN --tiles
 
 The PNG has at most 16 colors, 8 bits a channel or 8-bit indexes, and no interlacing. Alpha is dropped.
 The BMX has 4 bits a pixel and is not compressed. Its colors go from N in VERA's palette, a multiple of
@@ -10,6 +11,10 @@ so two colors of the PNG can become one. Exit status 1 when the PNG cannot be us
 
 With --raw the file has no header: the pixels, then 2 bytes a color. VLOAD of DOSBASIC takes a whole file, so
 it puts such a picture at video address 0. The colors are in the order of their red, green and blue.
+
+With --tiles the file is for a layer of tiles, 16 by 16 pixels: the tiles of the PNG, row by row, then the colors,
+then 0 up to a multiple of 512, then a map of 32 by 32 tiles. The map shows the top 240 rows of the PNG, at most
+512 pixels wide. What is below them is for other tiles and for sprites.
 
 A BMX file is the header of 32 bytes, 2 bytes a color, then the pixels, row by row:
 
@@ -97,12 +102,33 @@ def bmx(width, height, pixels, first):
     return header + palette + body
 
 
+def tiles(data, width, height, first):
+    """Return the file of --tiles, from the BMX file data."""
+    if width % 16 or height % 16 or width > 512 or width * height // 256 > 1024:
+        sys.exit("png2bmx: --tiles takes a multiple of 16 pixels each way, at most 512 wide and 1024 tiles")
+    start, stride, out = 32 + 2 * data[10], width // 2, bytearray()
+    for y in range(0, height, 16):
+        for x in range(0, stride, 8):
+            for row in range(y, y + 16):
+                at = start + row * stride + x
+                out += data[at:at + 8]
+    out += data[32:start]
+    out += bytes(-len(out) % 512)
+    across = width // 16
+    for y in range(32):
+        for x in range(32):
+            shown = x < across and y < min(height, 240) // 16
+            out += struct.pack("<H", first // 16 << 12 | y * across + x if shown else 0)
+    return bytes(out)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("png")
     parser.add_argument("bmx")
     parser.add_argument("--first", type=int, default=16)
     parser.add_argument("--raw", action="store_true")
+    parser.add_argument("--tiles", action="store_true")
     arguments = parser.parse_args()
     if arguments.first % 16 or not 0 <= arguments.first <= 240:
         sys.exit("png2bmx: --first is a multiple of 16, 0 to 240")
@@ -112,6 +138,8 @@ def main():
     if arguments.raw:
         start = 32 + 2 * count
         data = data[start:] + data[32:start]
+    if arguments.tiles:
+        data = tiles(data, width, height, arguments.first)
     with open(arguments.bmx, "wb") as out:
         out.write(data)
     print("%s: %d by %d, %d colors, %d bytes" % (arguments.bmx, width, height, count, len(data)))
