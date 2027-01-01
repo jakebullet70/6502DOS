@@ -1,15 +1,19 @@
 '=============================================================================================
 ' -- GAMEKIT
-' -- the screens that all games share: the 10 best scores of a game, and its options, over the game's
-' -- own picture. A game chains to it when it is over, and it chains back to the game.
-' --     GAME         the path of the game without .COM: C:\games\MOONBASE
+' -- the screens that all games share: the title with its menu, the 10 best scores of a game, and its
+' -- options, over the game's own pictures. A game chains to it when it starts and when it is over.
+' -- GAMEKIT chains back to the game with the parameter PLAY, which starts it with no title.
+' --     GAME         the path of the game without .COM: C:\games\MOONBASE. Alone it shows the title
 ' --     SCORE N      a new score, 0 to 4294967295. One of the 10 best asks for the player's name
 ' --                  and is saved.
 ' --     OPTIONS      starts with the options and not with the scores
 ' -- The files of the game are beside it:
-' --     GAME-HS.BMX  the picture, 320 by 240 pixels in 16 colors, as tools/png2bmx.py makes it.
-' --                  Its colors start at color 16 or later: 0 to 15 are those of the text. The
-' --                  scores are on a black screen when there is no such picture.
+' --     GAME-TITLE.BMX  the picture of the title, with the name of the game in it. The menu is over
+' --                  it, in rows 10 to 16 and columns 12 to 26 of the text.
+' --     GAME-HS.BMX  the picture of the scores and the options
+' --                  A picture has 320 by 240 pixels in 16 colors, as tools/png2bmx.py makes it. Its
+' --                  colors start at color 16 or later: 0 to 15 are those of the text. Without the
+' --                  file the screen is black.
 ' --     GAME-HS.DAT  the scores, the best first, a line each: the name, |, the score
 ' --     GAME-OPT.DEF the options, at most 6, a line each: the key, the label, the choices, the first
 ' --                  choice. A line without | is skipped:
@@ -17,16 +21,20 @@
 ' --                  A line has at most 90 characters, a label 14 and a choice 10. Without the file
 ' --                  the game has no options.
 ' --     GAME-OPT.DAT the choices made, for the game to read, a line each: SPEED=Fast
+' -- Keys on the title:
+' --     Up, Down     the line of the menu
+' --     Enter, Space takes it
+' --     Esc          ends the program
 ' -- Keys on the scores:
 ' --     Enter        ends the name
 ' --     Space        starts the game again
 ' --     O            shows the options
-' --     Esc          ends the program
+' --     Esc          shows the title
 ' -- Keys on the options:
 ' --     Up, Down     the option
 ' --     Left, Right  its choice
 ' --     Space        saves the choices and starts the game
-' --     Esc          saves the choices and shows the scores
+' --     Esc          saves the choices and shows the title
 ' -- Exit code 0, 1 when the game cannot start again, 4 for a bad parameter.
 ' --
 ' -- From a prompt:
@@ -50,7 +58,7 @@ CONST PICTURE_LAYER AS UBYTE = $10, TEXT_LAYER AS UBYTE = $20
 DIM PICTURE_PAINT AS UBYTE AT $9F31
 
 ' The text is on layer 1, over the picture. Its background is color 0, which lets the picture through.
-CONST COLUMNS AS UBYTE = 40, NAME_ROW AS UBYTE = 0, TITLE_ROW AS UBYTE = 2, FIRST_ROW AS UBYTE = 4
+CONST COLUMNS AS UBYTE = 40, ROWS AS UBYTE = 30, NAME_ROW AS UBYTE = 0, TITLE_ROW AS UBYTE = 2, FIRST_ROW AS UBYTE = 4
 CONST MESSAGE_ROW AS UBYTE = 15, KEYS_ROW AS UBYTE = 16
 CONST RANK_COLUMN AS UBYTE = 5, PLAYER_COLUMN AS UBYTE = 9, SCORE_COLUMN AS UBYTE = 21
 CONST SCORE_WIDTH AS UBYTE = 10
@@ -84,7 +92,6 @@ DIM PLACED AS UBYTE                             ' the entry of NEW_SCORE, or NOT
 CONST MAX_OPTIONS AS UBYTE = 6, OPTION_BYTES AS UBYTE = 96
 DIM OPTION_LINES(576) AS UBYTE, CHOICE(MAX_OPTIONS), CHOICES(MAX_OPTIONS) AS UBYTE
 DIM OPTION_COUNT AS UBYTE
-DIM WANT_OPTIONS AS UBYTE                       ' 1 when the options are the next screen
 
 ' The parts of a line of the .DEF file.
 ENUM PART
@@ -94,7 +101,22 @@ END ENUM
 ' The options have every second row from FIRST_ROW.
 CONST LABEL_COLUMN AS UBYTE = 5, CHOICE_COLUMN AS UBYTE = 18, CHOICE_WIDTH AS UBYTE = 10
 
+' ---- The screens and the menu ----
+
+' PLAY starts the game and QUIT ends the program.
+ENUM SCREENS
+  TITLE, PLAY, OPTIONS, SCORES, QUIT
+END ENUM
+DIM NEXT_SCREEN AS UBYTE
+
+' The lines of the menu, a SCREENS each. They have every second row from MENU_ROW.
+CONST MENU_ROW AS UBYTE = 10, MENU_COLUMN AS UBYTE = 12, MENU_WIDTH AS UBYTE = 13
+CONST MENU_MESSAGE_ROW AS UBYTE = 18
+DIM MENU(4), MENU_LINES, MENU_LINE AS UBYTE
+
 DIM GAME$ * 80, PARAMETER$ * 80
+DIM PICTURE$ * 16                               ' the end of the name of the picture on the screen
+DIM PICTURE_SHOWN AS UBYTE                      ' 0 when the screen is black
 DIM KEY AS UWORD, MESSAGE$ * 40
 
 ' ---- The picture ----
@@ -109,15 +131,19 @@ FUNCTION PICTURE_FITS() AS UBYTE
   RETURN ContentsAtW(FIELDS + BMX.HEIGHT) = PICTURE_HEIGHT
 END FUNCTION
 
-' Shows the game's picture on screen 2. A missing file, or one that does not fit, leaves the screen
-' black.
-SUB SHOW_PICTURE()
+' Clears the text and shows the game's picture with the name that ends in ENDING$. A missing file, or
+' one that does not fit, leaves the screen black. Sets PICTURE_SHOWN.
+SUB SHOW_PICTURE(ENDING$ AS CONST)
   DIM PICTURE, COLOR_BYTES, FIRST_COLOR AS UWORD
-  PICTURE = DOS.OPEN_FILE(GAME$ + "-HS.BMX", DOS.ACCESS_READ)
+  VERA.FILL(0, 0, COLUMNS, ROWS, BLANK, DOS.WHITE)
+  IF ENDING$ = PICTURE$ THEN RETURN
+  PICTURE$ = ENDING$
+  PICTURE_SHOWN = 0
+  VIDEO = VIDEO AND ($FF - PICTURE_LAYER)       ' dark while the picture comes in
+  PICTURE = DOS.OPEN_FILE(GAME$ + ENDING$, DOS.ACCESS_READ)
   IF DOS.ERROR <> 0 THEN RETURN
   DOS.READ_FILE(PICTURE, @HEADER, BMX.HEADER_SIZE)
   IF PICTURE_FITS() THEN
-    VIDEO = VIDEO AND ($FF - PICTURE_LAYER)     ' dark while the picture comes in
     COLOR_BYTES = HEADER(BMX.COLORS)
     COLOR_BYTES = COLOR_BYTES << 1
     FIRST_COLOR = HEADER(BMX.FIRST_COLOR)
@@ -126,6 +152,7 @@ SUB SHOW_PICTURE()
     VERA.VLOAD(PICTURE, 0, PICTURE_BYTES)
     PICTURE_PAINT = FIRST_COLOR >> 4
     VIDEO = VIDEO OR PICTURE_LAYER
+    PICTURE_SHOWN = 1
   ENDIF
   DOS.CLOSE_FILE(PICTURE)
 END SUB
@@ -322,23 +349,28 @@ SUB SHOW_ENTRY(ENTRY AS UBYTE)
   ENDIF
 END SUB
 
-' Clears the text, and prints the name of the game and TITLE$.
-SUB SHOW_TITLE(TITLE$ AS CONST)
+' Prints the name of the game on row ROW.
+SUB SHOW_NAME(ROW AS UBYTE)
   DIM FOLDER_END, LETTER, CODE AS UBYTE
-  VERA.FILL(0, 0, COLUMNS, KEYS_ROW + 1, BLANK, DOS.WHITE)
   FOLDER_END = 0
   FOR LETTER = 1 TO LEN(GAME$)
     CODE = ASC(MID$(GAME$, LETTER, 1))
     IF CODE = ASC("\") OR CODE = ASC("/") OR CODE = ASC(":") THEN FOLDER_END = LETTER
   NEXT
-  SHOW_MIDDLE(NAME_ROW, MID$(GAME$, FOLDER_END + 1), DOS.YELLOW)
-  SHOW_MIDDLE(TITLE_ROW, TITLE$, DOS.CYAN)
+  SHOW_MIDDLE(ROW, MID$(GAME$, FOLDER_END + 1), DOS.YELLOW)
 END SUB
 
-' Prints the title and the 10 entries.
+' Starts the screen of the scores or of the options: the picture, the name of the game and HEADING$.
+SUB SHOW_HEADING(HEADING$ AS CONST)
+  SHOW_PICTURE("-HS.BMX")
+  SHOW_NAME(NAME_ROW)
+  SHOW_MIDDLE(TITLE_ROW, HEADING$, DOS.CYAN)
+END SUB
+
+' Prints the heading and the 10 entries.
 SUB SHOW_SCORES()
   DIM ENTRY AS UBYTE
-  SHOW_TITLE("HIGH SCORES")
+  SHOW_HEADING("HIGH SCORES")
   FOR ENTRY = 0 TO ENTRIES - 1
     SHOW_ENTRY(ENTRY)
   NEXT
@@ -404,12 +436,15 @@ SUB SHOW_OPTION(OPTION AS UBYTE, OPEN_OPTION AS UBYTE)
   VERA.PRINTAT(ROW, CHOICE_COLUMN, TEXT$, COLOR)
 END SUB
 
-' Shows the options and changes them up to Space or Esc, which is in KEY then, and saves them. When they
-' cannot be saved, KEY is Esc, and the scores show why.
-SUB CHANGE_OPTIONS()
+' ---- The screens ----
+
+' Each of these shows a screen up to the key that leaves it, and sets NEXT_SCREEN.
+
+' Shows the options, changes them and saves them. When they cannot be saved, the title shows why.
+SUB OPTIONS_SCREEN()
   DIM OPTION, OLD_OPTION AS UBYTE
-  SHOW_TITLE("OPTIONS")
-  SHOW_MIDDLE(KEYS_ROW, "Arrows: change   Space: play   Esc: back", DOS.WHITE)
+  SHOW_HEADING("OPTIONS")
+  SHOW_MIDDLE(KEYS_ROW, "Arrows: change   Space: play   Esc: menu", DOS.WHITE)
   FOR OPTION = 0 TO OPTION_COUNT - 1
     SHOW_OPTION(OPTION, 0)
   NEXT
@@ -434,11 +469,100 @@ SUB CHANGE_OPTIONS()
     IF OLD_OPTION <> OPTION THEN SHOW_OPTION(OLD_OPTION, OPTION)
     SHOW_OPTION(OPTION, OPTION)
   LOOP UNTIL KEY = KEYS.SPACE OR KEY = KEYS.ESC
-  MESSAGE$ = ""
+  NEXT_SCREEN = SCREENS.TITLE
   IF WRITE_OPTIONS() = 0 THEN
     MESSAGE$ = "The options cannot be saved"
-    KEY = KEYS.ESC
+  ELSEIF KEY = KEYS.SPACE THEN
+    NEXT_SCREEN = SCREENS.PLAY
   ENDIF
+END SUB
+
+' Shows the scores. The first time after a game it asks the name for a new one.
+SUB SCORES_SCREEN()
+  SHOW_SCORES()
+  IF HAS_SCORE THEN
+    HAS_SCORE = 0
+    IF PLACED <> NOT_PLACED THEN
+      ASK_NAME()
+    ELSE
+      SHOW_MIDDLE(MESSAGE_ROW, "Your score:" + STR$(NEW_SCORE), DOS.YELLOW)
+    ENDIF
+  ENDIF
+  IF OPTION_COUNT = 0 THEN
+    SHOW_MIDDLE(KEYS_ROW, "Space: play    Esc: menu", DOS.WHITE)
+  ELSE
+    SHOW_MIDDLE(KEYS_ROW, "Space: play   O: options   Esc: menu", DOS.WHITE)
+  ENDIF
+  DO
+    KEY = NEXT_KEY()
+    IF KEY = KEYS.SPACE THEN
+      NEXT_SCREEN = SCREENS.PLAY
+    ELSEIF KEY = KEYS.ESC THEN
+      NEXT_SCREEN = SCREENS.TITLE
+    ELSEIF (KEY OR 32) = ASC("o") AND OPTION_COUNT <> 0 THEN
+      NEXT_SCREEN = SCREENS.OPTIONS
+    ENDIF
+  LOOP UNTIL NEXT_SCREEN <> SCREENS.SCORES
+END SUB
+
+' Adds a line for screen LINE_SCREEN to the menu.
+SUB ADD_LINE(LINE_SCREEN AS UBYTE)
+  MENU(MENU_LINES) = LINE_SCREEN
+  MENU_LINES = MENU_LINES + 1
+END SUB
+
+' Prints line LINE of the menu. It is yellow with > and < when it is MENU_LINE.
+SUB SHOW_LINE(LINE AS UBYTE)
+  DIM TEXT$ * 16, COLOR AS UBYTE
+  SELECT CASE MENU(LINE)
+    CASE SCREENS.PLAY
+      TEXT$ = "Play"
+    CASE SCREENS.OPTIONS
+      TEXT$ = "Options"
+    CASE SCREENS.SCORES
+      TEXT$ = "High scores"
+    CASE SCREENS.QUIT
+      TEXT$ = "Quit"
+  END SELECT
+  TEXT$ = STR.PADC(TEXT$, MENU_WIDTH)
+  COLOR = DOS.WHITE
+  IF LINE = MENU_LINE THEN
+    COLOR = DOS.YELLOW
+    TEXT$ = ">" + TEXT$ + "<"
+  ELSE
+    TEXT$ = " " + TEXT$ + " "
+  ENDIF
+  VERA.PRINTAT(MENU_ROW + (LINE << 1), MENU_COLUMN, TEXT$, COLOR)
+END SUB
+
+' Shows the title and its menu. MENU_LINE stays, so the menu comes back on the line taken last.
+SUB TITLE_SCREEN()
+  DIM LINE, OLD_LINE AS UBYTE
+  SHOW_PICTURE("-TITLE.BMX")
+  IF PICTURE_SHOWN = 0 THEN SHOW_NAME(FIRST_ROW)
+  FOR LINE = 0 TO MENU_LINES - 1
+    SHOW_LINE(LINE)
+  NEXT
+  SHOW_MIDDLE(MENU_MESSAGE_ROW, MESSAGE$, DOS.YELLOW)
+  MESSAGE$ = ""
+  DO
+    KEY = NEXT_KEY()
+    OLD_LINE = MENU_LINE
+    SELECT CASE KEY
+      CASE KEYS.KEY_UP
+        IF MENU_LINE = 0 THEN MENU_LINE = MENU_LINES
+        MENU_LINE = MENU_LINE - 1
+      CASE KEYS.KEY_DOWN
+        MENU_LINE = MENU_LINE + 1
+        IF MENU_LINE = MENU_LINES THEN MENU_LINE = 0
+      CASE KEYS.ENTER, KEYS.SPACE
+        NEXT_SCREEN = MENU(MENU_LINE)
+      CASE KEYS.ESC
+        NEXT_SCREEN = SCREENS.QUIT
+    END SELECT
+    SHOW_LINE(OLD_LINE)
+    SHOW_LINE(MENU_LINE)
+  LOOP UNTIL NEXT_SCREEN <> SCREENS.TITLE
 END SUB
 
 ' ---- The program ----
@@ -446,54 +570,45 @@ END SUB
 GAME$ = ARGS.PARAMETER()
 IF GAME$ = "" THEN ARGS.FAIL(ARGS.EXIT_CODE.BAD_PARAMETER, ARGS.MISSING$)
 PARAMETER$ = ARGS.PARAMETER()
-IF PARAMETER$ <> "" THEN
-  SELECT CASE PARAMETER$
-    CASE "SCORE"
-      NEW_SCORE = LVAL(ARGS.PARAMETER())
-      HAS_SCORE = 1
-    CASE "OPTIONS"
-      WANT_OPTIONS = 1
-    CASE ELSE
-      ARGS.FAIL(ARGS.EXIT_CODE.BAD_PARAMETER, ARGS.INVALID$)
-  END SELECT
-ENDIF
+SELECT CASE PARAMETER$
+  CASE ""
+    NEXT_SCREEN = SCREENS.TITLE
+  CASE "SCORE"
+    NEW_SCORE = LVAL(ARGS.PARAMETER())
+    HAS_SCORE = 1
+    NEXT_SCREEN = SCREENS.SCORES
+  CASE "OPTIONS"
+    NEXT_SCREEN = SCREENS.OPTIONS
+  CASE ELSE
+    ARGS.FAIL(ARGS.EXIT_CODE.BAD_PARAMETER, ARGS.INVALID$)
+END SELECT
 
 READ_SCORES()
-READ_OPTIONS()
-IF OPTION_COUNT = 0 THEN WANT_OPTIONS = 0
 PLACE_SCORE()
+READ_OPTIONS()
+IF OPTION_COUNT = 0 AND NEXT_SCREEN = SCREENS.OPTIONS THEN NEXT_SCREEN = SCREENS.TITLE
+ADD_LINE(SCREENS.PLAY)
+IF OPTION_COUNT <> 0 THEN ADD_LINE(SCREENS.OPTIONS)
+ADD_LINE(SCREENS.SCORES)
+ADD_LINE(SCREENS.QUIT)
 VERA.SCREEN(2)
-VERA.FILL(0, 0, COLUMNS, 30, BLANK, DOS.WHITE)
-SHOW_PICTURE()
-IF WANT_OPTIONS = 0 THEN SHOW_SCORES()
 DROP_KEYS()
-IF PLACED <> NOT_PLACED THEN
-  ASK_NAME()
-ELSEIF HAS_SCORE THEN
-  SHOW_MIDDLE(MESSAGE_ROW, "Your score:" + STR$(NEW_SCORE), DOS.YELLOW)
-ENDIF
 
 DO
-  IF WANT_OPTIONS AND OPTION_COUNT <> 0 THEN
-    CHANGE_OPTIONS()
-    IF KEY = KEYS.SPACE THEN EXIT DO
-    SHOW_SCORES()
-    SHOW_MIDDLE(MESSAGE_ROW, MESSAGE$, DOS.YELLOW)
-  ENDIF
-  WANT_OPTIONS = 0
-  IF OPTION_COUNT = 0 THEN
-    SHOW_MIDDLE(KEYS_ROW, "Space: play    Esc: quit", DOS.WHITE)
-  ELSE
-    SHOW_MIDDLE(KEYS_ROW, "Space: play   O: options   Esc: quit", DOS.WHITE)
-  ENDIF
-  KEY = NEXT_KEY()
-  IF (KEY OR 32) = ASC("o") THEN WANT_OPTIONS = 1
-LOOP UNTIL KEY = KEYS.SPACE OR KEY = KEYS.ESC
+  SELECT CASE NEXT_SCREEN
+    CASE SCREENS.TITLE
+      TITLE_SCREEN()
+    CASE SCREENS.OPTIONS
+      OPTIONS_SCREEN()
+    CASE SCREENS.SCORES
+      SCORES_SCREEN()
+  END SELECT
+LOOP UNTIL NEXT_SCREEN = SCREENS.PLAY OR NEXT_SCREEN = SCREENS.QUIT
 ' Trap: with layer 1 off the DOS sets up the whole screen when the program ends, and that gives
 ' the palette back.
 VIDEO = VIDEO AND ($FF - TEXT_LAYER)
-IF KEY = KEYS.SPACE THEN
-  DOS.CHAIN(GAME$ + ".COM", "")
+IF NEXT_SCREEN = SCREENS.PLAY THEN
+  DOS.CHAIN(GAME$ + ".COM", " PLAY")
   VERA.SCREEN(0)
   ARGS.FAIL(ARGS.EXIT_CODE.FAILED, DOS.ERRMSG(DOS.ERROR))
 ENDIF

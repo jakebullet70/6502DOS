@@ -16,8 +16,10 @@
 ' --     Arrow keys   the way to go, taken at the next cell that is open that way
 ' --     Space        lays a mine where the rover is
 ' --     Esc          ends the program
-' -- After GAME OVER it chains to GAMEKIT, which shows the high scores and starts a new game.
-' -- GAMEKIT.COM is in the folder of MOONBASE or in C:\games. Without it Space starts a new game.
+' -- It starts by chaining to GAMEKIT, which shows the title and chains back with the parameter PLAY. That
+' -- starts the game. After GAME OVER it chains to GAMEKIT again, for the high scores.
+' -- GAMEKIT.COM is in the folder of MOONBASE or in C:\games. Without it the game starts with no title,
+' -- and Space starts a new game.
 ' -- GAMEKIT also changes the options, MOONBASE-OPT.DEF, and saves the choices in MOONBASE-OPT.DAT: the
 ' -- lives, the speed of the aliens, and the sound.
 ' -- The maze is 20 by 13 cells of 16 by 16 pixels. A cell is four tiles of 8 by 8, one a corner,
@@ -33,8 +35,11 @@
 ' --
 ' -- From a prompt:
 ' --     C:\games\MOONBASE
+' --     C:\games\MOONBASE PLAY
 '=============================================================================================
 #INCLUDE "DOS.SYI"
+#INCLUDE "HEAP.SYI"
+#INCLUDE "ARGS.SYI"
 #INCLUDE "KEYS.SYI"
 #INCLUDE "STR.SYI"
 #INCLUDE "VERA.SYI"
@@ -1392,15 +1397,19 @@ SUB GO_ON()
   ENDIF
 END SUB
 
-' Chains to GAMEKIT with the score. It returns only when there is no GAMEKIT, and Space then starts a
-' new game.
-SUB SHOW_SCORES()
+' Chains to GAMEKIT for the screen that SCREEN$ names. It returns only when there is no GAMEKIT.
+SUB CHAIN_GAMEKIT(SCREEN$ AS CONST)
   DIM TAIL$ * 120
-  END_SOUNDS()
-  TAIL$ = " " + CHR$(34) + DOS.PROGRAM_FOLDER() + "MOONBASE" + CHR$(34) + " SCORE" + STR$(SCORE) + "0"
-  VIDEO = VIDEO AND $DF                         ' see the trap at the end of the program
+  TAIL$ = " " + CHR$(34) + DOS.PROGRAM_FOLDER() + "MOONBASE" + CHR$(34) + SCREEN$
   DOS.CHAIN(DOS.PROGRAM_FOLDER() + "GAMEKIT.COM", TAIL$)
   DOS.CHAIN("C:\games\GAMEKIT.COM", TAIL$)
+END SUB
+
+' Shows the scores. It returns only when there is no GAMEKIT, and Space then starts a new game.
+SUB SHOW_SCORES()
+  END_SOUNDS()
+  VIDEO = VIDEO AND $DF                         ' see the trap at the end of the program
+  CHAIN_GAMEKIT(" SCORE" + STR$(SCORE) + "0")
   VIDEO = VIDEO OR $20
   VERA.PRINTAT(1, 16, "Space: a new game", TEXT_COLOR)
   LAST_TICK = DOS.TICKS()
@@ -1461,6 +1470,8 @@ SUB SHOW_METER()
 END SUB
 
 ' ---- The program ----
+
+IF ARGS.PARAMETER() <> "PLAY" THEN CHAIN_GAMEKIT("")
 
 ' Screen 2 has 320 by 240 pixels and text of 40 columns. TILES shows the maze in its bitmap's place.
 VERA.SCREEN(2)

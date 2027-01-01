@@ -33,17 +33,22 @@ and one rule of its own. None has a round eater with a mouth, ghosts with eyes, 
 ## The shared program
 
 `C:\games\GAMEKIT.COM`, source `src/utils/gamekit/GAMEKIT.SYB`, has the screens that all games share. It shows
-and keeps the high scores and the options. The title screen is not written.
+the title with its menu, and shows and keeps the high scores and the options.
 
 - A game chains to it with `DOS.CHAIN`, and it chains back to the game. The tail is the path of the game
-  without `.COM`, then the screen: `"C:\games\MOONBASE" SCORE 12500`. With no screen named it shows the scores.
+  without `.COM`, then the screen: `"C:\games\MOONBASE" SCORE 12500`. With no screen named it shows the title.
   `OPTIONS` in place of `SCORE 12500` starts with the options. O on the scores shows them too.
-- A game looks for it in its own folder first, then in `C:\games`. `SHOW_SCORES` in MOONBASE is the example.
+- The menu of the title is Play, Options, High scores and Quit. Options is there only when the game has a `.DEF` file.
+  Esc on the scores and on the options goes to the title, and Esc on the title ends the program.
+- GAMEKIT starts the game with the tail `PLAY`. A game that starts without it chains to GAMEKIT for the title.
+  When that returns there is no GAMEKIT, and the game starts.
+- A game looks for it in its own folder first, then in `C:\games`. `CHAIN_GAMEKIT` in MOONBASE is the example.
 - The files of a game are in its folder:
 
 | File | What it holds |
 |---|---|
-| `NAME-HS.BMX` | the picture behind the scores |
+| `NAME-TITLE.BMX` | the picture of the title, with the name of the game in it. The menu is over rows 10 to 16, columns 12 to 26 of the text |
+| `NAME-HS.BMX` | the picture behind the scores and the options |
 | `NAME-HS.DAT` | the 10 best, a line each: `NAME\|SCORE` |
 | `NAME-OPT.DEF` | the options to show |
 | `NAME-OPT.DAT` | the choices made, lines of `KEY=VALUE` |
@@ -57,7 +62,6 @@ SOUND|Sound|On,Off|On
 ```
 
 - The game reads its `.DAT` file when it starts. `READ_OPTIONS` in MOONBASE is the example.
-- Proposed: the title screen shows the picture `NAME-TITLE.BMX` and a menu: Play, Options, High scores, Quit.
 
 ## The picture format
 
