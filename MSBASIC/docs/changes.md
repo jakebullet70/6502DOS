@@ -1259,3 +1259,12 @@ are allowed in this target only.
 - No RAM.
 - `HELPBAS.HLP` has the topic `CHAIN`.
 - Bank 2 holds 14578 bytes, and 1806 bytes are free.
+
+## A line entered re-links from its own place (0 bytes, both targets)
+
+- `program.s`, `LE33D`: the links are made again from `LOWTR`, the line entered or deleted, and not from `TXTTAB`. The
+  lines before it do not move, so their links are right.
+- `LOWTR` comes from `FNDLIN`. `SETPTRS` and `BLTU` keep it, and a caller of `LE33D` must set it.
+- `LOAD` enters each line as a typed one, so it gains the most. `CHOMPJR.bas`, 417 lines, loads in 8.1 s in place of
+  16.2 s at 8 MHz.
+- Bank 2 holds 14578 bytes, and 1806 bytes are free.

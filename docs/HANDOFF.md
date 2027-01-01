@@ -19,6 +19,14 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-01, MSBASIC loads a program in half the time. It is built and committed:
+
+- `LE33D` in `MSBASIC/src/program.s` makes the links again from the line entered, not from the start of the program, 0 bytes.
+  `MSBASIC/docs/changes.md` has it.
+- Seen in x16emu, the old ROM beside the new: `CHOMPJR.bas` loads in 8.1 s in place of 16.2 s at 8 MHz. After the same 15 edits of it, `SAVE`
+  writes the same file. A line that does not fit in memory gives ?OUT OF MEMORY, and `LIST` shows the others.
+- The build: 1.71 s, outer 1.88 s.
+
 On 2027-01-01, MSBASIC has `CHAIN`, GAMEKIT starts a game with a `.CMD`, and CHOMPJR has lives. It is built and committed:
 
 - `CHAIN "name.COM"[,tail$]` runs a program in place of BASIC, 47 bytes of bank 2, 1806 bytes free. `MSBASIC/docs/changes.md` has it.
@@ -29,8 +37,7 @@ On 2027-01-01, MSBASIC has `CHAIN`, GAMEKIT starts a game with a `.CMD`, and CHO
   again, and 603 cells of the ghosts without a fault. Not seen: the arrow keys by hand, the sound by ear, real hardware.
 - CHOMPJR misses about 5 percent of the frames. Trap: a change before its main loop moves the jumps in BASIC's cache of jumps, and can make
   it slower. New code goes behind the main loop.
-- CHOMPJR takes 16 s to load at 8 MHz and about 9 s to set up. About half of the load is `FIX_LINKS` in `MSBASIC/src/program.s`, which
-  goes over the whole program after each line.
+- CHOMPJR takes 8 s to load at 8 MHz and about 9 s to set up.
 - The build: 2.43 s, outer 2.60 s, with GAMEKIT compiled.
 
 On 2027-01-01, MSBASIC has the words that a game needs. They are built and committed: `PRINT#` with its `#` apart, the second keyword

@@ -266,7 +266,9 @@ L23E6:
 
 ; ----------------------------------------------------------------------------
 ; CLEAR ALL VARIABLES
-; RE-ESTABLISH ALL FORWARD LINKS
+; RE-ESTABLISH THE FORWARD LINKS FROM LOWTR ON
+; LOWTR = THE LINE ENTERED OR DELETED, FROM FNDLIN. THE LINES BEFORE IT DID
+; NOT MOVE, SO THEIR LINKS ARE RIGHT.
 ; ----------------------------------------------------------------------------
 FIX_LINKS:
         jsr     SETPTRS
@@ -275,8 +277,8 @@ FIX_LINKS:
         jmp     L2351
 LE33D:
 .endif
-        lda     TXTTAB
-        ldy     TXTTAB+1
+        lda     LOWTR
+        ldy     LOWTR+1
         sta     INDEX
         sty     INDEX+1
         clc
