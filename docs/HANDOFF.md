@@ -19,15 +19,29 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-On 2027-01-01, RATRACE, the second maze game in SysBAS, has its theme. It is built and not committed:
+On 2027-01-01, RATRACE has its own rule, the levers and the doors, and its own 8 mazes. It is committed:
+
+- Each maze has a red and a yellow lever, and each lever has 2 doors of its color, one open and one shut. The rat pulls a lever when it runs
+  over it, and the two doors change places. No key and no points. Cats pull no levers.
+- A shut door stops the rat and the cats. A ball of yarn rolls under it, so it gets to the basket however the levers stand. A cat that is in a
+  door when it shuts walks out.
+- The levers stay as they are when the rat loses a life. A new maze sets them back.
+- In the source a door in a hall is a gate, since `DOOR` is the door of the basket. `PULL_LEVER` changes the gates, and `MAKE_LEVERS` has the
+  pictures and the colors, 192 to 223 of the palette. The comment of `MAKE_MAZE` has the letters and the checklist for a maze.
+- A script made the mazes and checked each with the 4 ways the levers can stand: all cells in reach, no dead ends, the yarn gets home.
+- The about text has a part on the levers.
+- Seen in x16emu, copies steering themselves with the cats on and no lives lost: all 8 mazes cleared, no cat through a shut door, none
+  turned back in a dead end, yarn under a shut door, peak 24%, 0 missed. Both levers of each maze pulled. The game itself for 16 s: peak 16%,
+  0 missed. Not seen: the keys by hand, the sound of the lever by ear, the about text, real hardware.
+- The build: 1.55 s, outer 1.72 s. No asm and no ROM change.
+
+On 2027-01-01, RATRACE, the second maze game in SysBAS, has its theme. It is committed:
 
 - `C:\games\ratrace\RATRACE.COM`, source `src/utils/ratrace/RATRACE.SYB`, made from the source of MOONBASE. The player is a lab rat, and
   4 cats hunt it. It has its own tiles, sprites, colors, tunes and sounds, the title and score pictures, the options and the about text. No asm.
 - The mines and the laser of MOONBASE are not in it. Catnip makes the cats dozy, and a dozy cat that the rat touches goes back to the
   basket as a ball of yarn.
 - The rat has 2 shapes in place of 8. `SHOW_PLAYER` turns a shape over for each step.
-- Next: the levers that open and shut doors, its own rule in `docs/GAMES.md`. The 8 mazes are those of MOONBASE until then, since the doors
-  decide the mazes.
 - `GAME_PROGRAMS` in `tools/build.py` has the name. `tools/png2bmx.py` makes the two pictures from the PNG files beside the source. Run it by
   hand when a PNG changes.
 - Seen in x16emu, a scratch copy steering itself: dozy and blinking cats, a tag, the yarn, the cheese, a catch, maze 2, GAME OVER to the high

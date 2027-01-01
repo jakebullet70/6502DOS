@@ -29,6 +29,12 @@ seconds. Touch a dozy cat, and it
 rolls home to its basket as a ball
 of yarn.
 
+Run over a lever to pull it. One
+door of its color opens, and the
+other one shuts. Shut doors stop the
+cats too. A ball of yarn rolls under
+them.
+
 The cheese comes out twice in each
 maze, below the basket. It does not
 stay for long.

@@ -5,8 +5,12 @@
 ' -- catches the rat takes one of its 3 lives and sends all five back to their starts. The crumbs eaten
 ' -- stay away.
 ' -- Catnip makes the cats dozy for some seconds. A dozy cat that the rat touches rolls back to the cat
-' -- basket as a ball of yarn, and comes out again. A piece of cheese shows twice in each maze. With all
-' -- the crumbs eaten the next of the 8 mazes starts, and after the last the first, with faster cats.
+' -- basket as a ball of yarn, and comes out again.
+' -- Each maze has 2 levers, a red and a yellow one, and each lever has 2 doors of its color. One of the two
+' -- is open and the other shut. The rat pulls a lever when it runs over it, and the two doors change places.
+' -- A shut door stops the rat and the cats, but a ball of yarn rolls under it. A piece of cheese shows
+' -- twice in each maze. With all the crumbs eaten the next of the 8 mazes starts, and after the last the
+' -- first, with faster cats.
 ' -- Points: a crumb 10, catnip 50, a piece of cheese 100 times the number of the maze, and the cats of
 ' -- one catnip 200, 400, 800 and 1600.
 ' -- It plays on voices 0 to 3 of VERA's 16: what the rat eats, a catch or a tag, 3 tunes, and the cats.
@@ -61,18 +65,26 @@ CONST PICTURES AS ULONG = $00000, MAP AS ULONG = $08000
 CONST MAP_HIGH AS UBYTE = $80, MAP_BYTES AS UWORD = 4096
 CONST MAP_64_BY_32 AS UBYTE = $12               ' with 4 bits a pixel
 
-' The tiles use colors 32 to 47 of the palette: color 1 of a picture is 33.
+' The tiles use colors 32 to 47 of the palette: color 1 of a picture is 33. Those of lever 0 and its
+' gates use colors 192 to 207, and those of lever 1 colors 208 to 223.
 CONST TILE_COLORS AS UBYTE = $20, FIRST_COLOR AS UBYTE = 32
+CONST LEVER_COLORS AS UBYTE = $C0, NEXT_COLORS AS UBYTE = $10
 
 ' What a cell holds.
 CONST EMPTY AS UBYTE = 0, WALL AS UBYTE = 1, CRUMB AS UBYTE = 2, CATNIP AS UBYTE = 3
-CONST DOOR AS UBYTE = 4
+CONST DOOR AS UBYTE = 4                         ' of the basket
+
+' The levers, and the gates, which are the doors in the halls. XOR LEVER_CHANGE pulls a lever, and
+' XOR GATE_CHANGE opens or shuts a gate. The kind after a gate is no cell: it has the picture of the gate
+' in a hall that goes up and down.
+CONST LEVER AS UBYTE = 6, PULLED_LEVER AS UBYTE = 7, OPEN_GATE AS UBYTE = 8, SHUT_GATE AS UBYTE = 10
+CONST LEVER_CHANGE AS UBYTE = 1, GATE_CHANGE AS UBYTE = 2
 
 ' The pictures. Each is 4 in a row, for the corners of a cell: top left, top right, bottom left,
 ' bottom right. Picture 0 stays black. The floor with KIND on it is at 8 * KIND + FLOORS, on the first
 ' floor tile and then on the second. Each group of walls has one WALL_SHAPE after the other.
-CONST FLOORS AS UBYTE = 8, STANDING_WALLS AS UBYTE = 48, LYING_WALLS AS UBYTE = 68
-CONST BASKET_WALLS AS UBYTE = 88
+CONST FLOORS AS UBYTE = 8, STANDING_WALLS AS UBYTE = 104, LYING_WALLS AS UBYTE = 124
+CONST BASKET_WALLS AS UBYTE = 144
 
 ' The shape of a wall's corner, by the walls beside it, above it and across from it.
 ENUM WALL_SHAPE
@@ -91,6 +103,7 @@ DIM FIGURE(64), EDGE(4) AS UBYTE
 
 ' A picture of 16 by 16 pixels, a color a pixel, row by row: what lies on the floor, then the rat.
 DIM PICTURE(256) AS UBYTE
+DIM MIRROR AS UBYTE                             ' 15 to fill PICTURE from right to left, or 0
 
 ' ---- The maze ----
 
@@ -103,6 +116,10 @@ DIM CELLS(480) AS UBYTE
 ' The walls of the basket are wicker. No other wall is in these columns and rows.
 CONST BASKET_LEFT AS UBYTE = 7, BASKET_RIGHT AS UBYTE = 14, BASKET_TOP AS UBYTE = 5, BASKET_BOTTOM AS UBYTE = 7
 DIM CRUMBS_LEFT AS UBYTE                        ' crumbs and catnip
+
+' The places in CELLS of the 2 levers and the 4 gates. Lever 0 has gates 0 and 1, and lever 1 has gates 2
+' and 3.
+DIM LEVER_PLACE(2), GATE_PLACE(4) AS UWORD
 
 ' ---- The game ----
 
@@ -266,8 +283,9 @@ SUB TILES(CONFIG AS UBYTE, MAP_AT AS ULONG, TILES_AT AS ULONG)
   LAYER_DOWN = 0
 END SUB
 
-' Puts picture NUMBER in the map at COLUMN, 0 to 63, and ROW, 0 to 31.
-SUB PUT_TILE(COLUMN AS UBYTE, ROW AS UBYTE, NUMBER AS UBYTE)
+' Puts picture NUMBER in the map at COLUMN, 0 to 63, and ROW, 0 to 31. COLORS is the first of its 16
+' colors: TILE_COLORS, or LEVER_COLORS and up.
+SUB PUT_TILE(COLUMN AS UBYTE, ROW AS UBYTE, NUMBER AS UBYTE, COLORS AS UBYTE)
   DIM PLACE AS UWORD
   PLACE = ROW
   PLACE = ((PLACE << 6) + COLUMN) << 1
@@ -275,7 +293,7 @@ SUB PUT_TILE(COLUMN AS UBYTE, ROW AS UBYTE, NUMBER AS UBYTE)
   VERA.ADDRESS_MIDDLE = (PLACE >> 8) + MAP_HIGH
   VERA.ADDRESS_HIGH = $10                       ' 1 byte on after each write
   VERA.DATA0 = NUMBER
-  VERA.DATA0 = TILE_COLORS
+  VERA.DATA0 = COLORS
 END SUB
 
 ' ---- Sound commands ----
@@ -338,7 +356,7 @@ SUB PICTURE_ROW(ROW AS UBYTE, PIXELS$ AS CONST)
   TEXT_AT = @PIXELS$ + 2                        ' past the size and the length
   ROW = ROW << 4
   FOR COLUMN = 0 TO 15
-    PICTURE(ROW + COLUMN) = COLOR_OF(ContentsAt(TEXT_AT + COLUMN))
+    PICTURE(ROW + (COLUMN XOR MIRROR)) = COLOR_OF(ContentsAt(TEXT_AT + COLUMN))
   NEXT
 END SUB
 
@@ -453,7 +471,80 @@ SUB SHAPE_ROW(PIXELS$ AS CONST)
   NEXT
 END SUB
 
-' Writes the pictures of the tiles and their colors.
+' Writes the pictures of a lever as those of KIND.
+SUB WRITE_LEVER(KIND AS UBYTE)
+  PICTURE_ROW(2,  "..555...........")
+  PICTURE_ROW(3,  ".51125..........")
+  PICTURE_ROW(4,  ".51225..........")
+  PICTURE_ROW(5,  ".52235..........")
+  PICTURE_ROW(6,  "..55545.........")
+  PICTURE_ROW(7,  "....5445........")
+  PICTURE_ROW(8,  ".....5445.......")
+  PICTURE_ROW(9,  "...5555445555...")
+  PICTURE_ROW(10, "..544455554445..")
+  PICTURE_ROW(11, "..522222222225..")
+  PICTURE_ROW(12, "..533333333335..")
+  PICTURE_ROW(13, "...5555555555...")
+  WRITE_FLOOR(KIND)
+END SUB
+
+' Writes the pictures of the levers and the gates, and their colors. An open gate shows its two posts
+' and the holes of its bars.
+SUB MAKE_LEVERS()
+  DIM ROW, PAINT AS UBYTE
+  WRITE_LEVER(LEVER)
+  MIRROR = 15
+  WRITE_LEVER(PULLED_LEVER)
+  MIRROR = 0
+
+  FOR ROW = 0 TO 15
+    PICTURE_ROW(ROW, ".....512235.....")
+    IF (ROW AND 3) = 1 THEN PICTURE_ROW(ROW, ".....544445.....")
+  NEXT
+  WRITE_FLOOR(SHUT_GATE)
+  FOR ROW = 0 TO 2
+    PICTURE_ROW(ROW, ".....512235.....")
+    PICTURE_ROW(ROW + 13, ".....512235.....")
+  NEXT
+  PICTURE_ROW(2,  ".....555555.....")
+  PICTURE_ROW(13, ".....555555.....")
+  FOR ROW = 5 TO 9 STEP 4
+    PICTURE_ROW(ROW, ".......33.......")
+    PICTURE_ROW(ROW + 1, ".......33.......")
+  NEXT
+  WRITE_FLOOR(OPEN_GATE)
+
+  PICTURE_ROW(5,  "5555555555555555")
+  PICTURE_ROW(6,  "1411141114111411")
+  PICTURE_ROW(7,  "2422242224222422")
+  PICTURE_ROW(8,  "2422242224222422")
+  PICTURE_ROW(9,  "3433343334333433")
+  PICTURE_ROW(10, "5555555555555555")
+  WRITE_FLOOR(SHUT_GATE + 1)
+  PICTURE_ROW(5,  "555..........555")
+  PICTURE_ROW(6,  "115..........511")
+  PICTURE_ROW(7,  "225..33..33..522")
+  PICTURE_ROW(8,  "225..33..33..522")
+  PICTURE_ROW(9,  "335..........533")
+  PICTURE_ROW(10, "555..........555")
+  WRITE_FLOOR(OPEN_GATE + 1)
+
+  FOR PAINT = LEVER_COLORS TO LEVER_COLORS + NEXT_COLORS STEP NEXT_COLORS
+    VERA.PALETTE(PAINT + 4, $0DDE)              ' the steel
+    VERA.PALETTE(PAINT + 5, $0223)              ' the edge
+    VERA.PALETTE(PAINT + FLOOR_TILE, $0DED)     ' the floor, as in MAKE_PICTURES
+    VERA.PALETTE(PAINT + FLOOR_TILE + 1, $0CDD)
+    VERA.PALETTE(PAINT + SEAM, $09BB)
+  NEXT
+  VERA.PALETTE(LEVER_COLORS + 1, $0F98)         ' red: in the light, the middle, in the shade
+  VERA.PALETTE(LEVER_COLORS + 2, $0E32)
+  VERA.PALETTE(LEVER_COLORS + 3, $0911)
+  VERA.PALETTE(LEVER_COLORS + NEXT_COLORS + 1, $0FF9)     ' yellow
+  VERA.PALETTE(LEVER_COLORS + NEXT_COLORS + 2, $0FC1)
+  VERA.PALETTE(LEVER_COLORS + NEXT_COLORS + 3, $0A70)
+END SUB
+
+' Writes the pictures of the other tiles and their colors.
 SUB MAKE_PICTURES()
   DIM ROW AS UBYTE
   VERA.VMEMSET(PICTURES, 0, 32)                 ' picture 0
@@ -547,16 +638,19 @@ END SUB
 ' ---- The maze ----
 
 ' Fills row ROW of CELLS from CELLS$, 20 cells: "#" is a wall, "." a crumb, "o" catnip,
-' "-" the door, and a space is empty. Counts the crumbs and the catnip in CRUMBS_LEFT.
+' "-" the door, and a space is empty. "1" is lever 0 and "2" lever 1. "A" is the gate of lever 0 that is
+' open at the start and "a" the one that is shut, and "B" and "b" are those of lever 1. Counts the crumbs
+' and the catnip in CRUMBS_LEFT.
 SUB MAZE_ROW(ROW AS UBYTE, CELLS$ AS CONST)
-  DIM COLUMN, KIND AS UBYTE
+  DIM COLUMN, KIND, CODE AS UBYTE
   DIM TEXT_AT, PLACE AS UWORD
   TEXT_AT = @CELLS$ + 1                         ' column 1 is the character at 2
   PLACE = ROW
   PLACE = PLACE << 5
   FOR COLUMN = 1 TO MAZE_WIDTH
     KIND = EMPTY
-    SELECT CASE ContentsAt(TEXT_AT + COLUMN)
+    CODE = ContentsAt(TEXT_AT + COLUMN)
+    SELECT CASE CODE
       CASE 35                                   ' "#"
         KIND = WALL
       CASE 46                                   ' "."
@@ -567,6 +661,15 @@ SUB MAZE_ROW(ROW AS UBYTE, CELLS$ AS CONST)
         CRUMBS_LEFT = CRUMBS_LEFT + 1
       CASE 45                                   ' "-"
         KIND = DOOR
+      CASE 49, 50                               ' "1" and "2"
+        KIND = LEVER
+        LEVER_PLACE(CODE - 49) = PLACE + COLUMN
+      CASE 65, 66                               ' "A" and "B"
+        KIND = OPEN_GATE
+        GATE_PLACE((CODE - 65) << 1) = PLACE + COLUMN
+      CASE 97, 98                               ' "a" and "b"
+        KIND = SHUT_GATE
+        GATE_PLACE(((CODE - 97) << 1) + 1) = PLACE + COLUMN
     END SELECT
     CELLS(PLACE + COLUMN) = KIND
   NEXT
@@ -576,108 +679,109 @@ END SUB
 ' Checklist for a maze: the door, the basket and the cell above the door, column 10 of row 4, stay
 ' where they are. No other wall is in columns 7 to 14 of rows 5 to 7. Column 10 of rows 8 and 10, for
 ' the cheese and the player's start, is open, and so is column 9 of row 10. It has 81 to 255 crumbs and
-' catnips and no dead ends. The ball of yarn gets to the cell above the door from everywhere: TURN_CAT
-' can go round in a ring.
+' catnips. The ball of yarn gets to the cell above the door from everywhere: TURN_CAT can go round in
+' a ring. Each lever and each gate is there once. A gate has a wall on two sides that face each other, and
+' is not beside a lever. However the levers stand, all the cells are in reach and there are no dead ends.
 SUB MAKE_MAZE()
   CRUMBS_LEFT = 0
   MAZE_ROW(1,  "####################")
   SELECT CASE (MAZE - 1) AND 7
     CASE 0
-      MAZE_ROW(2,  "#..................#")
-      MAZE_ROW(3,  "#o#####.####.#####o#")
-      MAZE_ROW(4,  "#..................#")
-      MAZE_ROW(5,  "#.###.###--###.###.#")
-      MAZE_ROW(6,  " .....##    ##..... ")
-      MAZE_ROW(7,  "###.#.########.#.###")
-      MAZE_ROW(8,  "#..................#")
-      MAZE_ROW(9,  "#.#####.####.#####.#")
-      MAZE_ROW(10, "#o#...... .......#o#")
+      MAZE_ROW(2,  "#.......####.......#")
+      MAZE_ROW(3,  "#o#.###.####.###.#o#")
+      MAZE_ROW(4,  "#...#..........#...#")
+      MAZE_ROW(5,  "###.#1###--###2#.###")
+      MAZE_ROW(6,  " .a...##    ##...b. ")
+      MAZE_ROW(7,  "#.###A########B###.#")
+      MAZE_ROW(8,  "#...#..........#...#")
+      MAZE_ROW(9,  "###.#.########.#.###")
+      MAZE_ROW(10, "#o..#.... .....#..o#")
       MAZE_ROW(11, "#.#.###.####.###.#.#")
       MAZE_ROW(12, "#..................#")
     CASE 1
       MAZE_ROW(2,  "#...#..........#...#")
       MAZE_ROW(3,  "#o#.#.#.####.#.#.#o#")
-      MAZE_ROW(4,  "#.#..............#.#")
-      MAZE_ROW(5,  "#.#.##.##--##.##.#.#")
+      MAZE_ROW(4,  "#.1.A..........B.2.#")
+      MAZE_ROW(5,  "###a##.##--##.##b###")
       MAZE_ROW(6,  "#...##.#    #.##...#")
-      MAZE_ROW(7,  "#.####.######.####.#")
-      MAZE_ROW(8,  " .................. ")
-      MAZE_ROW(9,  "#.##.##.####.##.##.#")
-      MAZE_ROW(10, "#o#...... .......#o#")
-      MAZE_ROW(11, "#.#.##.######.##.#.#")
+      MAZE_ROW(7,  "#.#.##.######.##.#.#")
+      MAZE_ROW(8,  " ...#..........#... ")
+      MAZE_ROW(9,  "#.#.#.########.#.#.#")
+      MAZE_ROW(10, "#o..#.... .....#..o#")
+      MAZE_ROW(11, "#.#####.####.#####.#")
       MAZE_ROW(12, "#..................#")
     CASE 2
       MAZE_ROW(2,  "#..................#")
-      MAZE_ROW(3,  "#.##.##.####.##.##.#")
-      MAZE_ROW(4,  "#o#..............#o#")
-      MAZE_ROW(5,  "#.#.##.##--##.##.#.#")
-      MAZE_ROW(6,  " ......#    #...... ")
-      MAZE_ROW(7,  "#.##.#.######.#.##.#")
+      MAZE_ROW(3,  "#o#.############.#o#")
+      MAZE_ROW(4,  "#...A.1......2.b...#")
+      MAZE_ROW(5,  "#.###a###--###B###.#")
+      MAZE_ROW(6,  " .#...##    ##...#. ")
+      MAZE_ROW(7,  "#.#.#.########.#.#.#")
       MAZE_ROW(8,  "#.#..............#.#")
-      MAZE_ROW(9,  "#.#.###.####.###.#.#")
-      MAZE_ROW(10, "#o....... ........o#")
-      MAZE_ROW(11, "#.##.##.####.##.##.#")
+      MAZE_ROW(9,  "#.#.#.########.#.#.#")
+      MAZE_ROW(10, "#o#...... .......#o#")
+      MAZE_ROW(11, "#.#####.####.#####.#")
       MAZE_ROW(12, "#..................#")
     CASE 3
-      MAZE_ROW(2,  "#....#........#....#")
-      MAZE_ROW(3,  "#.##.#.######.#.##.#")
-      MAZE_ROW(4,  "#o................o#")
-      MAZE_ROW(5,  "###.##.##--##.##.###")
-      MAZE_ROW(6,  " ...##.#    #.##... ")
-      MAZE_ROW(7,  "###.##.######.##.###")
-      MAZE_ROW(8,  "#..................#")
-      MAZE_ROW(9,  "#.#.##.######.##.#.#")
-      MAZE_ROW(10, "#o#.#.... .....#.#o#")
-      MAZE_ROW(11, "#.#.#.#.####.#.#.#.#")
-      MAZE_ROW(12, "#...#..........#...#")
-    CASE 4
-      MAZE_ROW(2,  "#o...#........#...o#")
-      MAZE_ROW(3,  "#.##...######...##.#")
-      MAZE_ROW(4,  " .##.#........#.##. ")
-      MAZE_ROW(5,  "#......##--##......#")
-      MAZE_ROW(6,  "#.####.#    #.####.#")
-      MAZE_ROW(7,  "#.#....######....#.#")
-      MAZE_ROW(8,  " ...##........##... ")
-      MAZE_ROW(9,  "#.#.##.######.##.#.#")
-      MAZE_ROW(10, "#o#...... .......#o#")
+      MAZE_ROW(2,  "#..................#")
+      MAZE_ROW(3,  "#o#.############.#o#")
+      MAZE_ROW(4,  " .................. ")
+      MAZE_ROW(5,  "###.#.###--###.#.###")
+      MAZE_ROW(6,  "#.....##    ##.....#")
+      MAZE_ROW(7,  "#.###A########b###.#")
+      MAZE_ROW(8,  "#...#.1......2.#...#")
+      MAZE_ROW(9,  "###.#a########B#.###")
+      MAZE_ROW(10, "#o..#.... .....#..o#")
       MAZE_ROW(11, "#.###.########.###.#")
       MAZE_ROW(12, "#..................#")
-    CASE 5
-      MAZE_ROW(2,  "#o................o#")
-      MAZE_ROW(3,  "#.#.###.####.###.#.#")
-      MAZE_ROW(4,  "#.#...#......#...#.#")
-      MAZE_ROW(5,  "#.###.###--###.###.#")
-      MAZE_ROW(6,  " .....##    ##..... ")
-      MAZE_ROW(7,  "#.#.#.########.#.#.#")
-      MAZE_ROW(8,  "#...#..........#...#")
-      MAZE_ROW(9,  "#.#####.####.#####.#")
-      MAZE_ROW(10, "#o....#.. ...#....o#")
-      MAZE_ROW(11, "#.###.#.####.#.###.#")
-      MAZE_ROW(12, "#..................#")
-    CASE 6
-      MAZE_ROW(2,  "#...#..........#...#")
-      MAZE_ROW(3,  "#o#.#.########.#.#o#")
-      MAZE_ROW(4,  "#.#..............#.#")
-      MAZE_ROW(5,  "#.####.##--##.####.#")
-      MAZE_ROW(6,  " ...##.#    #.##... ")
-      MAZE_ROW(7,  "###.##.######.##.###")
-      MAZE_ROW(8,  "#...##........##...#")
-      MAZE_ROW(9,  "#.#.###.####.###.#.#")
-      MAZE_ROW(10, "#o#...... .......#o#")
-      MAZE_ROW(11, "#.##.##.####.##.##.#")
-      MAZE_ROW(12, "#..................#")
-    CASE 7
+    CASE 4
       MAZE_ROW(2,  "#..................#")
-      MAZE_ROW(3,  "#.#.##.######.##.#.#")
-      MAZE_ROW(4,  "#o#.#..........#.#o#")
+      MAZE_ROW(3,  "#o###.########.###o#")
+      MAZE_ROW(4,  "#.#..............#.#")
+      MAZE_ROW(5,  "#.#.##.##--##.##.#.#")
+      MAZE_ROW(6,  " .#.##.#    #.##.#. ")
+      MAZE_ROW(7,  "#.#.##.######.##.#.#")
+      MAZE_ROW(8,  "#.#..............#.#")
+      MAZE_ROW(9,  "#.###a########B###.#")
+      MAZE_ROW(10, "#o..A.#.. ...#.b..o#")
+      MAZE_ROW(11, "#.#.#1#.####.#2#.#.#")
+      MAZE_ROW(12, "#...#...####...#...#")
+    CASE 5
+      MAZE_ROW(2,  "#.....#......#.....#")
+      MAZE_ROW(3,  "#o#.#.#.####.#.#.#o#")
+      MAZE_ROW(4,  "#...#..........#...#")
+      MAZE_ROW(5,  "#a####.##--##.####B#")
+      MAZE_ROW(6,  "#..1##.#    #.##2..#")
+      MAZE_ROW(7,  "#.#.##.######.##.#.#")
+      MAZE_ROW(8,  "#...A..........b...#")
+      MAZE_ROW(9,  "#####.########.#####")
+      MAZE_ROW(10, " o....#.. ...#....o ")
+      MAZE_ROW(11, "#.#.###.####.###.#.#")
+      MAZE_ROW(12, "#.......####.......#")
+    CASE 6
+      MAZE_ROW(2,  "#.......####.......#")
+      MAZE_ROW(3,  "#o###.#.####.#.###o#")
+      MAZE_ROW(4,  "#.#..............#.#")
       MAZE_ROW(5,  "#.#.#.###--###.#.#.#")
       MAZE_ROW(6,  "#.....##    ##.....#")
-      MAZE_ROW(7,  "#.###.########.###.#")
+      MAZE_ROW(7,  "#.#.#a########B#.#.#")
       MAZE_ROW(8,  " ...#..........#... ")
-      MAZE_ROW(9,  "#.#.#.#.####.#.#.#.#")
-      MAZE_ROW(10, "#o....#.. ...#....o#")
+      MAZE_ROW(9,  "#.###1########2###.#")
+      MAZE_ROW(10, "#o..#.... .....#..o#")
+      MAZE_ROW(11, "#.#.#A########b#.#.#")
+      MAZE_ROW(12, "#..................#")
+    CASE 7
+      MAZE_ROW(2,  "#1..a..........b..2#")
+      MAZE_ROW(3,  "#o#.#.#.####.#.#.#o#")
+      MAZE_ROW(4,  " ...#..........#... ")
+      MAZE_ROW(5,  "#A####.##--##.####B#")
+      MAZE_ROW(6,  "#...##.#    #.##...#")
+      MAZE_ROW(7,  "#.#.##.######.##.#.#")
+      MAZE_ROW(8,  "#.#..............#.#")
+      MAZE_ROW(9,  "#.#.###.####.###.#.#")
+      MAZE_ROW(10, "#o..#.... .....#..o#")
       MAZE_ROW(11, "#.#.#.#.####.#.#.#.#")
-      MAZE_ROW(12, "#...#..........#...#")
+      MAZE_ROW(12, "#.......####.......#")
   END SELECT
   MAZE_ROW(13, "####################")
 END SUB
@@ -696,14 +800,20 @@ END FUNCTION
 
 ' Draws cell COLUMN, ROW from CELLS: its four corners.
 SUB DRAW_CELL(COLUMN AS UBYTE, ROW AS UBYTE)
-  DIM CORNER, KIND, GROUP, NUMBER, TILE_COLUMN, TILE_ROW AS UBYTE
+  DIM CORNER, KIND, GROUP, NUMBER, COLORS, TILE_COLUMN, TILE_ROW AS UBYTE
   DIM HERE, BESIDE, ABOVE AS UWORD
   HERE = ROW
   HERE = (HERE << 5) + COLUMN
   TILE_COLUMN = (COLUMN - 1) << 1
   TILE_ROW = ROW << 1                           ' row 1 is below the 2 rows of text
   KIND = CELLS(HERE)
+  COLORS = TILE_COLORS
   IF KIND <> WALL THEN
+    IF KIND >= LEVER THEN
+      COLORS = LEVER_COLORS
+      IF HERE = LEVER_PLACE(1) OR HERE = GATE_PLACE(2) OR HERE = GATE_PLACE(3) THEN COLORS = LEVER_COLORS + NEXT_COLORS
+      IF KIND >= OPEN_GATE AND CELLS(HERE - 1) = WALL THEN KIND = KIND + 1
+    ENDIF
     GROUP = (KIND << 3) + FLOORS + (((COLUMN + ROW) AND 1) << 2)
   ELSEIF ROW >= BASKET_TOP AND ROW <= BASKET_BOTTOM AND COLUMN >= BASKET_LEFT AND COLUMN <= BASKET_RIGHT THEN
     GROUP = BASKET_WALLS
@@ -722,7 +832,7 @@ SUB DRAW_CELL(COLUMN AS UBYTE, ROW AS UBYTE)
       IF CORNER AND 2 THEN ABOVE = HERE + ONE_ROW
       NUMBER = NUMBER + (SHAPE_OF(CELLS(BESIDE), CELLS(ABOVE), CELLS(ABOVE + BESIDE - HERE)) << 2)
     ENDIF
-    PUT_TILE(TILE_COLUMN + (CORNER AND 1), TILE_ROW + (CORNER >> 1), NUMBER)
+    PUT_TILE(TILE_COLUMN + (CORNER AND 1), TILE_ROW + (CORNER >> 1), NUMBER, COLORS)
   NEXT
 END SUB
 
@@ -734,6 +844,22 @@ SUB DRAW_MAZE()
       DRAW_CELL(COLUMN, ROW)
     NEXT
   NEXT
+END SUB
+
+' Pulls lever NUMBER, 0 or 1: one of its gates opens and the other shuts.
+' A gate that shuts on a cat does not hold it. TURN_CAT looks at the next cell only, so the cat walks out.
+SUB PULL_LEVER(NUMBER AS UBYTE)
+  DIM GATE AS UBYTE, PLACE AS UWORD
+  PLACE = LEVER_PLACE(NUMBER)
+  CELLS(PLACE) = CELLS(PLACE) XOR LEVER_CHANGE
+  DRAW_CELL(PLACE AND 31, PLACE >> 5)
+  NUMBER = NUMBER << 1
+  FOR GATE = NUMBER TO NUMBER + 1
+    PLACE = GATE_PLACE(GATE)
+    CELLS(PLACE) = CELLS(PLACE) XOR GATE_CHANGE
+    DRAW_CELL(PLACE AND 31, PLACE >> 5)
+  NEXT
+  SWEEP(SOUND_VOICE.EVENTS, 380, 55, 10, SAWTOOTH)
 END SUB
 
 ' ---- The moves ----
@@ -826,14 +952,20 @@ END SUB
 FUNCTION IS_OPEN(PLACE AS UWORD) AS UBYTE
   DIM KIND AS UBYTE
   KIND = CELLS(PLACE)
-  RETURN KIND <> WALL AND KIND <> DOOR
+  RETURN KIND <> WALL AND KIND <> DOOR AND KIND <> SHUT_GATE
 END FUNCTION
 
-' Eats what is in the cell at PLACE in CELLS. The cell is open.
+' Eats what is in the cell at PLACE in CELLS, or pulls the lever there. The cell is open.
 SUB EAT(PLACE AS UWORD)
   DIM KIND AS UBYTE
   KIND = CELLS(PLACE)
-  IF KIND = EMPTY THEN RETURN
+  SELECT CASE KIND
+    CASE EMPTY, OPEN_GATE
+      RETURN
+    CASE LEVER, PULLED_LEVER
+      PULL_LEVER(PLACE = LEVER_PLACE(1))
+      RETURN
+  END SELECT
   CELLS(PLACE) = EMPTY
   CRUMBS_LEFT = CRUMBS_LEFT - 1
   DRAW_CELL(PLACE AND 31, PLACE >> 5)
@@ -1169,7 +1301,7 @@ SUB AIM(CAT AS UBYTE)
 END SUB
 
 ' Turns cat CAT, in the middle of a cell, the open way that brings it nearest to its target in
-' a straight line. It turns back only where no other way is open.
+' a straight line. It turns back only where no other way is open. A ball of yarn goes through shut gates.
 SUB TURN_CAT(CAT AS UBYTE)
   DIM PLACE AS UWORD, KIND, GOING, BACK, BEST AS UBYTE
   DIM ACROSS, DOWN, GAIN, BEST_GAIN AS BYTE
@@ -1186,7 +1318,9 @@ SUB TURN_CAT(CAT AS UBYTE)
   FOR GOING = WAY.RIGHT TO WAY.UP
     IF GOING <> BACK THEN
       KIND = CELLS(PLACE + CELL_STEP(GOING))
-      IF KIND <> WALL AND (KIND <> DOOR OR CAT_ERRAND(CAT) >= ERRAND.LEAVING) THEN
+      IF KIND = DOOR AND CAT_ERRAND(CAT) < ERRAND.LEAVING THEN KIND = WALL
+      IF KIND = SHUT_GATE AND CAT_ERRAND(CAT) <> ERRAND.HOMING THEN KIND = WALL
+      IF KIND <> WALL THEN
         GAIN = ACROSS
         IF GOING >= WAY.DOWN THEN GAIN = DOWN
         IF GOING AND 1 THEN GAIN = -GAIN
@@ -1661,6 +1795,7 @@ VERA.SCREEN(2)
 VERA.FILL(0, 0, 40, 30, 32, TEXT_COLOR)
 VERA.VMEMSET(MAP, 0, MAP_BYTES)
 MAKE_PICTURES()
+MAKE_LEVERS()
 MAKE_PLAYER()
 MAKE_CATS()
 MAKE_CHEESE()
@@ -1723,6 +1858,6 @@ LOOP
 DO WHILE KEYS.GETEXTKEY() <> 0
 LOOP
 ' Trap: with layer 1 off the DOS sets up the whole screen when the program ends, and that gives
-' the palette back. With layer 1 on, colors 33 to 182 stay changed.
+' the palette back. With layer 1 on, colors 33 to 217 stay changed.
 VIDEO = VIDEO AND $DF
 IF TO_TITLE THEN CHAIN_GAMEKIT("")
