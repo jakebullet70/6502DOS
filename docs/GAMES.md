@@ -48,6 +48,8 @@ the title with its menu, and shows and keeps the high scores and the options.
 - In a game in BASIC `COMMAND$` is `PLAY` when GAMEKIT started it. The game chains to GAMEKIT with `CHAIN`.
 - A long game in BASIC has a short program in front, since `BASIC` reads the whole file before its first line runs. `CHOMPJR.BAS` chains
   to GAMEKIT when its tail has no `PLAY`, and with `PLAY` it does a `LOAD` of `CHOMPJR-GAME.BAS`, which runs it.
+- `CHOMPJR-GAME.BAS` has no comments. Its source is `card/source/basic/CHOMPJR.bas`. Change the source, then make the game from it:
+  `python tools/bascut.py card/source/basic/CHOMPJR.bas card/games/chompjr/CHOMPJR-GAME.BAS`. The line numbers are the same in both.
 - A game looks for it in its own folder first, then in `C:\games`. `CHAIN_GAMEKIT` in MOONBASE is the example.
 - Each game has a folder in `C:\games`, and its files are in it:
 

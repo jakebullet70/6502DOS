@@ -19,6 +19,17 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-01, CHOMPJR's game file has no comments. It is committed:
+
+- `card/source/basic/CHOMPJR.bas` is the source, with comments. `tools/bascut.py` makes `CHOMPJR-GAME.BAS` from it. `docs/GAMES.md` has
+  the command.
+- It loads in 7.9 s in place of 8.4 s at 8 MHz, and leaves 5 KB more free.
+- Trap: comments taken out move the jumps in BASIC's cache of jumps, and the game then misses 76 frames in place of 63. `bascut.py`
+  leaves a REM of dashes, which keeps each place the same modulo 64. The game then misses 58.
+- Seen in x16emu: the same picture, shapes and ways as the source, the tunnel, the maze filled again, Esc, and the rounds with GAMEKIT.
+  Not seen: real hardware.
+- The load time is the search for keywords: a name, a comma or a bracket is compared with the whole list, about 2100 times in this file.
+
 On 2027-01-01, CHOMPJR sets up in half the time. It is committed:
 
 - From the first line to the first frame: 4.0 s in place of 7.6 s at 8 MHz. 0.7 s of it is the pause before the ghosts start.
