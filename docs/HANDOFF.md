@@ -19,6 +19,15 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-01, the rover of MOONBASE has a laser. It is built and committed:
+
+- Space fires it while the aliens are scared, and lays a mine at other times. The beam goes to the next wall and hits the first scared
+  alien. To touch a scared alien does nothing now; it shot the alien before. `FIRE_LASER` in `src/utils/moonbase/MOONBASE.SYB`. No asm.
+- The beam is sprites 6 to 24, one a cell, for 6 frames. Its shapes are at VRAM $0A700, and its edge is color 9 of the rover's paint.
+- `card/games/MOONBASE-ABOUT.TXT` tells about it.
+- Seen in x16emu: beams each way, a hit, a real charge, a mine after it. The longest frame is 41 percent, 20 before, and none was missed.
+- The builds with `--card`: 3.43 s, outer 3.59 s, then 3.32 s, outer 3.47 s. `MOONBASE.COM` is 22.6 KB, 21.4 KB before.
+
 On 2027-01-01, GAMEKIT has an about text. It is built and committed:
 
 - The title's menu has About when `NAME-ABOUT.TXT` is beside the game. `ABOUT_SCREEN` in `src/utils/gamekit/GAMEKIT.SYB` scrolls it. The

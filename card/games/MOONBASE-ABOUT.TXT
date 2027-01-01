@@ -19,15 +19,18 @@ Bring it home.
 # HOW TO PLAY
 
 Arrows   drive
-Space    lay a mine
+Space    lay a mine, or fire the
+         laser when it has power
 Esc      leave the game
 
 Pick up all the ore to open the next
 maze. Keep away from the aliens.
 
-A laser charge lets you shoot them,
-for a few seconds. A mine sends one
-back to its nest.
+A laser charge turns them blue and
+gives the laser power, for a few
+seconds. Face a blue alien down the
+hall and fire. A mine sends one back
+to its nest.
 
 Ore                    10
 Laser charge           50

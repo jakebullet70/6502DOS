@@ -4,9 +4,11 @@
 ' -- through the halls of a base on the moon and picks up the ore there. Four aliens hunt it. An alien
 ' -- that catches the rover takes one of its 3 lives and sends all five back to their starts. The ore
 ' -- picked up stays away.
-' -- A laser charge scares the aliens for some seconds, and the rover can shoot them. The escape pod
-' -- of a shot alien flies back to the nest, and a new alien comes out. A crystal shows twice in each
-' -- maze. With all the ore dug up the next of the 4 mazes starts, and after the last the first.
+' -- A laser charge scares the aliens for some seconds, and gives the laser of the rover power for as
+' -- long. The beam goes ahead to the next wall and hits the first scared alien there. To touch a scared
+' -- alien does nothing. The escape pod of a shot alien flies back to the nest, and a new alien comes
+' -- out. A crystal shows twice in each maze. With all the ore dug up the next of the 4 mazes starts,
+' -- and after the last the first.
 ' -- The rover can lay 3 mines in each maze. An alien that comes to one goes back to the nest as an
 ' -- escape pod. A mine does nothing to the rover or to a pod, and stays when the rover is caught.
 ' -- Points: a piece of ore 10, a laser charge 50, a crystal 100 times the number of the maze, and
@@ -14,7 +16,8 @@
 ' -- It plays on voices 0 to 3 of VERA's 16: what the rover digs up, a shot or a catch, 3 tunes, and
 ' -- the aliens.
 ' --     Arrow keys   the way to go, taken at the next cell that is open that way
-' --     Space        lays a mine where the rover is
+' --     Space        fires the laser while the aliens are scared. At other times it lays a mine
+' --                  where the rover is
 ' --     Esc          ends the game and shows the title. Without GAMEKIT it ends the program
 ' -- It starts by chaining to GAMEKIT, which shows the title and chains back with the parameter PLAY. That
 ' -- starts the game. After GAME OVER it chains to GAMEKIT again, for the high scores.
@@ -158,7 +161,7 @@ DIM PLAYER_LEFT, PLAYER_TOP AS UWORD            ' its place on the screen
 ENUM ALIEN_KIND
   CHASER, AMBUSHER, FLANKER, SHY
 END ENUM
-CONST LAST_ALIEN AS UBYTE = 3, AHEAD_CELLS AS UBYTE = 4, SHY_CELLS AS UBYTE = 8
+CONST LAST_ALIEN AS UBYTE = 3, NO_ALIEN AS UBYTE = 255, AHEAD_CELLS AS UBYTE = 4, SHY_CELLS AS UBYTE = 8
 
 ' What an alien does. LEAVING goes out of the nest, SHOT to the cell above the door, and ENTERING
 ' from there into the nest. LEAVING and ENTERING, the last two, can go through the door.
@@ -210,6 +213,15 @@ CONST CRYSTAL_LEFT AS UWORD = 144, CRYSTAL_TOP AS UWORD = 128
 CONST CRYSTAL_ORE AS UBYTE = 80, LAST_CRYSTAL_ORE AS UBYTE = 40, CRYSTAL_FRAMES AS UWORD = 600
 DIM CRYSTAL_WAIT AS UWORD                         ' the frames it still shows
 
+' ---- The laser ----
+
+' The beam is sprites 6 to 24, one for each cell ahead of the rover, at most 19. Its two shapes, across
+' and down, follow the crystal's. It has the rover's paint and shows for BEAM_TIME frames.
+' Trap: the rover drives on meanwhile. At a longer time the beam would show behind it.
+CONST BEAM_SPRITE AS UBYTE = 6, BEAM_SHAPES AS UWORD = CRYSTAL_SHAPE + 4, BEAM_AT AS UWORD = $A700
+CONST BEAM_EDGE AS UBYTE = 9, BEAM_TIME AS UBYTE = 6
+DIM BEAM_FRAMES, BEAM_CELLS AS UBYTE            ' the frames it still shows, and its sprites
+
 ' SPRITE_PLACE sets them, in pixels.
 DIM SPRITE_LEFT, SPRITE_TOP AS UWORD
 
@@ -249,7 +261,7 @@ DIM LONGEST, PEAK AS UWORD                      ' in lines
 DIM MISSED AS UWORD
 DIM METER_WAIT AS UBYTE
 
-DIM HELD, MINE_KEY AS UBYTE                     ' MINE_KEY is not 0 when Space went down
+DIM HELD, SPACE_KEY AS UBYTE                    ' SPACE_KEY is not 0 when Space went down
 DIM TO_TITLE AS UBYTE                           ' not 0 when Esc ended the game
 
 ' ---- Tile commands ----
@@ -845,7 +857,7 @@ SUB START_PLAYER()
 END SUB
 
 ' Reads the keys into HELD, and the keys that went down since the last call into WANTED, an arrow
-' key, and MINE_KEY.
+' key, and SPACE_KEY.
 SUB READ_KEYS()
   DIM PRESSED AS UBYTE
   PRESSED = HELD XOR $FF
@@ -855,7 +867,7 @@ SUB READ_KEYS()
   IF PRESSED AND KEYS.HELD_KEY.LEFT THEN WANTED = WAY.LEFT
   IF PRESSED AND KEYS.HELD_KEY.DOWN THEN WANTED = WAY.DOWN
   IF PRESSED AND KEYS.HELD_KEY.UP THEN WANTED = WAY.UP
-  MINE_KEY = PRESSED AND KEYS.HELD_KEY.SPACE
+  SPACE_KEY = PRESSED AND KEYS.HELD_KEY.SPACE
 END SUB
 
 ' Moves the player one pixel. It turns in the middle of a cell, and turns back anywhere. A wall
@@ -1280,19 +1292,12 @@ FUNCTION IS_NEAR(LEFT AS UWORD, TOP AS UWORD) AS UBYTE
   RETURN TOP - PLAYER_TOP + CATCH_PIXELS < CATCH_PIXELS * 2
 END FUNCTION
 
-' Lets the player shoot the scared aliens near it. Any other alien near it, but an escape pod, has
-' caught it: all stand still.
+' An alien near the player that is not scared, and is no escape pod, has caught it: all stand still.
 SUB MEET_ALIENS()
   DIM ALIEN AS UBYTE
   FOR ALIEN = 0 TO LAST_ALIEN
-    IF IS_NEAR(ALIEN_LEFT(ALIEN), ALIEN_TOP(ALIEN)) THEN
-      IF ALIEN_SCARED(ALIEN) THEN
-        ALIEN_SCARED(ALIEN) = 0
-        ALIEN_ERRAND(ALIEN) = ERRAND.SHOT
-        ADD_SCORE(ALIEN_POINTS)
-        ALIEN_POINTS = ALIEN_POINTS << 1
-        SWEEP(SOUND_VOICE.EVENTS, 9000, -350, 24, SAWTOOTH)
-      ELSE
+    IF ALIEN_SCARED(ALIEN) = 0 THEN
+      IF IS_NEAR(ALIEN_LEFT(ALIEN), ALIEN_TOP(ALIEN)) THEN
         SELECT CASE ALIEN_ERRAND(ALIEN)
           CASE ERRAND.ROAMING, ERRAND.LEAVING
             PAUSE = PAUSE_FRAMES
@@ -1302,6 +1307,114 @@ SUB MEET_ALIENS()
     ENDIF
   NEXT
 END SUB
+
+' ---- The laser ----
+
+' Writes the beam's two shapes, 4 pixels wide, and its color.
+SUB MAKE_BEAM()
+  DIM ROW, SPRITE AS UBYTE
+  VERA.VMEMSET(BEAM_AT, 0, 128)
+  VERA.VMEMSET(BEAM_AT + 48, $99, 32)           ' rows 6 to 9 in BEAM_EDGE
+  VERA.VMEMSET(BEAM_AT + 56, $33, 16)           ' rows 7 and 8 in the color of the hull
+  VERA.ADDRESS_LOW = BEAM_AT + 128
+  VERA.ADDRESS_MIDDLE = BEAM_AT >> 8
+  VERA.ADDRESS_HIGH = $10                       ' 1 byte on after each write
+  FOR ROW = 0 TO 15
+    SHAPE_ROW("......9339......")
+  NEXT
+  VERA.PALETTE(ROVER_PAINT * 16 + BEAM_EDGE, $02CF)
+  FOR SPRITE = BEAM_SPRITE TO BEAM_SPRITE + 18
+    VERA.SPRITE_SET(SPRITE, WIDTH, 1)           ' 16 pixels
+    VERA.SPRITE_SET(SPRITE, HEIGHT, 1)
+    VERA.SPRITE_SET(SPRITE, PALETTE, ROVER_PAINT)
+  NEXT
+END SUB
+
+' Returns how far the sprite of alien ALIEN is ahead of the cell at PLAYER_PLACE, in pixels. It is over
+' 40000 when the alien is behind the player or not in its line.
+FUNCTION PIXELS_AHEAD(ALIEN AS UBYTE) AS UWORD
+  DIM AHEAD, ASIDE AS UWORD
+  AHEAD = ALIEN_LEFT(ALIEN) - PLAYER_LEFT
+  ASIDE = ALIEN_TOP(ALIEN) - PLAYER_TOP
+  IF FACING >= WAY.DOWN THEN
+    AHEAD = ASIDE
+    ASIDE = ALIEN_LEFT(ALIEN) - PLAYER_LEFT
+  ENDIF
+  IF FACING AND 1 THEN AHEAD = 0 - AHEAD        ' left or up
+  ' A distance below 0 wraps to a large one.
+  IF ASIDE + CATCH_PIXELS >= CATCH_PIXELS * 2 THEN RETURN $FFFF
+  RETURN AHEAD + PLAYER_PIXEL
+END FUNCTION
+
+' Shows the beam over BEAM_CELLS cells ahead of the player.
+SUB SHOW_BEAM()
+  DIM CELL, FIRST, SPRITE AS UBYTE, PLACE, SHAPE AS UWORD
+  SHAPE = BEAM_SHAPES
+  IF FACING >= WAY.DOWN THEN SHAPE = SHAPE + 4
+  FIRST = 1
+  IF PLAYER_PIXEL >= 8 THEN FIRST = 2           ' the rover would soon be past the first
+  PLACE = PLAYER_PLACE
+  FOR CELL = 1 TO BEAM_CELLS
+    PLACE = PLACE + CELL_STEP(FACING)
+    IF CELL >= FIRST THEN
+      SPRITE = BEAM_SPRITE - 1 + CELL
+      SPRITE_PLACE(PLACE, FACING, 0)
+      VERA.SPRITE_SHAPE(SPRITE, SHAPE)
+      VERA.SPRITE_MOVE(SPRITE, SPRITE_LEFT, SPRITE_TOP)
+      VERA.SPRITE_SET(SPRITE, DEPTH, 2)         ' over the maze and under the text
+    ENDIF
+  NEXT
+  BEAM_FRAMES = BEAM_TIME
+END SUB
+
+' Takes the beam away after its time.
+SUB AGE_BEAM()
+  DIM CELL AS UBYTE
+  IF BEAM_FRAMES = 0 THEN RETURN
+  BEAM_FRAMES = BEAM_FRAMES - 1
+  IF BEAM_FRAMES <> 0 THEN RETURN
+  FOR CELL = 1 TO BEAM_CELLS
+    VERA.SPRITE_SET(BEAM_SPRITE - 1 + CELL, DEPTH, 0)
+  NEXT
+END SUB
+
+' Fires the laser up to the next wall, or to the first scared alien before it, which it shoots. It does
+' nothing while a beam shows.
+SUB FIRE_LASER()
+  DIM PLACE, NEAREST, AHEAD AS UWORD, ALIEN, HIT AS UBYTE
+  IF BEAM_FRAMES <> 0 THEN RETURN
+  BEAM_CELLS = 0
+  PLACE = PLAYER_PLACE + CELL_STEP(FACING)
+  DO WHILE CAN_TURN(PLACE) AND IS_OPEN(PLACE)
+    BEAM_CELLS = BEAM_CELLS + 1
+    PLACE = PLACE + CELL_STEP(FACING)
+  LOOP
+  NEAREST = BEAM_CELLS
+  NEAREST = (NEAREST << 4) + 1
+  HIT = NO_ALIEN
+  FOR ALIEN = 0 TO LAST_ALIEN
+    IF ALIEN_SCARED(ALIEN) THEN
+      AHEAD = PIXELS_AHEAD(ALIEN)
+      IF AHEAD < NEAREST THEN
+        NEAREST = AHEAD
+        HIT = ALIEN
+      ENDIF
+    ENDIF
+  NEXT
+  IF HIT = NO_ALIEN THEN
+    SWEEP(SOUND_VOICE.ORE, 7000, -500, 8, SAWTOOTH)
+  ELSE
+    BEAM_CELLS = NEAREST >> 4
+    ALIEN_SCARED(HIT) = 0
+    ALIEN_ERRAND(HIT) = ERRAND.SHOT
+    ADD_SCORE(ALIEN_POINTS)
+    ALIEN_POINTS = ALIEN_POINTS << 1
+    SWEEP(SOUND_VOICE.EVENTS, 9000, -350, 24, SAWTOOTH)
+  ENDIF
+  SHOW_BEAM()
+END SUB
+
+' ---- The crystal ----
 
 ' Writes the crystal's shape and colors, and puts its sprite in its place, not shown.
 SUB MAKE_CRYSTAL()
@@ -1628,6 +1741,7 @@ MAKE_PICTURES()
 MAKE_PLAYER()
 MAKE_ALIENS()
 MAKE_CRYSTAL()
+MAKE_BEAM()
 MAKE_TONES()
 TILES(MAP_64_BY_32, MAP, PICTURES)
 VERA.PRINTAT(0, 0, "Score      0  MOONBASE   Maze    Lives", TEXT_COLOR)
@@ -1645,6 +1759,7 @@ DO
   READ_KEYS()
   IF HELD AND KEYS.HELD_KEY.ESC THEN EXIT DO
   IF DOS.STOP_PRESSED() THEN EXIT DO
+  AGE_BEAM()
   IF LIVES = 0 THEN
     IF OVER_WAIT = 0 THEN
       IF HELD AND KEYS.HELD_KEY.SPACE THEN START_GAME()
@@ -1656,7 +1771,13 @@ DO
     PAUSE = PAUSE - 1
     IF PAUSE = 0 THEN GO_ON()
   ELSE
-    IF MINE_KEY THEN LAY_MINE()
+    IF SPACE_KEY THEN
+      IF SCARED_WAIT <> 0 THEN
+        FIRE_LASER()
+      ELSE
+        LAY_MINE()
+      ENDIF
+    ENDIF
     MOVE_PLAYER()
     MOVE_ALIENS()
     MEET_ALIENS()
@@ -1684,6 +1805,6 @@ LOOP
 DO WHILE KEYS.GETEXTKEY() <> 0
 LOOP
 ' Trap: with layer 1 off the DOS sets up the whole screen when the program ends, and that gives
-' the palette back. With layer 1 on, colors 33 to 184 stay changed.
+' the palette back. With layer 1 on, colors 33 to 185 stay changed.
 VIDEO = VIDEO AND $DF
 IF TO_TITLE THEN CHAIN_GAMEKIT("")
