@@ -27,7 +27,8 @@ On 2027-01-01, GAMEKIT has an about text. It is built and committed:
 - The menu starts at row 9, 10 before, and its message is on row 19, 18 before.
 - Seen in x16emu: the whole scroll, Space, Up, Down, a held Esc, the text twice, the options and the game after it, no about file.
   Not seen: Ctrl+C in the text.
-- The builds with `--card`: 2.95 s, outer 3.11 s, then 2.91 s, outer 3.06 s. `GAMEKIT.COM` is 11.9 KB, 10.4 KB before.
+- A blank row is between the lines since then, built and committed. The text of MOONBASE has 75 rows and takes 70 s. Seen in x16emu.
+- The builds with `--card`: 2.95 s, outer 3.11 s, then 2.91 s, outer 3.06 s, then 2.99 s, outer 3.17 s. `GAMEKIT.COM` is 11.9 KB, 10.4 KB before.
 
 On 2027-01-01, `BMXVIEW.COM` shows BMX pictures, and XT runs it. It is built and committed, and the user saw it work:
 

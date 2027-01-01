@@ -24,7 +24,8 @@
 ' --     GAME-ABOUT.TXT  the story of the game, how to play it and who made it, a text that scrolls. A
 ' --                  line that starts with # and a space is a heading in letters of double size, at
 ' --                  most 18. Each other line has at most 36 characters. The text has at most 226
-' --                  rows, and a heading takes 2 or 3. Without the file the menu has no About.
+' --                  rows: a line takes 2, an empty line 1, and a heading 2 or 3. Without the file
+' --                  the menu has no About.
 ' -- Keys on the title:
 ' --     Up, Down     the line of the menu
 ' --     Enter, Space takes it
@@ -584,6 +585,7 @@ FUNCTION READ_ABOUT() AS UBYTE
       PLACE = ROW
       PUT_CELLS(TEXT_CELLS + (PLACE << 7) + (TEXT_LEFT << 1), LINE$, DOS.WHITE)
       ROW = ROW + 1
+      IF LINE$ <> "" THEN ROW = ROW + 1         ' a blank row between the lines
     ENDIF
   LOOP
   CLOSE FILE

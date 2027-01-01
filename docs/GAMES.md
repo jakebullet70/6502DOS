@@ -63,8 +63,9 @@ SOUND|Sound|On,Off|On
 ```
 
 - The about text scrolls up over black. A line that starts with `# ` is a heading in letters of double size, at most 18.
-  Each other line has at most 36 characters, and GAMEKIT does not wrap it. The text has at most 226 rows. A heading takes
-  2 rows, or 3 when it would start on an odd one. Space stops the text, and Up and Down move it.
+  Each other line has at most 36 characters, and GAMEKIT does not wrap it. The text has at most 226 rows. A line takes
+  2 rows, the second one blank, and an empty line 1. A heading takes 2, or 3 when it would start on an odd row. Space stops
+  the text, and Up and Down move it.
 - The game reads its `.DAT` file when it starts. `READ_OPTIONS` in MOONBASE is the example.
 
 ## The picture format
