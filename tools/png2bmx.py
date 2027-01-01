@@ -1,11 +1,15 @@
 """Make a BMX picture, the bitmap format of the Commander X16, from a PNG file.
 
     python tools/png2bmx.py IN.PNG OUT.BMX [--first N]
+    python tools/png2bmx.py IN.PNG OUT.BIN --raw
 
 The PNG has at most 16 colors, 8 bits a channel or 8-bit indexes, and no interlacing. Alpha is dropped.
 The BMX has 4 bits a pixel and is not compressed. Its colors go from N in VERA's palette, a multiple of
 16, by default 16: colors 0 to 15 are those of the text. VERA has 4 bits for each of red, green and blue,
 so two colors of the PNG can become one. Exit status 1 when the PNG cannot be used.
+
+With --raw the file has no header: the pixels, then 2 bytes a color. VLOAD of DOSBASIC takes a whole file, so
+it puts such a picture at video address 0. The colors are in the order of their red, green and blue.
 
 A BMX file is the header of 32 bytes, 2 bytes a color, then the pixels, row by row:
 
@@ -98,14 +102,19 @@ def main():
     parser.add_argument("png")
     parser.add_argument("bmx")
     parser.add_argument("--first", type=int, default=16)
+    parser.add_argument("--raw", action="store_true")
     arguments = parser.parse_args()
     if arguments.first % 16 or not 0 <= arguments.first <= 240:
         sys.exit("png2bmx: --first is a multiple of 16, 0 to 240")
     width, height, pixels = read_png(arguments.png)
     data = bmx(width, height, pixels, arguments.first)
+    count = data[10]
+    if arguments.raw:
+        start = 32 + 2 * count
+        data = data[start:] + data[32:start]
     with open(arguments.bmx, "wb") as out:
         out.write(data)
-    print("%s: %d by %d, %d colors, %d bytes" % (arguments.bmx, width, height, data[10], len(data)))
+    print("%s: %d by %d, %d colors, %d bytes" % (arguments.bmx, width, height, count, len(data)))
 
 
 if __name__ == "__main__":

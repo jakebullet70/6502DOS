@@ -12,7 +12,7 @@ and one rule of its own. None has a round eater with a mouth, ghosts with eyes, 
 | Name | The player | The chasers | Dots / power / bonus | Its own rule |
 |---|---|---|---|---|
 | MOONBASE | a rover in the halls of a moon base | aliens | ore / laser / crystal | The rover lays a mine behind it, 3 in each maze. |
-| BAD SECTOR | a repair tool on the tracks of a disk | bugs | stray bits / breakpoint / floppy | The bugs leave bad sectors, and the player cleans them again. |
+| GLITCH | a repair tool on the tracks of a disk | bugs | stray bits / breakpoint / floppy | The bugs leave bad sectors, and the player cleans them again. |
 | BUGHUNT | a debugger probe on a circuit board | 4 bugs | stray bits / breakpoint / floppy | The bugs drop bits back in the maze. |
 | GREMLINS | a repair robot in a machine | 4 gremlins | loose screws / wrench / gear | The gremlins break pipes, and the robot drives over a pipe to fix it. |
 | BOOKWORM | a worm in a library | librarians | letters / ink pot / golden book | Letters eaten in the right order spell a bonus word. |
@@ -23,12 +23,24 @@ and one rule of its own. None has a round eater with a mouth, ghosts with eyes, 
 | DEEP | a small submarine in a reef | eels and sharks | pearls / sonar / chest | The air runs down. |
 | LODE | a miner | cave spiders | gems / lantern oil / gold | The maze is dark but for a small lit area. |
 
-- BAD SECTOR and BUGHUNT are one idea with two looks. Other names for it: GLITCH, DEBUGGER, STRAY BITS,
-  CORE DUMP.
-- In BAD SECTOR, BUGHUNT and GREMLINS a chaser puts something back in a cell that it crosses, and the
+- GLITCH and BUGHUNT are one idea with two looks. Other names for it: DEBUGGER, STRAY BITS, CORE DUMP.
+- In GLITCH, BUGHUNT and GREMLINS a chaser puts something back in a cell that it crosses, and the
   count of what is left goes up.
 - Moonbase is also the name of a city-building game of 1990 for MS-DOS, and MoonBase Commander a game of
   2002. Other games have the name BOOKWORM. The other names have not been looked up.
+
+## Other games
+
+BAD SECTOR, in DOSBASIC, is a game like Minesweeper: the sectors of a disk, and how many bad ones are around each. A disk with
+all its good sectors read is saved, and the next one has more bad ones.
+
+- `C:\games\badsector` has the starter `BADSECTOR.BAS` and the game `BADSECTOR-GAME.BAS`. The source is
+  `card/source/basic/BADSECTOR.bas`, and `tools/bascut.py` makes the game from it, as for CHOMPJR.
+- `BADSECTOR-ART.BIN` has the picture of the game, the plates, the sprites and the colors. To make it from its PNG:
+  `python tools/png2bmx.py card/source/basic/BADSECTOR-GAME.PNG card/games/badsector/BADSECTOR-ART.BIN --raw`.
+- The program uses colors of the art by number, in the order of their red, green and blue. A color added to the PNG or taken out
+  changes the numbers: see `RECT`, `FRAME` and `PALETTE` 16 to 31 in the source.
+- Trap: `DOSBASIC` cuts a line of a program file at 80 characters, and gives no error.
 
 ## The shared program
 

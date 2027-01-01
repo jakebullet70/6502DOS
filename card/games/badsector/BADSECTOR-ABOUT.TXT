@@ -1,0 +1,71 @@
+# BAD SECTOR
+
+The phone rings at two in the
+morning. The only copy of everything
+is on one old hard disk, and the
+disk has begun to click.
+
+Somebody has to read it, sector by
+sector, before it dies. Somebody
+with a steady hand and a few spare
+heads.
+
+That is you. And when they hear of
+it, they bring you more disks.
+
+
+# HOW TO PLAY
+
+Left button    read a sector
+Right button   mark it as bad
+
+Arrows         move the frame
+Space          read
+Enter          mark
+Esc            leave the game
+
+Read all the good sectors, and the
+disk is saved. The next one has more
+bad ones.
+
+The number in a sector tells how
+many of the 8 around it are bad.
+The first one you read is always
+good, and so are those around it.
+
+Read a number that has all its marks
+around it, and the rest around it is
+read at once. Be sure of your marks.
+
+To read a bad sector crashes the
+head. With no head left, it is over.
+
+
+# POINTS
+
+Good sector            10
+Bad one, disk saved    20
+Each second left        5
+
+You have a second and a half for
+each sector of the disk. After that
+you can go on, with no points for
+time.
+
+
+# OPTIONS
+
+Disk size    80, 140 or 216 sectors
+Bad sectors  how many the first disk
+             has
+Heads        1, 2 or 3
+Sound        on or off
+
+
+# ABOUT
+
+Made for the Commander X16.
+Runs on 6502DOS.
+Written in BASIC. The title, the
+scores and the options are those of
+GAMEKIT, which any game can use.

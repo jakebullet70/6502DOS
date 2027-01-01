@@ -1,0 +1,4 @@
+SIZE|Disk size|Small,Medium,Large|Medium
+BAD|Bad sectors|Few,Normal,Many|Normal
+HEADS|Heads|1,2,3|3
+SOUND|Sound|On,Off|On

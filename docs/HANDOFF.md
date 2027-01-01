@@ -19,6 +19,21 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-01, BAD SECTOR, a game like Minesweeper in DOSBASIC, is made. It is committed:
+
+- `card/games/badsector` has the game, and `card/source/basic` the source `BADSECTOR.bas` and 3 PNG files. `docs/GAMES.md` tells how they
+  are made. GAMEKIT has its title, scores, options and about text. No asm and no ROM change, so no build.
+- The left button or Space reads a sector, the right button or Enter marks it. A number with all its marks reads the rest around it. The
+  first sector read and the 8 around it are good.
+- A bad sector costs a head. A saved disk leads to one with more bad sectors, at most 22%. The options are Disk size, Bad sectors, Heads
+  and Sound.
+- `tools/png2bmx.py` has `--raw`: no header, the pixels and then the colors, for `VLOAD`.
+- From `LOAD` to the first text 3.8 s, then 1.0 s. 71 sectors are read in 1.0 s, a large disk is made in 1.6 s.
+- Seen in x16emu: the numbers of 4 large disks checked by a script, a copy playing itself through 3 disks to the end of the game, reading
+  around a number with right and wrong marks, 14 disks in a row, 1 head, the new score in GAMEKIT. With key messages to the window: the
+  title, the options, the about text, play, marks, Esc, and the shell with its letters and colors.
+- Not seen: the mouse by hand, the sound by ear, real hardware.
+
 On 2027-01-01, RATRACE has its own rule, the levers and the doors, and its own 8 mazes. It is committed:
 
 - Each maze has a red and a yellow lever, and each lever has 2 doors of its color, one open and one shut. The rat pulls a lever when it runs
