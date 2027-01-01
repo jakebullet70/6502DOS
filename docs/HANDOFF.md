@@ -19,6 +19,16 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-01, CHOMPJR uses GAMEKIT. It is built and committed:
+
+- It has its own folder, `card/games/chompjr`: `CHOMPJR.CMD`, the short starter `CHOMPJR.BAS`, and the game, `CHOMPJR-GAME.BAS`, which was
+  `card/source/basic/CHOMPJR.bas`. `docs/GAMES.md` tells why there is a starter.
+- After GAME OVER it shows GAMEKIT's scores, and after Esc the title. `BASIC C:\games\chompjr\CHOMPJR-GAME.BAS` plays it without GAMEKIT,
+  with its own new game on Space.
+- It has no pictures, no options and no about text.
+- Seen in x16emu, with the copy of GAMEKIT that does not drop the keys typed ahead: 2 games to their end with a name for each score, then
+  the title and the end; Esc in 2 games; and the game on its own. Not seen: the keys by hand, the sound by ear, real hardware.
+
 On 2027-01-01, MSBASIC loads a program in half the time. It is built and committed:
 
 - `LE33D` in `MSBASIC/src/program.s` makes the links again from the line entered, not from the start of the program, 0 bytes.
@@ -31,7 +41,7 @@ On 2027-01-01, MSBASIC has `CHAIN`, GAMEKIT starts a game with a `.CMD`, and CHO
 
 - `CHAIN "name.COM"[,tail$]` runs a program in place of BASIC, 47 bytes of bank 2, 1806 bytes free. `MSBASIC/docs/changes.md` has it.
 - GAMEKIT starts `GAME.COM`, and without one the program of the first line of `GAME.CMD`. It does not run the script. `docs/GAMES.md` has it.
-- `card/source/basic/CHOMPJR.bas` has 3 lives, GAME OVER, and a new game with Space. It does not use GAMEKIT yet.
+- `card/source/basic/CHOMPJR.bas` has 3 lives, GAME OVER, and a new game with Space. It did not use GAMEKIT then.
 - Seen in x16emu: `CHAIN` with and without a tail and with a missing file, `NAME`, and 7 games in a row from a small BASIC game through
   `.CMD`, with a copy of GAMEKIT that does not drop the keys typed ahead. In CHOMPJR: 2 games to their end, Esc, the tunnel, the maze filled
   again, and 603 cells of the ghosts without a fault. Not seen: the arrow keys by hand, the sound by ear, real hardware.
