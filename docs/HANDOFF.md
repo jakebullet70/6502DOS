@@ -69,7 +69,39 @@ CHOMP is a working name:
   - Ctrl+C ends the game as Esc does, by `DOS.STOP_KEY(CATCH)`. In the mode ENDS it would end the program with its voices on.
 - **Trap.** `TURN_GHOST` can send an eaten ghost round in a ring for ever in a maze of another form. The checklist is at `MAKE_MAZE`. The 4
   mazes have been checked from every cell and every way: an eaten ghost is home in at most 31 cells.
-- Open: 6, a comparison on the Pi 4.
+- Step 6, the comparison with Chase Vault, is done on the PC. In x16emu R49 at its normal speed, Chase Vault ran on the stock ROM and then
+  CHOMP on `build/6502DOS.ROM`, 3 games of 45 s each, with random arrow keys sent to the window. Each picture was recorded and compared
+  with the one before it:
+
+  | | CHOMP | Chase Vault |
+  |---|---|---|
+  | Pictures in play | 6,229 | 5,199 |
+  | Pictures in play where nothing moved | 0 | 0 |
+  | CHOMP's own meter: peak, missed | 19% to 22%, 0 | none |
+
+  - Both games stop on purpose after a catch and at a new game. Those pictures are not counted as play.
+  - **Trap.** Arrow keys sent before Chase Vault starts go into BASIC's `LOAD` line and stop the start. Wait 3 s.
+- The same comparison by cycles: the cycles of each frame are counted in a scratch
+  copy of the core of `C:\dev\X16BareMetal`, with the same random arrow keys in both games, 3 runs each:
+
+  | | CHOMP | Chase Vault |
+  |---|---|---|
+  | Busy part of a frame, mean | 10.1% to 10.6% | 10.9% to 11.0% |
+  | 99 of 100 frames are at or below | 17% | 16% |
+  | The longest frame in play | 21% | 28% |
+  | Frames missed in play | 0 | 0 |
+  | Frames that stand still or are nearly full | 8 at each new maze | 1 at 96%, 3 times a run, as many as the lives lost |
+  | Steps of the sprites | 1 or 2 pixels a frame | 1 pixel a frame |
+
+  - CHOMP writes its sprites before VERA draws the first line of the maze, so no step is shown late.
+  - The time of CHOMP has its own frame meter in it. Chase Vault has none.
+  - The kit for the Pi is `build/pi-compare`, which git ignores: `CHASE.IMG` starts Chase Vault by itself on the stock ROM, `CHOMP.IMG` is the
+    card of this build, and `r49/rom.bin` and `6502dos/rom.bin` are the two ROMs. Both games start and take keys in X16MetalCircle's
+    Pi 3 kernel in QEMU. QEMU says nothing about the speed of the Pi.
+  - On the Pi 4, "Log" in F12, System writes `x16/temp.csv` with a line each 10 s. `late frames`, `repeated frames`, `not drawn` and `sound
+    gaps` are the columns to compare. **Trap.** While the picture moves, the log reaches the card after 10 minutes only. Open F12 for
+    10 s after each game.
+  - The Pi 4 was not tested.
 - The game to compare with is Chase Vault 1.0 by SlithyMatt, in `C:\8bitProgramming\chasevault\game`. It runs on the stock ROM R49 only. It is
   GPL-3.0, and 6502DOS is MIT: take no code and no pictures from it.
 - Seen in x16emu, on a scratch copy of the card, with a script in place of the keys: each part of step 4, and the meter at 13% to 18%
@@ -77,7 +109,7 @@ CHOMP is a working name:
   right in each frame, and the dots left are right at each restart. They have 61 catches and 71 ghosts eaten. The pictures take 37 ticks at the start, and a maze 9.
 - Seen in x16emu for step 5, with a script in place of the keys and each voice recorded to a WAV file by itself: every sound has its pitch
   and its length, and all voices are quiet after the end. The peak of the meter is 20% with 0 missed. Nobody has listened to it.
-  Not tested: steps 3 to 5 with the keyboard, Ctrl+C in the game, and the Pi.
+  The arrow keys work in x16emu, in QEMU and in the PC core. Not tested: Ctrl+C in the game, and the Pi 4.
 - `CHOMP.SYB` has the short form of DIM in 32 lines, and the program is the same byte for byte. It does not compile without
   `sm_dim_shared_type`, which is committed.
 - CHOMP has no topic in `HELP.HLP` and does not take `-?`. README says that `C:\games` is empty. A release would hold CHOMP as it is.
