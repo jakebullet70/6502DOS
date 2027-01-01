@@ -19,6 +19,22 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-01, `NETTIME` on X16MetalCircle (F45), built, tested on the PC, committed:
+
+- `READ_TIME` in `src/scom/NETTIME.UXB` also reads `Jan  1 15:05:09.12`, the answer of X16MetalCircle to `ATI7`. The hours are 0 to 23.
+- This form has no year. `FIND_YEAR` takes the year that puts the date nearest to the date of the RTC. With the RTC before 2026,
+  `NETTIME` prints `No time: the clock has no year`.
+- Tested in X16MetalCircle's Pi 3 kernel in QEMU, without a network and with the date set in its F12 menu: a wrong date and hour of the
+  RTC, 31 December to 1 January and back, midnight, noon, a day below 10, `SILENT`, no time yet, and the RTC in 2000. All are right.
+  The form with the year was not run. It is right in a copy of the logic by hand, with 60 sample answers of both forms.
+- Not tested: the Pi 4, and the time from a time server. `NETSTAT` there prints `No network: the card has no address` without a network.
+- `NETTIME.SCOM` is 3808 bytes, 3099 before. No asm, and the ROM is the same.
+- X16MetalCircle sets the RTC from the network by itself, once a minute. It stops when a program sets the date or the hour, as `NETTIME`
+  does, until the Pi starts again: `rtc_user_set` in its `x16core/rtc.c`. The date of its F12 menu does not reach the X16 then either.
+- Before the Pi has the time, `ATI7` there gives the time since the start, `00:01:23.45`. `NETTIME` prints `the card cannot tell it`.
+- `docs/PLAN.md` line 1096 still says that NETTIME reads one form only.
+- The build with `--card`, one program stale: 4.40 s, outer 4.63 s.
+
 On 2026-12-30, smaller code from the compiler, on the branch `compiler-size-speed`:
 
 - The user asked for S14, S16, S17 and S18 of `docs/TODO.md`, one commit each.
