@@ -346,6 +346,19 @@ Commands.
 - F22. ZIP and UNZIP: no date restore, no `-t` test, no delete or update, one compression form.
 - F23. XT: no attributes, a copy takes today's date, move is files only, no folder copy, no
   drive change, no hex view, no look inside an archive.
+- F44. XT: the mouse. `lib/VERA.SYI`, which XT includes, has `MOUSE` and `MOUSE_READ`, and the main loop
+  polls with `GETEXTKEY`, so the kernel does not change. The cell is `MOUSE_X / 8`, `MOUSE_Y / 16`.
+  Four steps; the sizes are estimates:
+  - Step 1, 500 to 900 bytes: the pointer. The left button highlights a folder or a file and gives its
+    pane the focus. The wheel moves the highlight.
+  - Step 2, 300 to 600 bytes: a click on `+` or `-`, or a double click on a folder, expands or
+    collapses it. The right button flips a file's tag. A double click on a file runs VIEW.
+  - Step 3, 500 to 900 bytes: a click on a command of rows 28 and 29, also with Ctrl or Alt held.
+  - Step 4, the largest: the answers of the prompts, `PICK_FOLDER` and `PICK_HISTORY`. These wait in
+    `WAITKEY` and `GUI.INPUT2`, which do not read the mouse.
+  - Trap: `exit` turns the mouse off, so a child leaves XT without one. `RUN_CHILD` turns it off before
+    `EXEC` and on after it. The pointer is then in the middle of the screen.
+  - With no mouse, `MOUSE` sets error 21, and XT runs with the keys alone.
 - F45. The network programs on X16MetalCircle, the new emulator for the Pi. `NETTIME` reads
   the answer of `ATI7` there, `Dec 29 15:05:09.12`, and takes the year from the RTC. It passes
   in the emulator's Pi 3 kernel in QEMU. Open: `NETTIME` on the Pi 4, and `NETSTAT` with a network. It
