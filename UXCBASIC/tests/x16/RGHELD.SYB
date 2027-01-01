@@ -1,0 +1,22 @@
+' RGHELD: KEYS.SYI included in a region, and HELD_KEYS called from there. Its key handler stays in
+' low RAM: PRESS calls it as the KERNAL's IRQ does, with RAM bank 0.
+#INCLUDE "CHECK.SYI"
+#REGION_SLOT 1
+#INCLUDE "KEYS.SYI"
+DIM KEY AS UWORD
+
+SUB HELD()
+  PRINT "START"; KEYS.HELD_KEYS()
+  PRESS($59)                            ' Right
+  PRINT "RIGHT"; KEYS.HELD_KEYS()
+  PRESS($3D)                            ' Space
+  PRINT "BOTH"; KEYS.HELD_KEYS()
+  PRESS($59 OR $80)
+  PRESS($3D OR $80)
+  PRINT "NONE"; KEYS.HELD_KEYS()
+  KEY = GETEXTKEY()
+  PRINT "KEY"; KEY = KEYS.KEY_RIGHT; KEYMODS(); GETEXTKEY()
+END SUB
+#REGION_SLOT 0
+
+HELD()

@@ -120,7 +120,7 @@ with UXC as it is now.
 | plain text, `- ` items | wrapped to 76 columns |
 | a ``` fence | dimmed code lines, what X exports |
 | `[[Topic title]]` | a cross reference and a SEE ALSO row |
-| `[[NAME.UXB]]` | a link to `examples/NAME.UXB` |
+| `[[NAME.SYB]]` | a link to `examples/NAME.SYB` |
 
 MKHELP.PY stops on any character outside printable ASCII. Write `--` or a new sentence, never an
 em dash; no curly quotes.

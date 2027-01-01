@@ -1,0 +1,25 @@
+' TEDROWS -- a screen of 30 rows
+#INCLUDE "SESSION.SYI"
+ASM
+    phx
+    lda #1
+    clc
+    jsr $FF5F
+    plx
+END ASM
+USER.ECHO_MODE = 0
+PRINT CHR$(15);
+USER.SEES("the start")
+USER.PRESSES(USER.KEY_DOWN$, 28)
+USER.SEES("the last row")
+USER.TYPES(USER.KEY_DOWN$)
+USER.SEES("one row up")
+USER.TYPES(USER.KEY_PGDN$)
+USER.SEES("page down")
+USER.TYPES(USER.KEY_F1$)
+USER.SEES("the help")
+USER.TYPES(" " + USER.KEY_PGUP$)
+USER.SEES("page up")
+USER.QUITS(!"\17")
+USER.OPENS("T/LONG")
+' #PROGRAM TED.SYB

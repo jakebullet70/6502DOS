@@ -1,0 +1,146 @@
+'=============================================================================================
+' -- Callable Commandlet -----> NETTIME [SILENT]
+' -- Sets the RTC to the time of the network, and prints one of these lines:
+' --     Clock set to 2026-12-29 15:05:09
+' --     No time: no network card
+' --     No time: the card does not answer
+' --     No time: a connection is open
+' --     No time: the card cannot tell it
+' --     No time: the card has none yet
+' --     No time: the clock has no year
+' -- The card is the TexElec Serial & ESP32 Network Card at $9FE0, or an emulated one. It asks a
+' -- time server by itself, and gives the time in its own time zone.
+' -- NETTIME reads the time in the form 12/29/2026 3:05:09pm, the card's default, and in the form
+' -- Dec 29 15:05:09.12 of X16MetalCircle. The second form has no year. NETTIME takes the year that
+' -- puts the date nearest to the date of the RTC.
+' -- With a connection open the modem takes no commands.
+' -- Sets P1$ to the date, 2026-12-29, and P2$ to the time, 15:05:09. Both are empty strings when
+' -- the clock is not set.
+' -- SILENT, in capitals, prints nothing.
+' -- Exit code 0 with the clock set, and 1 otherwise.
+' -- -H or -? as the first parameter runs HELP NETTIME.
+' --
+' -- From a script:
+' --     NETTIME SILENT
+' --     IF P1$ <> "" PRINT "The date is " + P1$
+'=============================================================================================
+#INCLUDE "DOS.SYI"
+#INCLUDE "HEAP.SYI"
+#INCLUDE "SCOM.SYI"
+#INCLUDE "ARGS.SYI"
+#INCLUDE "NETCARD.SYI"
+' A card that has no time from its server counts from an earlier year.
+CONST FIRST_YEAR AS UWORD = 2026
+' The character after each number of the time but the last, which has a or p after it.
+CONST SEPARATORS$ = "// ::"
+CONST MONTH_NAMES$ = "JanFebMarAprMayJunJulAugSepOctNovDec"
+
+' The month, the day, the year, the hours, the minutes and the seconds. The hours are 1 to 12, and 0
+' to 23 with NO_YEAR.
+DIM FIELDS(6) AS UWORD, FIELD_COUNT AS UBYTE, NUMBER AS UWORD
+DIM CODE AS UBYTE, HOURS AS UBYTE, AFTERNOON AS UBYTE
+' 1 when the time has the name of the month and no year.
+DIM NO_YEAR AS UBYTE
+' The last 3 letters, and their place in MONTH_NAMES$.
+DIM LETTERS AS STRING * 3, PLACE AS UBYTE
+
+' The number as 2 digits, with a 0 in front below 10.
+FUNCT TWO_DIGITS(VALUE AS UBYTE) AS STRING
+  RETURN RIGHT$("0" + MID$(STR$(VALUE), 2), 2)
+END FUNCT
+
+' Prints why there is no time and ends with exit code 1.
+SUB NO_TIME(TEXT$ AS CONST)
+  HEAP.SYS_STRINGS_SET(SLOT_P1, "")
+  HEAP.SYS_STRINGS_SET(SLOT_P2, "")
+  IF SILENT = 0 THEN PRINT "No time: "; TEXT$
+  END 1
+END SUB
+
+' Reads the answer to its end and puts the time in FIELDS and AFTERNOON. FIELD_COUNT is 6 when the
+' answer has one. A character that does not fit starts the time again, so the echo is passed.
+' With NO_YEAR it leaves the year of FIELDS as it is.
+SUB READ_TIME()
+  FIELD_COUNT = 0
+  NUMBER = 0
+  LETTERS = "   "
+  CODE = CARD_BYTE()
+  DO WHILE CODE <> 0
+    IF FIELD_COUNT < 6 THEN
+      IF CODE >= ASC("0") AND CODE <= ASC("9") THEN
+        NUMBER = NUMBER * 10 + CODE - ASC("0")
+      ELSEIF CODE >= ASC("A") AND FIELD_COUNT < 5 THEN
+        LETTERS = RIGHT$(LETTERS + CHR$(CODE), 3)
+        PLACE = INSTR(MONTH_NAMES$, LETTERS)
+        NUMBER = 0
+        FIELD_COUNT = 0
+        IF PLACE <> 0 THEN
+          FIELDS(0) = PLACE / 3 + 1
+          FIELD_COUNT = 1
+          NO_YEAR = 1
+        END IF
+      ELSEIF CODE = ASC(" ") AND FIELD_COUNT = 1 AND NO_YEAR = 1 THEN
+        ' A day below 10 has 2 spaces in front.
+        IF NUMBER <> 0 THEN
+          FIELDS(1) = NUMBER
+          NUMBER = 0
+          FIELD_COUNT = 3
+        END IF
+      ELSE
+        IF FIELD_COUNT = 0 THEN NO_YEAR = 0
+        FIELDS(FIELD_COUNT) = NUMBER
+        NUMBER = 0
+        IF FIELD_COUNT = 5 AND NO_YEAR = 1 THEN
+          FIELD_COUNT = 0
+          IF CODE = ASC(".") THEN FIELD_COUNT = 6
+        ELSEIF FIELD_COUNT = 5 THEN
+          FIELD_COUNT = 0
+          AFTERNOON = 0
+          IF CODE = ASC("p") THEN AFTERNOON = 1
+          IF CODE = ASC("a") OR CODE = ASC("p") THEN FIELD_COUNT = 6
+        ELSEIF CODE = ASC(MID$(SEPARATORS$, FIELD_COUNT + 1)) THEN
+          FIELD_COUNT = FIELD_COUNT + 1
+        ELSE
+          FIELD_COUNT = 0
+        END IF
+      END IF
+    END IF
+    CODE = CARD_BYTE()
+  LOOP
+END SUB
+
+' Puts the year in FIELDS, from the date of the RTC.
+SUB FIND_YEAR()
+  DOS.GETDATE()
+  IF DOS.YEAR < FIRST_YEAR THEN NO_TIME("the clock has no year")
+  FIELDS(2) = DOS.YEAR
+  IF FIELDS(0) + 6 < DOS.MONTH THEN FIELDS(2) = DOS.YEAR + 1
+  IF FIELDS(0) > DOS.MONTH + 6 THEN FIELDS(2) = DOS.YEAR - 1
+END SUB
+
+ARGS.HELP_SWITCH("NETTIME")
+IF HEAP.SYS_STRINGS_GET(SLOT_P1) = "SILENT" THEN SILENT = 1
+IF CARD_THERE() = 0 THEN NO_TIME("no network card")
+IF CONNECTION_OPEN() THEN NO_TIME("a connection is open")
+ASK_CARD(ASC("7"))
+READ_TIME()
+IF CARD_SILENT() THEN NO_TIME("the card does not answer")
+IF FIELD_COUNT <> 6 THEN NO_TIME("the card cannot tell it")
+HOURS = FIELDS(3)
+IF NO_YEAR THEN
+  FIND_YEAR()
+ELSE
+  IF FIELDS(2) < FIRST_YEAR THEN NO_TIME("the card has none yet")
+  IF HOURS = 12 THEN HOURS = 0
+  IF AFTERNOON THEN HOURS = HOURS + 12
+END IF
+DOS.SETDATE(FIELDS(2), FIELDS(0), FIELDS(1))
+IF DOS.ERROR <> 0 THEN NO_TIME("the card cannot tell it")
+DOS.SETTIME(HOURS, FIELDS(4), FIELDS(5))
+IF DOS.ERROR <> 0 THEN NO_TIME("the card cannot tell it")
+DOS.GETDATE()
+DOS.GETTIME()
+HEAP.SYS_STRINGS_SET(SLOT_P1, MID$(STR$(DOS.YEAR), 2) + "-" + TWO_DIGITS(DOS.MONTH) + "-" + TWO_DIGITS(DOS.DAY))
+HEAP.SYS_STRINGS_SET(SLOT_P2, TWO_DIGITS(DOS.HOURS) + ":" + TWO_DIGITS(DOS.MINUTES) + ":" + TWO_DIGITS(DOS.SECONDS))
+IF SILENT = 0 THEN PRINT "Clock set to "; HEAP.SYS_STRINGS_GET(SLOT_P1); " "; HEAP.SYS_STRINGS_GET(SLOT_P2)
+END 0

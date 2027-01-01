@@ -1,0 +1,94 @@
+' DOSENDS -- Ctrl+C with STOP.ENDS ends the program, and BASIC has its vectors back
+#INCLUDE "CHECK.SYI"
+#INCLUDE "DOS.SYI"
+#INCLUDE "KEYS.SYI"
+#INCLUDE "CONS.SYI"
+DIM K AS UWORD, I AS UBYTE, F AS UWORD
+DIM L AS STRING * 9, ZERO AS UWORD
+' The case to run, from BASIC: POKE 1024.
+DIM CHOICE AS UBYTE AT $0400
+SUB DEEP(N AS UBYTE)
+  DIM M AS UBYTE
+  Q3(120, 3, 98)
+  M = WAITKEY()
+  PRINT "GOT"; M; N + WAITKEY() * 2
+END SUB
+SUB LEAVE()
+  PRINT "LEAVE"
+  END
+END SUB
+' Sends the output of the KERNAL to handle H.
+SUB OUT_TO(H AS UBYTE)
+  ASM
+    phx
+    ldx @H
+    jsr $FFC9
+    plx
+  END ASM
+END SUB
+PRINT "CASE"; CHOICE
+IF CHOICE > 0 THEN DOS.STOP_KEY(DOS.STOP.ENDS)
+SELECT CASE CHOICE
+    ' a key, Ctrl+C at GETKEY
+  CASE 1
+    Q3(97, 3, 98)
+    WANT(GETKEY(), 97, 1)
+    PRINT "HERE";
+    K = GETKEY()
+    PRINT "NOT REACHED"; K
+    ' Ctrl+2 is not Ctrl+C, at GETEXTKEY
+  CASE 2
+    Q3($8F, 3, 3)
+    WANT(GETEXTKEY(), 768, 1)
+    K = GETEXTKEY()
+    PRINT "NOT REACHED"; K
+    ' WAITKEY in a SUB
+  CASE 3
+    DEEP(5)
+    ' HELD_KEYS
+  CASE 4
+    Q1(3)
+    K = KEYS.HELD_KEYS()
+    PRINT "NOT REACHED"; K
+    ' the output in a file
+  CASE 5
+    F = OPEN("OUT.TXT", O.WRITE)
+    Q1(3)
+    I = F
+    OUT_TO(F)
+    K = GETKEY()
+    PRINT "NOT REACHED"; K
+    ' another RAM bank
+  CASE 6
+    POKE 0, 7
+    Q1(3)
+    K = GETKEY()
+    PRINT "NOT REACHED"; K
+    ' END in a SUB
+  CASE 7
+    LEAVE()
+    ' an error
+  CASE 8
+    K = 5 / ZERO
+    PRINT "NOT REACHED"; K
+    ' CON_EDIT
+  CASE 9
+    Q3(97, 3, 98)
+    K = DOS.CON_EDIT(L)
+    PRINT "NOT REACHED"; K
+    ' API_CON_STATUS
+  CASE 10
+    Q3(97, 3, 98)
+    SYS DOS.API_CON_STATUS
+    WANT(DOS.REG_A, 255, 3)
+    WANT(GETKEY(), 97, 4)
+    PRINT "HERE";
+    SYS DOS.API_CON_STATUS
+    PRINT "NOT REACHED"
+    ' STOP.OFF, and the end of the program
+  CASE 11
+    DOS.STOP_KEY(DOS.STOP.OFF)
+    Q1(3)
+    WANT(GETKEY(), 3, 5)
+    RESULT()
+END SELECT

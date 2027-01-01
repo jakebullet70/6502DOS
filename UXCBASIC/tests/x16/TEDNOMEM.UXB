@@ -1,5 +1,0 @@
-' TEDNOMEM -- a file for which there are too few RAM banks
-#INCLUDE "SESSION.UXI"
-USER.LEAVES_BANKS(2)
-USER.OPENS("T/BIG", 1)
-' #PROGRAM TED.UXB

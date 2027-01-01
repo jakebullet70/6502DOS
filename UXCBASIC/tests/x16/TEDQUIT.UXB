@@ -1,8 +1,0 @@
-' TEDQUIT -- N to Save changes leaves the file as it was
-#INCLUDE "SESSION.UXI"
-USER.TYPES("changed")
-USER.SEES("the changed text")
-USER.QUITS(!"\17N")
-USER.FINDS("T/DOS.TXT")
-USER.OPENS("T/DOS.TXT")
-' #PROGRAM TED.UXB

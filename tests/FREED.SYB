@@ -1,0 +1,35 @@
+' FREED: a full card finds every cluster of a deleted file again. FREED.PY makes the card: clusters
+' of 512 bytes, 2 to 300, and TORN.BIN at 245 and 246, a file whose chain ends in a 0. The 12
+' clusters of ROOM.BIN are 245 to 256, so their numbers pass a multiple of 256.
+#INCLUDE "DOS.SYI"
+DIM HANDLE AS UWORD, COUNT AS UWORD, TOTAL AS UWORD, BUFFER(512) AS UBYTE
+
+' Creates the file at PATH and writes to it until it has LIMIT bytes or the card is full.
+SUB FILL(PATH AS STRING, LIMIT AS UWORD)
+  HANDLE = DOS.CREATE_FILE(PATH, 0)
+  PRINT PATH; " E"; DOS.ERROR;
+  TOTAL = 0
+  DO
+    COUNT = DOS.WRITE_FILE(HANDLE, @BUFFER, 512)
+    TOTAL = TOTAL + COUNT
+  LOOP UNTIL COUNT < 512 OR TOTAL >= LIMIT
+  DOS.CLOSE_FILE(HANDLE)
+  DOS.DISKFREE(0)
+  PRINT " BYTES"; TOTAL; " FREE"; DOS.FREE_LOW
+END SUB
+
+SUB REMOVE(PATH AS STRING)
+  DOS.DELETE(PATH)
+  PRINT "DELETE "; PATH; " E"; DOS.ERROR
+END SUB
+
+REMOVE("TORN.BIN")
+FILL("ROOM.BIN", 6144)
+FILL("REST.BIN", 60000)
+REMOVE("ROOM.BIN")
+FILL("ONE.BIN", 60000)
+REMOVE("ONE.BIN")
+FILL("TWO.BIN", 60000)
+' The file is emptied, then filled again.
+FILL("TWO.BIN", 60000)
+PRINT "END"

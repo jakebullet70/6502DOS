@@ -1,8 +1,0 @@
-' TEDMAC -- lines that end in CR alone are saved with CR LF
-#INCLUDE "SESSION.UXI"
-USER.SEES("the file")
-USER.TYPES(!"\19")
-USER.QUITS(!"\17")
-USER.FINDS("T/MAC.TXT")
-USER.OPENS("T/MAC.TXT")
-' #PROGRAM TED.UXB

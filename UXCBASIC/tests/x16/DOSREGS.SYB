@@ -1,0 +1,119 @@
+' DOSREGS -- REG_GET with settings that REG_SET does not write
+#INCLUDE "CHECK.SYI"
+#INCLUDE "DOS.SYI"
+#INCLUDE "FILECHECK.SYI"
+DIM T$ * 255, U$ * 255, LEFT_OVER$ * 40
+' TEXT$ must be GOOD and the error CODE.
+SUB SAY(TEXT$ AS CONST, GOOD$ AS CONST, CODE AS UBYTE, WHERE AS UWORD)
+  WANT(DOS.ERROR, CODE, WHERE)
+  IF TEXT$ = GOOD$ THEN RETURN
+  FAULTS = FAULTS + 1
+  PRINT "BAD"; WHERE; LEN(TEXT$); LEN(GOOD$); " ["; LEFT$(TEXT$, 60); "]"
+END SUB
+SUB ASK(KEY$ AS CONST, GOOD$ AS CONST, CODE AS UBYTE, WHERE AS UWORD)
+  T$ = KEY$
+  U$ = "none"
+  LEFT_OVER$ = DOS.REG_GET(T$, U$)
+  SAY(LEFT_OVER$, GOOD$, CODE, WHERE)
+  IF T$ <> KEY$ OR U$ <> "none" THEN WANT(1, 0, WHERE + 1000)
+END SUB
+' Adds TEXT$ to BUFFER at N.
+SUB ADD(TEXT$ AS CONST)
+  DIM K AS UBYTE
+  IF LEN(TEXT$) = 0 THEN RETURN
+  FOR K = 1 TO LEN(TEXT$)
+    BUFFER(N) = ASC(MID$(TEXT$, K, 1))
+    N = N + 1
+  NEXT
+END SUB
+SUB ZERO()
+  BUFFER(N) = 0
+  N = N + 1
+END SUB
+SUB STORE()
+  F = DOS.CREATE_FILE("/SYS/6502DOS.REG", 0)
+  WANT(DOS.ERROR, 0, 900)
+  IF N > 0 THEN WANT(DOS.WRITE_FILE(F, @BUFFER, N), N, 901)
+  DOS.CLOSE_FILE(F)
+  WANT(DOS.ERROR, 0, 902)
+  N = 0
+END SUB
+N = 0
+STORE()                                      ' empty
+ASK("KEY", "none", 2, 1)
+ADD("6502REG")
+STORE()
+ASK("KEY", "none", 2, 2)
+ADD("6502REG2KEY=1")
+ZERO()
+ZERO()
+STORE()
+ASK("KEY", "none", 2, 3)
+ADD("6502REG1")
+STORE()
+ASK("KEY", "none", 2, 4)
+ADD("6502REG2A=1")
+ZERO()
+ADD("KEY=2")
+ZERO()
+ZERO()
+STORE()
+ASK("KEY", "none", 2, 20)
+ADD("A=1")
+ZERO()
+ADD("KEY=2")
+ZERO()
+ZERO()
+STORE()
+ASK("KEY", "none", 2, 21)
+ADD("6502REG1")
+ZERO()
+ADD("KEY=1")
+ZERO()
+STORE()
+ASK("KEY", "none", 2, 5)
+ADD("6502REG1A=2")
+ZERO()
+ADD("KEY=CUT")
+STORE()                                      ' the file ends in the value
+ASK("KEY", "CUT", 0, 6)
+ADD("6502REG1A=2")
+ZERO()
+ADD("KEY")
+STORE()                                      ' and in the name
+ASK("KEY", "none", 2, 7)
+ADD("6502REG1key=low")
+ZERO()
+ADD("=EMPTY")
+ZERO()
+ADD("KEY=UP")
+ZERO()
+ADD("KEY=SECOND")
+ZERO()
+ZERO()
+STORE()
+ASK("KEY", "UP", 0, 8)
+' a value of 300, cut at 255, and a name of 300
+ADD("6502REG1LONG=")
+FOR I = 1 TO 300
+  BUFFER(N) = 33 + I MOD 90
+  N = N + 1
+NEXT
+ZERO()
+FOR I = 1 TO 300
+  BUFFER(N) = 75
+  N = N + 1
+NEXT
+ADD("=1")
+ZERO()
+ADD("KEY=AFTER")
+ZERO()
+ZERO()
+STORE()
+ASK("KEY", "AFTER", 0, 9)
+T$ = DOS.REG_GET("LONG", "?")
+WANT(LEN(T$), 255, 10)
+WANT(ASC(MID$(T$, 255, 1)), 33 + 255 MOD 90, 11)
+DOS.DELETE("/SYS/6502DOS.REG")
+ASK("KEY", "none", 2, 12)
+RESULT()

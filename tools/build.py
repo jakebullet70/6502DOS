@@ -14,9 +14,9 @@ with src/asm/rom.cfg into build/6502DOS.ROM, ROM banks 0, 1 and 5, and copies LI
 beside it. MSBASIC's 6502dos target, MSBASIC/src/msbasic.s with MSBASIC/src/6502dos.cfg, is
 ROM bank 2, appended to the image; its labels are build/MSBASIC.LBL. MSBASIC/src/6502dos_com.s
 assembles to build/bas/BASIC.COM, which starts it. ROM banks 3 and 4, appended next, are the
-one src/bank3/NAME.UXB, which sets #ORG $C000 and #ROMBANKS 3, 4, compiled and linked with
+one src/bank3/NAME.SYB, which sets #ORG $C000 and #ROMBANKS 3, 4, compiled and linked with
 src/bank3/bank.s and bank.cfg; src/bank3/stub.s assembles to build/bas/NAME.COM, which starts
-it. Bank 5, the table library, follows bank 4. ROM banks 6, 7 and 8 are src/bank6/XBASE.UXB, with
+it. Bank 5, the table library, follows bank 4. ROM banks 6, 7 and 8 are src/bank6/XBASE.SYB, with
 #ROMBANKS 6, 7, 8, built the same way to build/bas/XBASE.COM. ca65 and ld65 come from tools/cc65/bin only. Includes are found in src/asm and build/gen. The map is
 build/6502DOS.MAP, the label file build/6502DOS.LBL, and each listing build/obj/NAME.LST.
 MSBASIC's map is build/MSBASIC.MAP. tools/romspace.py prints the free bytes of each bank and RAM
@@ -24,19 +24,19 @@ area once the banks are built, and the change since the last build.
 build/TEST.ROM is the same image with boot_shell cleared: it boots to the monitor, not the shell.
 
 UXCBASIC/tpl/MKTPL.PY rebuilds the template tables when a UXCBASIC/tpl or UXCBASIC/tpl/UXDOS
-.ASM file is newer than UXCBASIC/tpl/UXDOS/UXC.TPL.BIN. Each src/bas/NAME.UXB compiles to
+.ASM file is newer than UXCBASIC/tpl/UXDOS/UXC.TPL.BIN. Each src/bas/NAME.SYB compiles to
 build/bas/NAME.COM with tools/uxb.py when the COM file is older than the source, than a file it
-includes, than the template table or than pyuxc. Each src/scom/NAME.UXB, a
+includes, than the template table or than pyuxc. Each src/scom/NAME.SYB, a
 commandlet, compiles the same way to card/sys/NAME.SCOM, a long name on the card. Each
-src/dos/NAME.UXB, a DOS utility, compiles to
+src/dos/NAME.SYB, a DOS utility, compiles to
 card/sys/NAME.COM, and each src/dos/NAME.TXT and NAME.HLP is copied to card/sys, with
 card/sys/HELP.IDX, the index of HELP.HLP that HELP -R writes. card/sys/xbase/HELPXBASE.HLP gets
 card/sys/xbase/HELPXBASE.IDX, the index that HELPXBASE -R writes, and
 card/sys/basic/HELPBAS.HLP gets card/sys/basic/HELPBAS.IDX, the index that HELPBAS -R writes.
 tools/uxchelp.py writes card/sys/sysbas/HELPSYSBAS.HLP from UXCBASIC/help/UXC-HELP.md, and it gets
 card/sys/sysbas/HELPSYSBAS.IDX, the index that HELPSYSBAS -R writes. Each
-src/utils/FOLDER/NAME.UXB, a utility, compiles to card/sys/NAME.COM, and the files of
-src/utils/FOLDER are copied to card/source/sysbas/FOLDER. Each test named in SHOWN_TESTS, tests/NAME.UXB,
+src/utils/FOLDER/NAME.SYB, a utility, compiles to card/sys/NAME.COM, and the files of
+src/utils/FOLDER are copied to card/source/sysbas/FOLDER. Each test named in SHOWN_TESTS, tests/NAME.SYB,
 compiles to card/sys/NAME.COM as well. CMDSHELL.COM, ROMSHELL.COM and BASIC.COM are copied to card/sys.
 
 The folder card is the whole card, and git tracks all of it but its empty folders and card/sys/temp.
@@ -153,8 +153,8 @@ def make_templates():
 
 def targets():
     """Each program the build makes, as (name, group, source, program), in build order. Groups:
-    bas, src/bas/NAME.UXB to build/bas/NAME.COM; scom, src/scom/NAME.UXB to card/sys/NAME.SCOM;
-    dos, src/dos/NAME.UXB to card/sys/NAME.COM; sys, themes and xbase, src/utils/FOLDER/NAME.UXB
+    bas, src/bas/NAME.SYB to build/bas/NAME.COM; scom, src/scom/NAME.SYB to card/sys/NAME.SCOM;
+    dos, src/dos/NAME.SYB to card/sys/NAME.COM; sys, themes and xbase, src/utils/FOLDER/NAME.SYB
     to card/sys, card/sys/themes or card/sys/xbase; trial, TRIAL_PROGRAMS of dos, sys and themes
     to card/source/sysbas/NAME; test, SHOWN_TESTS to card/sys; rom, the programs in ROM banks,
     made only by a full build, with their stubs in build/bas."""
@@ -168,17 +168,17 @@ def targets():
             else:
                 found.append((name, group, source, os.path.join(folder, name + extension)))
 
-    add("bas", sorted(glob.glob(os.path.join(BAS, "*.UXB"))), BAS_OUT, ".COM")
-    add("scom", sorted(glob.glob(os.path.join(SCOM, "*.UXB"))), SYS_OUT, ".SCOM")
-    add("dos", sorted(glob.glob(os.path.join(UTILITIES, "*.UXB"))), SYS_OUT, ".COM")
-    for source in sorted(glob.glob(os.path.join(UTILS, "*", "*.UXB"))):
+    add("bas", sorted(glob.glob(os.path.join(BAS, "*.SYB"))), BAS_OUT, ".COM")
+    add("scom", sorted(glob.glob(os.path.join(SCOM, "*.SYB"))), SYS_OUT, ".SCOM")
+    add("dos", sorted(glob.glob(os.path.join(UTILITIES, "*.SYB"))), SYS_OUT, ".COM")
+    for source in sorted(glob.glob(os.path.join(UTILS, "*", "*.SYB"))):
         name = os.path.splitext(os.path.basename(source))[0].upper()
         group = "themes" if name in THEME_PROGRAMS else "xbase" if name in XBASE_PROGRAMS else "sys"
         add(group, [source], os.path.join(SYS_OUT, group) if group != "sys" else SYS_OUT, ".COM")
-    add("test", [os.path.join(ROOT, "tests", name + ".UXB") for name in SHOWN_TESTS], SYS_OUT, ".COM")
+    add("test", [os.path.join(ROOT, "tests", name + ".SYB") for name in SHOWN_TESTS], SYS_OUT, ".COM")
     found.append(("BASIC", "rom", os.path.join(MSBASIC_SRC, "msbasic.s"), os.path.join(BAS_OUT, "BASIC.COM")))
     for first in (3, 6):
-        add("rom", sorted(glob.glob(os.path.join(ROOT, "src", "bank%d" % first, "*.UXB"))), BAS_OUT, ".COM")
+        add("rom", sorted(glob.glob(os.path.join(ROOT, "src", "bank%d" % first, "*.SYB"))), BAS_OUT, ".COM")
     return found
 
 
@@ -194,13 +194,13 @@ def compile_group(*groups):
 
 
 def compile_bas():
-    """Compile each src/bas/NAME.UXB whose COM file is missing or older. Return the COM paths."""
+    """Compile each src/bas/NAME.SYB whose COM file is missing or older. Return the COM paths."""
     os.makedirs(BAS_OUT, exist_ok=True)
     return compile_group("bas")
 
 
 def compile_scom():
-    """Compile each src/scom/NAME.UXB to card/sys/NAME.SCOM and each src/dos/NAME.UXB to
+    """Compile each src/scom/NAME.SYB to card/sys/NAME.SCOM and each src/dos/NAME.SYB to
     card/sys/NAME.COM, and copy each src/dos/NAME.TXT and NAME.HLP to card/sys. Return the folder card/sys."""
     os.makedirs(SYS_OUT, exist_ok=True)
     compile_group("scom", "dos")
@@ -235,7 +235,7 @@ def write_help_index(source, target):
 
 
 def compile_utils():
-    """Compile each src/utils/FOLDER/NAME.UXB to card/sys/NAME.COM, card/sys/themes/NAME.COM
+    """Compile each src/utils/FOLDER/NAME.SYB to card/sys/NAME.COM, card/sys/themes/NAME.COM
     for THEME_PROGRAMS, or card/sys/xbase/NAME.COM for XBASE_PROGRAMS, copy the files of
     src/utils/FOLDER to card/source/sysbas/FOLDER, compile each of TRIAL_PROGRAMS to
     card/source/sysbas/NAME and copy its source there, and compile each test of SHOWN_TESTS to
@@ -334,16 +334,16 @@ def build_basic():
 
 def build_rom_program(first, count=2):
     """Append ROM banks first to first + count - 1, count 2 or 3, to build/6502DOS.ROM: the one
-    src/bankF/NAME.UXB, F the first bank, which sets #ORG $C000 and #ROMBANKS with those banks,
+    src/bankF/NAME.SYB, F the first bank, which sets #ORG $C000 and #ROMBANKS with those banks,
     compiled to build/bankF/BANKn.BIN for each bank n, each assembled with src/bank3/bank.s,
     which holds it at $C000 and adds the IRQ entry and the vectors. A later bank's file is empty
     when the program fits the banks before it. Assemble src/bank3/stub.s to build/bas/NAME.COM,
     which starts it. Return the COM path."""
     folder = os.path.join(ROOT, "src", "bank%d" % first)
     out = os.path.join(BUILD, "bank%d" % first)
-    sources = glob.glob(os.path.join(folder, "*.UXB"))
+    sources = glob.glob(os.path.join(folder, "*.SYB"))
     if len(sources) != 1:
-        sys.exit("build: src/bank%d must hold one .UXB file" % first)
+        sys.exit("build: src/bank%d must hold one .SYB file" % first)
     os.makedirs(out, exist_ok=True)
     banks = range(first, first + count)
     later = [os.path.join(out, "BANK%d.BIN" % bank) for bank in banks[1:]]

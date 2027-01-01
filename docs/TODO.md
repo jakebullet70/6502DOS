@@ -15,15 +15,15 @@ D duplication, F a missing feature, T tools and tests, W docs, Q a decision for 
 
 The first 10 were read again in the source after the review found them.
 
-- B1. `src/bank6/XBASE.UXB:982`: `IF DOS.ERROR AND FAILED = 0` is a bitwise AND, because the
+- B1. `src/bank6/XBASE.SYB:982`: `IF DOS.ERROR AND FAILED = 0` is a bitwise AND, because the
   first part has no compare. An even error code after a cmdlet `EXEC` prints nothing. The fix is
   `DOS.ERROR <> 0 AND FAILED = 0`, about 3 bytes more. Done.
-- B2. `src/bank6/DB_CHANGE.UXI:229`: `DO_EDIT` does not clear the global `TARGET`; `DO_APPEND`
-  at line 204 does. After `COUNT TO N` or `SUM x TO T`, `SCOPE_AT_END` (`DB_SCOPE.UXI:116`)
+- B2. `src/bank6/DB_CHANGE.SYI:229`: `DO_EDIT` does not clear the global `TARGET`; `DO_APPEND`
+  at line 204 does. After `COUNT TO N` or `SUM x TO T`, `SCOPE_AT_END` (`DB_SCOPE.SYI:116`)
   fails, so EDIT rejects a number answer. Moving `TARGET = 0` into `ASK_FIELDS` costs no bytes.
   Done.
-- B3. `src/dos/XCOPY.UXB:234` and `src/dos/TREE.UXB:52`: `FOUND_DIRECTORY` skips every folder
-  whose name starts with a dot, not only `.` and `..`. `DELTREE.UXB:123` compares the two names.
+- B3. `src/dos/XCOPY.SYB:234` and `src/dos/TREE.SYB:52`: `FOUND_DIRECTORY` skips every folder
+  whose name starts with a dot, not only `.` and `..`. `DELTREE.SYB:123` compares the two names.
   Done: both compare the two names.
 - B4. Done. `exec_break` in `src/asm/exec.s` clears `con_cursor`, 3 bytes. A Ctrl+C taken inside
   `con_in` while the cursor showed left `con_cursor` odd, and the next `con_in` left one inverted
@@ -33,17 +33,17 @@ The first 10 were read again in the source after the review found them.
   path is not tested: x16emu always has an RTC.
 - B6. Done, with F8. After a BRK in a program the monitor keeps its stack below the BRK, in
   `mon_stack`, and `Q` ends the program. 32 bytes and 1 KERNELZP byte.
-- B7. Done. `DEF_REFILL` in `src/utils/zip/ZIP.UXB` ends ZIP with the error's message and exit
+- B7. Done. `DEF_REFILL` in `src/utils/zip/ZIP.SYB` ends ZIP with the error's message and exit
   code 3 when a read fails. The error path is not tested.
-- B8. Done. `FINISH` in `src/utils/zip/ZIP.UXB` keeps the old archive as `ZIPLIST.$$$` until the
+- B8. Done. `FINISH` in `src/utils/zip/ZIP.SYB` keeps the old archive as `ZIPLIST.$$$` until the
   work file has the archive's name. The failed renames are not tested.
-- B9. Done. `CLEAR_OLD` in `src/dos/EDIT.UXB` renames first and deletes the old `.BAK` only when
+- B9. Done. `CLEAR_OLD` in `src/dos/EDIT.SYB` renames first and deletes the old `.BAK` only when
   it is in the way.
 - B10. Done. XBASE's `WITH_EXTENSION`, UNZIP and HELPED look for the dot after the last `\`.
   13 bytes of ROM.
 - B11. Done. UNZIP deletes the target after a write failure, a short read, bad data or a bad CRC.
 - B12. Done. `SAVE_FONT`, the sheet and palette saves, `SAVE_THEME` and HELPED's `SAVE_TEXT` check
-  the write result, and `GUI.MEMO_SAVE` in `lib/GUI.UXI` returns `MEMO_MISSING` when the file
+  the write result, and `GUI.MEMO_SAVE` in `lib/GUI.SYI` returns `MEMO_MISSING` when the file
   takes fewer bytes than it was given: it reads the count that `WRITE` leaves in the zero page
   word at `$04`. Each shows Cannot write on a card with no free cluster, and the font and sheet
   keep `CHANGED`. A short save leaves the short file. Not tested: the palette save of SPRITEEDIT,
@@ -62,14 +62,14 @@ The first 10 were read again in the source after the review found them.
   wherever it stands. The exit codes are as before. `VOL.SCOM` 2092 to 1968 bytes.
 - B15. Done. SUBST gives exit code 4 with Invalid drive for every drive that the kernel refuses, of
   the drive or of the path. The other kernel errors give 1. `SUBST.COM` 2016 to 2041 bytes.
-- B16. Done. `END_LOOP` in `src/bank6/DB_DO.UXI` stops at the loops of the file that called this one,
+- B16. Done. `END_LOOP` in `src/bank6/DB_DO.SYI` stops at the loops of the file that called this one,
   so a stray `ENDDO` in a called file does nothing. XBASE's code is 19 bytes smaller.
 - B17. Done. `CREATE` and `USE` refuse the table of the other area with `Table in use`, by any path.
-  `KEEP_PLACE` in `src/bank6/XBASE.UXB` keeps the place of the table's directory entry, 7 bytes an
+  `KEEP_PLACE` in `src/bank6/XBASE.SYB` keeps the place of the table's directory entry, 7 bytes an
   area, and `OPEN_ELSEWHERE` compares it. Before, a `CREATE` emptied the open table and its file was
   no table afterwards. `COPY TO` refuses the table of either area the same way, with `OPEN_IN`. 358
   bytes of ROM. Host files are not checked by place.
-- B18. Done. `COPY_FILE` in `src/bas/CMDSHELL.UXI` calls `IS_SAME_FILE`, which looks the target
+- B18. Done. `COPY_FILE` in `src/bas/CMDSHELL.SYI` calls `IS_SAME_FILE`, which looks the target
   up and compares the 7-byte directory position in its find buffer with the source's. A target
   that is the source prints File cannot be copied onto itself, however it is named: `A`, `.\A`,
   `C:\A`, `a`, `D\B` from `D`, `..\D\B`, `COPY *.* C:\` in the same folder. A copy that does not
@@ -78,7 +78,7 @@ The first 10 were read again in the source after the review found them.
   the free space before it copies. HostFS mode works too. With B26 the
   8.3 name of a long name counts as the same file.
 - B19. Done. The `SHELL` topic of `src/dos/HELP.HLP` lists `EXIT` and not `END`, as `RUN_LINE` in
-  `CMDSHELL.UXI` has them.
+  `CMDSHELL.SYI` has them.
 - B20. Done. `build.py --only NAME... --force` compiles the named programs, stale or not, and leaves
   the template tables. The GUI's Force tick does the same for "Build selected".
 - B21. Done. MSBASIC: `READ` finds a `DATA` that has spaces before it in its line, as in
@@ -112,7 +112,7 @@ The first 10 were read again in the source after the review found them.
   history files. A golden then depends on the last session.
 - R4. `card/6502DOS.INI` ships a `RECENT=` list that names `C:\SYS\XBASE\T1.CMD`, which does not
   exist. `card/README.TXT` says the card is made "from the sd folder" and describes `WIDE.TXT`.
-- R5. The version is typed by hand in `tools/api.py`, `src/bas/CMDSHELL.UXI:1693` and
+- R5. The version is typed by hand in `tools/api.py`, `src/bas/CMDSHELL.SYI:1693` and
   `card/startup.cmd`. `genapi.py` can write all three.
 - R6. Only the tag `v0.1.0-beta1` exists. Beta 2 and beta 3 have zips and no tag.
 - R7. The release step runs no test, checks no clean tree, does not check the emulator is R49,
@@ -160,19 +160,19 @@ Kernel.
   `KERNEL_RAM`, `PROGRAM_ZP`. `console.s:69` `ANSI_ESC`.
 - P15. `exit_how` 2, disk error, is in `docs/API.md:49` and is never stored.
 - P16. "colour" in `console.s` (30 places), `bank1.s`, the call name `con_colour` in
-  `tools/api.py`, and `lib/DOS.UXI`, `CONS.UXI`, `GUI.UXI`. The rule is "color".
+  `tools/api.py`, and `lib/DOS.SYI`, `CONS.SYI`, `GUI.SYI`. The rule is "color".
 
 SysBAS programs. The compiler strips an unused SUB, CONST and DIM (`uxc_dead.py`), so these
 cost no bytes.
 
-- P17. `SPRITEEDIT.UXB:1022-1043` `SUB DRAW_KEYS` has no caller. `XBASE.UXB:814-815` holds two
-  commented-out lines. `XBASE.UXB:1-8` lists the commands and leaves out about 10.
-- P18. Unused names: `DB_SCREEN.UXI:352` `BAR_LIMIT`, `UNZIP.UXB:43` `REPLACE_ASK`, `XT.UXB:127`
-  `BY_NAME`, `SCOM.UXI:10-11` `SLOT_P6` to `SLOT_P8`, `lib/DOS.UXI:20-28` the four `API_`
+- P17. `SPRITEEDIT.SYB:1022-1043` `SUB DRAW_KEYS` has no caller. `XBASE.SYB:814-815` holds two
+  commented-out lines. `XBASE.SYB:1-8` lists the commands and leaves out about 10.
+- P18. Unused names: `DB_SCREEN.SYI:352` `BAR_LIMIT`, `UNZIP.SYB:43` `REPLACE_ASK`, `XT.SYB:127`
+  `BY_NAME`, `SCOM.SYI:10-11` `SLOT_P6` to `SLOT_P8`, `lib/DOS.SYI:20-28` the four `API_`
   constants of the calls that are not written.
-- P19. `XTFILE.UXI:26,121`: `RECORD_ATTR` is written per file and never read.
-- P20. Wrong comments: `DB_FUNC.UXI:209` ("EXISTS gives 255"; it gives 1, and the `AND 1` goes
-  with it), `XBASE.UXB:762`, `EXIST.UXB:12`, `src/bank3/stub.s:2` (`DB.COM`).
+- P19. `XTFILE.SYI:26,121`: `RECORD_ATTR` is written per file and never read.
+- P20. Wrong comments: `DB_FUNC.SYI:209` ("EXISTS gives 255"; it gives 1, and the `AND 1` goes
+  with it), `XBASE.SYB:762`, `EXIST.SYB:12`, `src/bank3/stub.s:2` (`DB.COM`).
 
 Compiler and MSBASIC. None of these changes a compiled program's bytes but P21.
 
@@ -202,35 +202,35 @@ Kernel, bank 1 first, since it is the tight bank.
 - S5. `console.s:1729-1745` `default_palette`: 512 bytes of bank 0 that can go to bank 5 behind
   `font_stream`. Only worth it when bank 0 is the scarce bank.
 - S6. `console.s:925-948`: redirected line input makes one `api_read` a byte.
-- S7. `lib/DOS.UXI:105-117` `UPDATE_FOUND` copies the found name in a BASIC loop on every
+- S7. `lib/DOS.SYI:105-117` `UPDATE_FOUND` copies the found name in a BASIC loop on every
   `FINDFIRST` and `FINDNEXT`.
 
 XBASE. Banks 6 to 8 have 3242, 58 and 2475 bytes.
 
-- S8. `XBASE.UXB:763-779`: 17 statements zero variables the startup clears already: 80 to 110
+- S8. `XBASE.SYB:763-779`: 17 statements zero variables the startup clears already: 80 to 110
   bytes. Not confirmed on a build.
 - S9. Shared tails, about 500 to 600 bytes in all: one `IN_USE` test before the `ON CASE` (17
   sites), one SUB for the "n records" lines (7), evaluate plus kind check (8), `DOS.ERROR` then
   `FILE_ERROR` (15), the `TO name` parse (2), `DO_SET`'s two parses.
 - S10. A command table in place of the `IS()` chain: 400 to 600 bytes (HANDOFF line 90).
 - S11. Cmdlet step 5, `COPY TO` moved to `COPY.COM`: about 990 bytes (`DB.PLAN.md:733`).
-- S12. Speed: `DB_MEM.UXI:86-88` compacts the whole pool on every store to an existing
-  variable. `DB_DO.UXI:286` `GOSUB` searches from line 1. `PAST_LAST` makes 3 `db` calls a
-  scoped record. `DB_EXPR.UXI:301` `NAME_AT` makes 5 calls a character.
+- S12. Speed: `DB_MEM.SYI:86-88` compacts the whole pool on every store to an existing
+  variable. `DB_DO.SYI:286` `GOSUB` searches from line 1. `PAST_LAST` makes 3 `db` calls a
+  scoped record. `DB_EXPR.SYI:301` `NAME_AT` makes 5 calls a character.
 
 Programs.
 
-- S13. `FONTEDIT.UXB:116-122,536-539` moves 2048 bytes to VERA a byte a pass; `VERA.MEMCPYMV`
-  exists. `XTFIND.UXI:62-87` and `DELTREE.UXB:120-143` restart `FINDFIRST` per entry.
-  `CHKDSK.UXB:140-149` clears its bitmap in BASIC. `EDIT.UXB:198-243` reads `HELP.HLP` from byte
-  0; TED seeks by the index. `HDIR.UXB:405-414` is an insertion sort of 256 entries.
+- S13. `FONTEDIT.SYB:116-122,536-539` moves 2048 bytes to VERA a byte a pass; `VERA.MEMCPYMV`
+  exists. `XTFIND.SYI:62-87` and `DELTREE.SYB:120-143` restart `FINDFIRST` per entry.
+  `CHKDSK.SYB:140-149` clears its bitmap in BASIC. `EDIT.SYB:198-243` reads `HELP.HLP` from byte
+  0; TED seeks by the index. `HDIR.SYB:405-414` is an insertion sort of 256 entries.
 
 Compiler. The site counts are from a regex scan of `src/` and `lib/`.
 
 - S14. Done. `V = 0` is an `STZ` a byte: `sm_zero` in `UXCBASIC/pyuxc/uxc_stmt.py`. 2142 bytes in
   the 52 programs on the card, and in ROM 150 in the shell's SUBs and 393 in XBASE's. A LONG and the
   start of a `FOR` are as before.
-- S15. Run-time index checks are on in every program but `GUI.UXI` and `PICKFILE.UXI`: 7 or 12
+- S15. Run-time index checks are on in every program but `GUI.SYI` and `PICKFILE.SYI`: 7 or 12
   bytes at about 700 sites. A release switch takes them out.
 - S16. Done. `DIM ... AT ZP` gives a number variable free bytes of `$50-$7F`. Each access to a known
   address below 256 is 1 byte and 1 cycle less, for `R0` to `R5` and any other `DIM ... AT` too: 1463
@@ -250,26 +250,26 @@ Compiler. The site counts are from a regex scan of `src/` and `lib/`.
 
 ## D: duplication
 
-- D1. TED and EDIT outside `TEXTBUF.UXI`, about 300 lines each: `WRITE_PART` (identical), the
+- D1. TED and EDIT outside `TEXTBUF.SYI`, about 300 lines each: `WRITE_PART` (identical), the
   load loop, the save, `FOLLOW_CURSOR`, `IS_WORD`, `SHOW_TEXT`, the key handling.
 - D2. The folder walk in XCOPY and TREE. The "resolve by CHDIR and GETCWD" block in XCOPY, TREE
   and DELTREE. The drive-letter parse in 7 programs.
 - D3. Decimal and two-digit formatters in about 12 programs. `SPLIT_NUMBERS` in DATE and TIME.
-  They belong in `STR.UXI`.
+  They belong in `STR.SYI`.
 - D4. Seven yes/no prompts: `GUI.YESNO`, XT, TED, DELTREE, the shell, MODSTRU, XCOPY.
-- D5. `ARGS.UXI` not used: own `SUB FAIL` in `DIRSTACK.UXI`, FONT, HDIR, `ZIPFILE.UXI`; no ARGS
+- D5. `ARGS.SYI` not used: own `SUB FAIL` in `DIRSTACK.SYI`, FONT, HDIR, `ZIPFILE.SYI`; no ARGS
   at all in FONT, EDIT, HELP, FONTEDIT, SPRITEEDIT, MODSTRU, APPFROM. HEAD and TAIL inline
   `ARGS.NUMBER`. `ARGS` has `SLOT_P1` and `SLOT_P9` only.
 - D6. Exit codes: code 2 is `CANCELLED` in `ARGS.EXIT_CODE` and "error" in FONT, EDIT, TED,
   HELP, GREP, REG, WHERE, ZIP, UNZIP, HDIR, MODSTRU, APPFROM.
-- D7. Tab completion in `CMDSHELL.UXI:1782-1916` and `DB_LINE.UXI:41-144`. XBASE's list lacks
+- D7. Tab completion in `CMDSHELL.SYI:1782-1916` and `DB_LINE.SYI:41-144`. XBASE's list lacks
   GO, GOSUB, PROC, ENDPROC and ON.
-- D8. `DB_SCREEN.UXI:239-284` repeats `GUI.UXI:318-363`. The `.IDX` reader is in HELP and TED.
+- D8. `DB_SCREEN.SYI:239-284` repeats `GUI.SYI:318-363`. The `.IDX` reader is in HELP and TED.
   Two `.GTH` readers remain, `DOS.READ_THEME` and `GUI.THEME_FILE`.
-- D9. Four file-copy loops: `DOS.COPY`, the shell's `COPY_HANDLE`, `XTOPS.UXI:120`, XCOPY.
+- D9. Four file-copy loops: `DOS.COPY`, the shell's `COPY_HANDLE`, `XTOPS.SYI:120`, XCOPY.
   `MODSTRU` and `APPFROM` share `COPY_FIELD` and the record loop.
-- D10. `KEY_F2` to `KEY_F9` are declared in XT, FONTEDIT and SPRITEEDIT; `KEYS.UXI` has F1 and
-  F10. `$AC00`, the bank-owner table, is hard-coded in `SI.UXB:29` and `GUIDEMO.UXB:65`.
+- D10. `KEY_F2` to `KEY_F9` are declared in XT, FONTEDIT and SPRITEEDIT; `KEYS.SYI` has F1 and
+  F10. `$AC00`, the bank-owner table, is hard-coded in `SI.SYB:29` and `GUIDEMO.SYB:65`.
 - D11. Tools: the emulator loop is in `tools/tests.py` and `UXCBASIC/tests.py`. The MSBASIC
   flags are in `tools/build.py:277` and `MSBASIC/Makefile:27`.
 
@@ -303,7 +303,7 @@ Kernel.
   F38.
 - F38. Done. The mouse, functions 12 and 13 of call 61: position, buttons, wheel and an arrow in
   sprite 0. 670 bytes of bank 0 and 185 of bank 5. The SMC's fast read takes the time of F37 back.
-  `lib/VERA.UXI` has `MOUSE` and `MOUSE_READ` for them. Open: no program uses the mouse.
+  `lib/VERA.SYI` has `MOUSE` and `MOUSE_READ` for them. Open: no program uses the mouse.
 - F39. Done. The kernel uses only `$80-$A8` of the zero page and nothing in `$0400-$07FF`, but for
   the command tail and the byte at `$0701` that `exec` writes before the start. The PSP is at
   `$0200`, the block request at `$02F8`. The drive table and the variables of the settings store
@@ -319,7 +319,7 @@ Kernel.
   program left its picture, or stopped the machine with a VERA interrupt left on. The setup of the
   screen is in bank 5, 725 bytes, and bank 0 has 622 bytes more. Open: the monitor's text does not
   show after a BRK in such a program.
-- F43. Done. The game pads, function 14 of call 61, and `VERA.JOY` in `lib/VERA.UXI`. 108 bytes of bank
+- F43. Done. The game pads, function 14 of call 61, and `VERA.JOY` in `lib/VERA.SYI`. 108 bytes of bank
   5. Tested with pads made up in a build of the emulator, not with a real one. Open: no program uses
   the pads, and the keyboard is not a pad, as pad 0 of the stock KERNAL is.
 
@@ -420,7 +420,7 @@ MSBASIC, from `MSBASIC/TODO.md`.
   (the host file system exists), 1486, 1594 (`LONG` and records exist), section 11 (steps 0 to
   7 are built and unmarked), section 13.
 - W3. `PLAN.md` has no entry for REG, CONCOLOR, ZIP, UNZIP, PUSHD, POPD, SI, FONT, FONTEDIT,
-  SPRITEEDIT, SPRDEMO, MODSTRU, APPFROM, VOL or `lib/ARGS.UXI`.
+  SPRITEEDIT, SPRDEMO, MODSTRU, APPFROM, VOL or `lib/ARGS.SYI`.
 - W4. `README.md:157` says `tools/api.py` generates `API.md`; `tools/genapi.py` does. Line 121
   says "Runs every test".
 - W5. `DB.PLAN.md:660` (steps 3 and 4 are built), `:788` (`.IDX`; the code uses `.NDX`).

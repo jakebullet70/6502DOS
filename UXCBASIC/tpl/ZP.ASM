@@ -2,7 +2,7 @@
 ;
 ; $02-$21 are the KERNAL's r0-r15. The runtime uses them as scratch between KERNAL calls.
 ; $50-$7F are free for the user (ASM, POKE).
-; Checklist: lib/x16/DOS.UXI has the addresses of ZP_SP and ZP_COLOR. Its STOP_KEY puts its own exit
+; Checklist: lib/x16/DOS.SYI has the addresses of ZP_SP and ZP_COLOR. Its STOP_KEY puts its own exit
 ; at the stack place that S_EXIT returns to.
 
 ZP_PTR  = $22           ; word: a runtime pointer

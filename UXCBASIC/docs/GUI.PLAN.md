@@ -17,13 +17,13 @@ the gates and veneers of the calls across, the theme, and the tables that two re
 
 ## Where it lives
 
-- `lib/GUI.UXI`, namespace `GUI`: the engine, the controls, the menus and the dialogs.
-- `lib/PICKFILE.UXI` reopens namespace `GUI` for `PICKFILE` and `PICKMANAGE`. A program without
+- `lib/GUI.SYI`, namespace `GUI`: the engine, the controls, the menus and the dialogs.
+- `lib/PICKFILE.SYI` reopens namespace `GUI` for `PICKFILE` and `PICKMANAGE`. A program without
   it carries no file dialog.
-- `lib/VERA.UXI`, namespace `VERA`: the screen cells and the stack of saved screen boxes.
-- An included file cannot include another file. A program includes `KEYS.UXI`, `VERA.UXI`, then
-  `GUI.UXI`. `PICKFILE.UXI` comes after `DOS.UXI`, `BANK.UXI` and `GUI.UXI`. `GUI.UXI` needs
-  neither `CONS.UXI` nor `DOS.UXI`.
+- `lib/VERA.SYI`, namespace `VERA`: the screen cells and the stack of saved screen boxes.
+- An included file cannot include another file. A program includes `KEYS.SYI`, `VERA.SYI`, then
+  `GUI.SYI`. `PICKFILE.SYI` comes after `DOS.SYI`, `BANK.SYI` and `GUI.SYI`. `GUI.SYI` needs
+  neither `CONS.SYI` nor `DOS.SYI`.
 - pyuxc drops each `SUB` and `FUNCTION` that nothing reaches. Three pointers keep code out of a
   program that does not use it:
   - `KIND_EDITOR`, one `EDITOR` a control kind, set by the routine that makes a control of that
@@ -31,11 +31,11 @@ the gates and veneers of the calls across, the theme, and the tables that two re
   - `RUN_MENU`, set to `PULL_MENU` by `MENUBAR`. A program with no `MENUBAR` links no menu code.
   - `PICK_HANDLER`, set to `MANAGE` by `PICKMANAGE`. `PICKFILE` alone links no file manager.
 - Every program that makes a control links `INPUT2`, as `SAYGET` names `EDIT_TEXT`.
-- The tests are 6502DOS tests in `tests/`: `GUI*.UXB`, with `.IN` files for the keys, run one
+- The tests are 6502DOS tests in `tests/`: `GUI*.SYB`, with `.IN` files for the keys, run one
   at a time with `tools/tests.py NAME`. `HELPED` and `THEMED` have `.IN` tests too. No test
   covers `GUIDEMO`.
 - Drawing goes through the console: `PRINT`, `POS`, `CURSOR ON` and `CURSOR OFF`. The boxes use
-  the CP437 line characters. `POS(2)` and `POS(3)` give the screen's rows and columns. `VERA.UXI`
+  the CP437 line characters. `POS(2)` and `POS(3)` give the screen's rows and columns. `VERA.SYI`
   saves and restores the screen under a list, a menu or a dialog, and writes the status line's
   last cell.
 
@@ -43,10 +43,10 @@ the gates and veneers of the calls across, the theme, and the tables that two re
 
 | Slot | What runs there |
 |---|---|
-| 0, low RAM | `PRINT_RECORD`; `PICKFILE.UXI`'s `SORTS_BEFORE` and `COPY_RECORD`. Each selects another RAM bank. |
+| 0, low RAM | `PRINT_RECORD`; `PICKFILE.SYI`'s `SORTS_BEFORE` and `COPY_RECORD`. Each selects another RAM bank. |
 | 1 | `INPUT2`, the themes, `BOX`, `HLINE`, `VLINE`, the form engine, `SHOW`, `REFUSE`, `STATUS_LINE`, every control's constructor, `PICK_CHOICE`, `PUSH_BUTTON`, `HOT_BUTTON`, and the editors `EDIT_TEXT`, `EDIT_CBO`, `EDIT_MEMO`, `EDIT_LIST` |
 | 2 | `PRINT_HOT`, `ALT_LETTER`, `DRAW_SHADOW`, a CBO's list (`DROP_LIST`, `PRINT_ITEM`), the menus, `PICKMENU`, the dialogs |
-| 3 | `VERA.UXI`, the lists (`LIST`, `LIST_EDIT`, `MARKED`), `PICKFILE.UXI`'s dialog |
+| 3 | `VERA.SYI`, the lists (`LIST`, `LIST_EDIT`, `MARKED`), `PICKFILE.SYI`'s dialog |
 | 4 | The memo (`MEMO_EDIT`, `MEMO_CLEAR`, `MEMO_LOAD`, `MEMO_SAVE`) and its text at `$B800` |
 
 A program takes one RAM bank for each region it uses. `PICKFILE` takes one more while it is open.
@@ -63,9 +63,9 @@ A program takes one RAM bank for each region it uses. `PICKFILE` takes one more 
 | `CURSOR ON`, `CURSOR OFF` | a field and the memo show the cursor; the other controls hide it |
 | API call 51 `bank_call`, `$03D9` | every call across a region's edge |
 | API call 52 `exec_rest`, `$03DC` | the start reads a region's image past `$9EFF` from the file |
-| `lib/BANK.UXI` | `PICKFILE` takes and frees its RAM bank with `BANK.ALLOC` and `BANK.FREE` |
+| `lib/BANK.SYI` | `PICKFILE` takes and frees its RAM bank with `BANK.ALLOC` and `BANK.FREE` |
 
-`BANK.UXI`'s routines are `ALLOC`, `FREE`, `FREE_COUNT`, `USE`, `CURRENT`, `GET_BYTE`, `PUT_BYTE`
+`BANK.SYI`'s routines are `ALLOC`, `FREE`, `FREE_COUNT`, `USE`, `CURRENT`, `GET_BYTE`, `PUT_BYTE`
 and `FAR_CALL`.
 
 ## Decisions
@@ -178,7 +178,7 @@ All are done. Each step names its tests in `tests/`, or in `UXCBASIC/tests/` whe
 - **0b.** The traps of code in a bank: each kernel call gives back the caller's RAM bank, and a
   child run by `exec` starts with it. Tests `BANKTRAP`, `BANKEXEC`.
 - **0c.** `bank_call`, API call 51. Test `BANKCALL`.
-- **0d.** `lib/BANK.UXI`. Test `BANKLIB`.
+- **0d.** `lib/BANK.SYI`. Test `BANKLIB`.
 - **0e to 0g.** `#REGION_SLOT n`, data and runtime records moved into a region, `STRING`
   arguments passed out of a region kept in low RAM. Tests `RGCALL`, `RGERR`, `RGDATA`, `RGMULTI`,
   `RGPASS`, `RGRUN`.
@@ -479,7 +479,7 @@ FUNCTION PICKFILE(TITLE$ AS CONST, MASK$ AS CONST, TARGET$) AS UBYTE
 FUNCTION PICKMANAGE(TITLE$ AS CONST, MASK$ AS CONST, TARGET$) AS UBYTE
 ```
 
-In `lib/PICKFILE.UXI`, region 3. Test `GUIPICK`.
+In `lib/PICKFILE.SYI`, region 3. Test `GUIPICK`.
 
 - Layout, a dialog 74 columns wide laid out as the Open dialog of MS-DOS's EDIT: the field
   `File name:`, 57 wide, which edits `TARGET$`; the path of the folder shown; the list of files
@@ -556,7 +556,7 @@ Not planned.
 ## Size
 
 Bytes of each region, from pyuxc's `REGION` lines, compiled 2026-10-24. The test programs hold
-their own test code too. Region 3 holds `VERA.UXI`'s routines; 44 bytes is `VERA.PUT_CELL`,
+their own test code too. Region 3 holds `VERA.SYI`'s routines; 44 bytes is `VERA.PUT_CELL`,
 which `STATUS_LINE` calls.
 
 | Program | What it uses | File | Region 1 | Region 2 | Region 3 | Region 4 |
@@ -584,9 +584,9 @@ which `STATUS_LINE` calls.
 ## Example
 
 ```
-#INCLUDE "KEYS.UXI"
-#INCLUDE "VERA.UXI"
-#INCLUDE "GUI.UXI"
+#INCLUDE "KEYS.SYI"
+#INCLUDE "VERA.SYI"
+#INCLUDE "GUI.SYI"
 CONST BTN_SAVE AS UBYTE = 1, BTN_CANCEL AS UBYTE = 2
 DIM TITLE AS STRING * 40, H AS UBYTE, EVENT AS UBYTE
 GUI.THEME(GUI.THEMES.DARK)

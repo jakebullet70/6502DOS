@@ -1,0 +1,25 @@
+' TEDFULL -- no RAM bank is left for the text
+#INCLUDE "SESSION.SYI"
+DIM FULL AS UWORD, LINES_OF_IT AS UBYTE
+USER.ECHO_MODE = 0
+' 8190 bytes for one bank
+FULL = OPEN("T/FULL", O.WRITE)
+FOR LINES_OF_IT = 1 TO 130
+  PRINT #FULL, "sixty-two characters, so 130 of these lines and LFs give 8190."; CHR$(10);
+NEXT
+CLOSE FULL
+USER.LEAVES_BANKS(1)
+USER.TYPES(!"\3\22")
+USER.SEES("a line does not fit")
+USER.TYPES("12")
+USER.SEES("two characters do")
+USER.TYPES("3")
+USER.SEES("three do not")
+USER.TYPES(USER.ENTER$)
+USER.SEES("nor does a line end")
+USER.TYPES(USER.BACKSPACE$ + "4")
+USER.SEES("room again")
+USER.QUITS(!"\17y")
+USER.SUMS("T/FULL")
+USER.OPENS("T/FULL")
+' #PROGRAM TED.SYB

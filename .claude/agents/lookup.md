@@ -11,7 +11,7 @@ Answer the question with paths and line numbers, as `file:line`, and quote only 
 answer it. Say plainly when nothing matches.
 
 - Search with Grep and Glob first, and read only the part of a file that matters.
-- The UXCBASIC sources are `.UXB` and `.UXI`; the asm is `.s` and `.inc` under `src/asm`.
+- The UXCBASIC sources are `.SYB` and `.SYI`; the asm is `.s` and `.inc` under `src/asm`.
 - `UXCBASIC/help/UXC-HELP.md` is long: grep it, never read it whole.
 - Skip `attic/` and `build/` unless the question names them.
 - Never edit a file, run a command or propose a change.

@@ -377,11 +377,11 @@ checked at run time.
 **Input.** `pyuxc/pyuxc.py` is the command line:
 
 ```
-python pyuxc/pyuxc.py FILE.UXB [-I FOLDER]... [-o FOLDER] [--result FILE] [--keep-subs] [--keep-vars]
+python pyuxc/pyuxc.py FILE.SYB [-I FOLDER]... [-o FOLDER] [--result FILE] [--keep-subs] [--keep-vars]
 ```
 
-- `FILE.UXB` compiles to `FILE.PRG`, the source's name in capitals, in the `-o` folder. The
-  default is the source's folder. `HELLO.UXB` writes `HELLO.PRG`.
+- `FILE.SYB` compiles to `FILE.PRG`, the source's name in capitals, in the `-o` folder. The
+  default is the source's folder. `HELLO.SYB` writes `HELLO.PRG`.
 - `#INCLUDE` looks in the source's folder, then in each `-I` folder in order. The libraries are
   in `lib/` at the repo root.
 - `--keep-subs` keeps every `SUB` and `FUNCTION`, as `#KEEP ALL` does. `--keep-vars` keeps every
@@ -488,7 +488,7 @@ module to its GPC source.
 
 **Tests.** `tests.py [NAME ...] [--update]`, in `UXCBASIC/`, or
 `RUNUXCTESTS.BAT` at the repo root, runs the tests in `tests/`. Each test is a source
-`NAME.UXB` and its expected output `NAME.OUT`, with `NAME.IN` for typed input.
+`NAME.SYB` and its expected output `NAME.OUT`, with `NAME.IN` for typed input.
 - pyuxc compiles the source into `build/uxctests` of the repo root, with `#INCLUDE` looking in
   `tests/`.
 - A source that compiles runs headless on `build/6502DOS.ROM` in x16emu: the program is
@@ -518,7 +518,7 @@ Each step ends with a build, a run and a check.
      RAM, the code buffer and fixups, the link step and the PRG writer.
    - It compiles enough to test them: comments, `DIM`/`VAR` of BYTE and WORD names,
      `name = constant`, `PRINT` of strings, numbers and variables, `END`, and labels.
-   - `tests/SKEL.UXB` compiles in about 1 s to a 348-byte PRG, which prints the right
+   - `tests/SKEL.SYB` compiles in about 1 s to a 348-byte PRG, which prints the right
      values.
 3. **Test harness.** Done on 2026-10-09.
    - `tests.py` and `RUNTESTS.BAT`, as described under **Tests**.
@@ -1413,8 +1413,8 @@ To do, not designed yet:
     first, on the command channel. The secondary address of a handle is the handle.
   - R_FIN holds the next byte of each handle in `ahead`. A seek empties it.
   - A position is 32 bits under FAT32. It takes a `ULONG`.
-  - Still to decide: a built-in or a `SUB` in `lib/DOS.UXI` of the repo root, and how a seek
-    past the end reports. `lib/DOS.UXI` has `DOS.SEEK`, which calls `API_SEEK`.
+  - Still to decide: a built-in or a `SUB` in `lib/DOS.SYI` of the repo root, and how a seek
+    past the end reports. `lib/DOS.SYI` has `DOS.SEEK`, which calls `API_SEEK`.
 - **A RAM bank manager** (user, 2026-10-11). A compiled program asks for banked RAM instead
   of picking bank numbers, so its own code and its libraries never take the same bank.
 
@@ -1439,8 +1439,8 @@ To do, not designed yet:
   - It serves "Banked code that calls banked code" and "Passing variables between
     programs": each claims its banks through it. `FRE` can report its free count.
   - Built in, with the names in an include file (user, 2026-10-11). Asm is approved for it.
-    The compiler knows each routine under a raw name, and `lib/BANK.UXI` in the repo root
-    gives the program its names, as `lib/CONS.UXI` does for `PRINT`:
+    The compiler knows each routine under a raw name, and `lib/BANK.SYI` in the repo root
+    gives the program its names, as `lib/CONS.SYI` does for `PRINT`:
 
     ```
     NAMESPACE BANK
@@ -1451,7 +1451,7 @@ To do, not designed yet:
     END NAMESPACE
     ```
 
-    A program without `#INCLUDE "BANK.UXI"` cannot reach the routines. A raw name is accepted
+    A program without `#INCLUDE "BANK.SYI"` cannot reach the routines. A raw name is accepted
     only as the target of a `BIND`; anywhere else it is an unknown name.
   - A new raw name goes in SG.FUNCTION or the statement table, SG.SCAN.KNOWN and NM.WORD
     (src/UXC-NAME.BL), as for `INSTR`.
@@ -1460,7 +1460,7 @@ To do, not designed yet:
     `PEEK` and `POKE` at `$A000` to `$BFFF`, which are raw memory access:
 
     ```
-    #INCLUDE "BANK.UXI"
+    #INCLUDE "BANK.SYI"
     OLD = BANK.SELECT(NEWBANK)
     X = ContentsAt($A000)
     BANK.SELECT(OLD)
@@ -1478,7 +1478,7 @@ To do, not designed yet:
       each access. `STASH.INC.BL` reads the old bank with a `GP.ASM` block, `LDA $00`.
   - 6502DOS has its own bank allocator. It records the program that owns each bank and frees a
     program's banks when the program exits.
-  - Done for 6502DOS, as UXCBASIC: `lib/BANK.UXI`, namespace `BANK`, on the kernel's calls
+  - Done for 6502DOS, as UXCBASIC: `lib/BANK.SYI`, namespace `BANK`, on the kernel's calls
     through `SYS`. `ALLOC`, `FREE`, `FREE_COUNT`, `USE`, `CURRENT`, `GET_BYTE`, `PUT_BYTE`,
     `FAR_CALL`. A routine adds bytes only when called. `PEEK`, `POKE`, `SELECT` and `CALL` are
     reserved words in pyuxc and cannot name a routine there. The raw names,

@@ -1,0 +1,32 @@
+' PADS: VERA.SYI's game pads and mouse on a machine with no pad and with the mouse of x16emu.
+' Lines 1 to 6: pads 0 to 5, each with no buttons and error 21. Line 7: the mouse on, its error,
+' the middle of the screen, no buttons and no wheel. Line 8: a range of 100 by 50. Line 9: a second
+' JOY, after the mouse, and the clock's error: the I2C bus still answers.
+#INCLUDE "DOS.SYI"
+#INCLUDE "VERA.SYI"
+DIM PAD AS UBYTE, HELD AS UWORD, CLOCK_ERROR AS UBYTE
+
+SUB SHOW_MOUSE()
+  VERA.MOUSE_READ()
+  PRINT VERA.ERROR; VERA.MOUSE_X; VERA.MOUSE_Y; VERA.MOUSE_BUTTONS; VERA.MOUSE_WHEEL
+END SUB
+
+FOR PAD = 0 TO 5
+  HELD = VERA.JOY(PAD)
+  PRINT PAD; HELD; VERA.ERROR
+NEXT PAD
+VERA.MOUSE(1, 0, 0)
+SHOW_MOUSE()
+VERA.MOUSE(2, 100, 50)
+SHOW_MOUSE()
+VERA.MOUSE(0, 0, 0)
+HELD = VERA.JOY(1)
+ASM
+    phx
+    jsr $03A9                   ' gettime
+    lda #0
+    rol
+    sta @CLOCK_ERROR
+    plx
+END ASM
+PRINT HELD; VERA.ERROR; CLOCK_ERROR

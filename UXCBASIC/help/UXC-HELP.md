@@ -545,13 +545,13 @@ The functions:
 - LEFT$(s, count) is the first count characters of s, and RIGHT$(s, count) the
   last count. A count past the length of s gives all of s: LEFT$("HELLO", 9) is
   "HELLO", and RIGHT$("HELLO", 3) is "LLO". Both are reserved words.
-- STR.name is the same function as name: STR.MID$ is MID$. STR.UXI in the
+- STR.name is the same function as name: STR.MID$ is MID$. STR.SYI in the
   6502DOS library binds them in NAMESPACE STR.
 - STR.PADL(s, width) is s with spaces in front, width characters in all, and
   STR.PADR(s, width) is s with spaces after it: STR.PADL("7", 3) is "  7".
   STR.PADC(s, width) is s centered, the odd space after it. A text of width
   characters or more comes back whole. Width and the length of s are at most
-  82. All three are in STR.UXI.
+  82. All three are in STR.SYI.
 - INSTR(s, find, start) is the position of the first find in s at or after
   position start, a UBYTE. It is 0 when there is none, or when find is empty.
   Without start, the search starts at 1, and 0 is the same as 1.
@@ -638,7 +638,7 @@ The first line makes STATUS$ Esc[30;47m, 7 bytes.
 - {{ is one {. A } alone stays as it is: "{{A}" prints {A}.
 - Any other {, an unknown name, or a { with no } before the quote stops the
   compile with BAD TAG.
-- The tags give the same bytes as the CONSTs of lib/CONS.UXI: {CLEAR EOL} is
+- The tags give the same bytes as the CONSTs of lib/CONS.SYI: {CLEAR EOL} is
   CONS.CLEAR_EOL$.
 
 See [[Strings]], [[Escaped strings]].
@@ -1021,7 +1021,7 @@ NO LINE END
 - A compare prints 1 or 0.
 - CHR$(34) prints a quote.
 - There is no TAB, SPC or USING. [[POS]] moves the cursor, and STR.PADL of
-  STR.UXI lines up numbers: PRINT STR.PADL(STR$(N), 6).
+  STR.SYI lines up numbers: PRINT STR.PADL(STR$(N), 6).
 - Colors and other screen codes go in the string. See [[Tags]] and
   [[Escaped strings]].
 - PRINT #F writes to a file. See [[Files]].
@@ -1042,7 +1042,7 @@ PRINT K
 ```
 
 The value is the key's character code: 13 is ENTER. An extended key, such as
-an arrow or F1, gives 0, then its scan code at the next GETKEY(). KEYS.UXI names
+an arrow or F1, gives 0, then its scan code at the next GETKEY(). KEYS.SYI names
 the codes.
 
 - Trap: 0 is both no key and the start of an extended key.
@@ -1062,11 +1062,11 @@ GETEXTKEY() does. The brackets are required.
 - A key over 255 is an extended key.
 
 KEYMODS() gives the modifier bits of the last GETEXTKEY() or WAITKEY() as a
-UBYTE: 1 Shift, 4 Caps Lock on, 64 Alt, 128 Ctrl. KEYS.UXI names the keys
+UBYTE: 1 Shift, 4 Caps Lock on, 64 Alt, 128 Ctrl. KEYS.SYI names the keys
 KEY_UP, KEY_F1 and so on, and the bits MOD_SHIFT to MOD_CTRL.
 
 ```
-#INCLUDE "KEYS.UXI"
+#INCLUDE "KEYS.SYI"
 DIM K AS UWORD
 K = WAITKEY()
 IF K = KEYS.KEY_UP THEN PRINT "UP"
@@ -1082,7 +1082,7 @@ See [[GETKEY]], [[The STOP key]].
 ## The STOP key
 
 Ctrl+C is the STOP key. A program starts with Ctrl+C ending it: the DOS prints
-^C and the program ends with exit code 0. DOS.STOP_KEY(mode), in DOS.UXI, sets
+^C and the program ends with exit code 0. DOS.STOP_KEY(mode), in DOS.SYI, sets
 what Ctrl+C does. The modes are the members of DOS.STOP:
 
 - OFF: Ctrl+C is a key like any other, code 3.
@@ -1091,7 +1091,7 @@ what Ctrl+C does. The modes are the members of DOS.STOP:
   flag is set, and clears it.
 
 ```
-#INCLUDE "DOS.UXI"
+#INCLUDE "DOS.SYI"
 DIM K AS UBYTE
 DOS.STOP_KEY(CATCH)
 DO
@@ -1678,10 +1678,10 @@ See [[ASM]], [[Declarations]].
 
 ## The GUI library
 
-GUI.UXI, in lib/, draws text-mode forms, menus and dialogs. Its names are in
+GUI.SYI, in lib/, draws text-mode forms, menus and dialogs. Its names are in
 the namespace GUI.
 
-- GUI.UXI needs KEYS.UXI, then VERA.UXI, before it. See [[Including files]].
+- GUI.SYI needs KEYS.SYI, then VERA.SYI, before it. See [[Including files]].
 - A SUB or FUNCTION of the library adds bytes only when a program calls it.
 - Rows and columns count from 0.
 - A form, a section, a control and a menu keep the address of each title,
@@ -2076,7 +2076,7 @@ GRAY  11,0 14,0 14,0 14,1 15,0 1,0 11,1 1,0 0,2 14,12 12,1 14,1 12,0
 ### Size
 
 The bytes of each region, from pyuxc's REGION lines. The test programs also
-hold their own test code. GUIDEMO is src/utils/guidemo/GUIDEMO.UXB.
+hold their own test code. GUIDEMO is src/utils/guidemo/GUIDEMO.SYB.
 
 ```
 Program   Uses                 File    Rgn 1  Rgn 2  Rgn 3  Rgn 4
@@ -2093,16 +2093,16 @@ GUIDEMO   every part          42133    8094   5440   7443   2263
 ```
 
 - The library's code runs from region 1. A CBO's list, the menus and the
-  dialogs run from region 2, the lists from region 3 beside VERA.UXI, and
+  dialogs run from region 2, the lists from region 3 beside VERA.SYI, and
   the memo from region 4. See [[Code in RAM banks]].
-- Region 3 holds VERA.UXI's routines. 44 bytes of it is VERA.PUT_CELL, which
+- Region 3 holds VERA.SYI's routines. 44 bytes of it is VERA.PUT_CELL, which
   STATUS_LINE calls.
 - A region holds 8192 bytes. Region 4's code and data end below $B800, 6144
   bytes.
 - Low RAM, 38655 bytes from $0801 to $9EFF, holds a 9-byte gate and a
   10-byte loader call for each region, and a 7-byte veneer on the caller's
   side for each SUB called across a region's edge.
-- A CBO's list, a menu and a dialog save the screen under them on VERA.UXI's
+- A CBO's list, a menu and a dialog save the screen under them on VERA.SYI's
   stack, and put it back when they close. When the stack has no room for a
   CBO's list, a menu or PICKMENU's box, it is cleared in its place and the
   next SHOW draws the form again.
@@ -2110,9 +2110,9 @@ GUIDEMO   every part          42133    8094   5440   7443   2263
 ### Example
 
 ```
-#INCLUDE "KEYS.UXI"
-#INCLUDE "VERA.UXI"
-#INCLUDE "GUI.UXI"
+#INCLUDE "KEYS.SYI"
+#INCLUDE "VERA.SYI"
+#INCLUDE "GUI.SYI"
 CONST SIZES$ = "Small|Medium|Large"
 DIM PERSON_NAME AS STRING * 24, BOLD AS UBYTE, TEXT_SIZE AS UBYTE
 DIM FORM AS UBYTE, RESULT AS UBYTE
@@ -2134,10 +2134,10 @@ Alt+O or Enter on OK makes SHOW return 1. Esc returns EV_CANCEL.
 
 ## The DB library
 
-DB.UXI, in lib/, reads and writes tables and their indexes through the
+DB.SYI, in lib/, reads and writes tables and their indexes through the
 6502DOS call db. Its names are in the namespace DB.
 
-- DB.UXI needs DOS.UXI before it. See [[Including files]].
+- DB.SYI needs DOS.SYI before it. See [[Including files]].
 - A table is a .DB file of records, each with the same fields. An index is a
   .IDX file that keeps a table's records in the order of a key.
 - Records and fields count from 1.
@@ -2277,8 +2277,8 @@ FUNCTION PREVIOUS_RECORD() AS UWORD
 ### Example
 
 ```
-#INCLUDE "DOS.UXI"
-#INCLUDE "DB.UXI"
+#INCLUDE "DOS.SYI"
+#INCLUDE "DB.SYI"
 DIM FIELDS(32) AS UBYTE, PEOPLE AS UBYTE, RECORD AS UWORD
 DB.DEFINE(@FIELDS, 1, "NAME", "C", 10, 0)
 DB.DEFINE(@FIELDS, 2, "AGE", "N", 3, 0)
@@ -2304,10 +2304,10 @@ The loop prints record 2, AMY, then record 1, ZOE.
 
 ## The float library
 
-FLOAT.UXI, in lib/, works on numbers in MSBASIC's 5-byte float through the
+FLOAT.SYI, in lib/, works on numbers in MSBASIC's 5-byte float through the
 6502DOS call fp. Its names are in the namespace FP.
 
-- FLOAT.UXI needs DOS.UXI before it. See [[Including files]].
+- FLOAT.SYI needs DOS.SYI before it. See [[Including files]].
 - A value is FP.SIZE (5) bytes at an address. DIM a UBYTE array of FP.SIZE
   and pass its AddrOf. See [[Pointers]].
 - A value holds about 9 significant digits.
@@ -2349,8 +2349,8 @@ FUNCTION TO_LONG(SOURCE AS UWORD) AS LONG
 ### Example
 
 ```
-#INCLUDE "DOS.UXI"
-#INCLUDE "FLOAT.UXI"
+#INCLUDE "DOS.SYI"
+#INCLUDE "FLOAT.SYI"
 DIM PRICE(FP.SIZE) AS UBYTE, COUNT(FP.SIZE) AS UBYTE
 FP.FROM_TEXT(AddrOf(PRICE), "12.5")
 FP.FROM_LONG(AddrOf(COUNT), 3)
@@ -2362,12 +2362,12 @@ This prints 37.5 37.50.
 
 ## The VERA library
 
-VERA.UXI, in lib/, reads and writes the text screen in VERA, keeps a stack of
+VERA.SYI, in lib/, reads and writes the text screen in VERA, keeps a stack of
 saved screen boxes in VRAM, and runs the 6502DOS calls vera (61) and gfx (62)
 for VRAM, sprites, the palette, the mouse, the game pads, the screens and
 drawing. Its names are in the namespace VERA.
 
-- VERA.UXI needs no other include. See [[Including files]].
+- VERA.SYI needs no other include. See [[Including files]].
 - Its code runs from region 3. A SUB or FUNCTION adds bytes only when called.
   See [[Code in RAM banks]].
 - ROW and COLUMN count from 0 at the screen's top left. A color on the text
@@ -2465,7 +2465,7 @@ FUNCTION JOY(PAD AS UBYTE) AS UWORD
   -joy1, and -joy2 to -joy4 for more. The release's RUN.BAT has all four.
 
 ```
-#INCLUDE "VERA.UXI"
+#INCLUDE "VERA.SYI"
 DIM HELD AS UWORD
 DO
   HELD = VERA.JOY(1)
@@ -2510,7 +2510,7 @@ SUB CHAR(X AS UWORD, Y AS UBYTE, CHARACTER AS UBYTE, COLOR AS UBYTE)
 ### Example
 
 ```
-#INCLUDE "VERA.UXI"
+#INCLUDE "VERA.SYI"
 VERA.SCREEN(2)
 VERA.RECT(0, 0, 319, 239, 1)
 VERA.CIRCLE(160, 120, 50, 14)
@@ -2519,7 +2519,7 @@ PRINT VERA.POINT(160, 70)
 ```
 
 This fills screen 2 with color 1, draws a circle in color 14 and an A in color
-15, then prints 14, the color of the circle's top pixel. [[GFXDEMO.UXB]] draws
+15, then prints 14, the color of the circle's top pixel. [[GFXDEMO.SYB]] draws
 more.
 
 # The compiler
@@ -2530,12 +2530,12 @@ pyuxc, the compiler, runs on the PC. Run it from the UXCBASIC folder with one
 source file:
 
 ```
-python pyuxc/pyuxc.py HELLO.UXB -I ../lib
+python pyuxc/pyuxc.py HELLO.SYB -I ../lib
 ```
 
 - -I FOLDER adds an include folder. It may be given more than once. lib/ at the
-  repo root holds BANK.UXI, CONS.UXI, DB.UXI, DOS.UXI, FLOAT.UXI, GUI.UXI,
-  HEAP.UXI, INI.UXI, KEYS.UXI, PICKFILE.UXI, STR.UXI and VERA.UXI. See
+  repo root holds BANK.SYI, CONS.SYI, DB.SYI, DOS.SYI, FLOAT.SYI, GUI.SYI,
+  HEAP.SYI, INI.SYI, KEYS.SYI, PICKFILE.SYI, STR.SYI and VERA.SYI. See
   [[Including files]].
 - -o FOLDER is the folder of the PRG. The folder must exist. The default is
   the source's folder.
@@ -2546,12 +2546,12 @@ python pyuxc/pyuxc.py HELLO.UXB -I ../lib
 - Any other option, or a count of sources other than one, prints the usage and
   exits with status 1.
 
-The PRG is named after the source, in capitals: hello.uxb writes HELLO.PRG.
+The PRG is named after the source, in capitals: hello.syb writes HELLO.PRG.
 
 ### Output
 
 pyuxc prints the compiler's screen lines, then one result line. The screen
-lines start with UXCBASIC 0.1 and COMPILING NAME.UXB.
+lines start with UXCBASIC 0.1 and COMPILING NAME.SYB.
 
 - On success it prints NAME.PRG and its size, then OK,NAME.PRG,size. The size
   is the bytes of the file. The exit status is 0.
@@ -2595,8 +2595,8 @@ See [[Including files]], [[Errors]].
 NAME, then the lines after the #INCLUDE.
 
 ```
-' TOOLS.UXI holds FUNCTION TWICE(N AS UBYTE) AS UWORD
-#INCLUDE "TOOLS.UXI"
+' TOOLS.SYI holds FUNCTION TWICE(N AS UBYTE) AS UWORD
+#INCLUDE "TOOLS.SYI"
 PRINT TWICE(21)
 ```
 
@@ -2608,23 +2608,23 @@ PRINT TWICE(21)
   compile with #INCLUDE IN AN INCLUDED FILE. The program includes what a
   library needs, before the library.
 - An error in an included file reports the line of the #INCLUDE, with the file
-  name and its own line: SYNTAX ERROR (LIB.UXI 2).
+  name and its own line: SYNTAX ERROR (LIB.SYI 2).
 
 The libraries in lib/ need these before them:
 
-- BANK.UXI, DB.UXI, FLOAT.UXI, HEAP.UXI and INI.UXI: DOS.UXI. See
+- BANK.SYI, DB.SYI, FLOAT.SYI, HEAP.SYI and INI.SYI: DOS.SYI. See
   [[The DB library]], [[The float library]].
-- GUI.UXI: KEYS.UXI and VERA.UXI. See [[The GUI library]].
-- PICKFILE.UXI: KEYS.UXI, DOS.UXI, BANK.UXI, VERA.UXI and GUI.UXI.
-- CONS.UXI, DOS.UXI, KEYS.UXI, STR.UXI and VERA.UXI: none.
+- GUI.SYI: KEYS.SYI and VERA.SYI. See [[The GUI library]].
+- PICKFILE.SYI: KEYS.SYI, DOS.SYI, BANK.SYI, VERA.SYI and GUI.SYI.
+- CONS.SYI, DOS.SYI, KEYS.SYI, STR.SYI and VERA.SYI: none.
 
 ```
-#INCLUDE "KEYS.UXI"
-#INCLUDE "DOS.UXI"
-#INCLUDE "BANK.UXI"
-#INCLUDE "VERA.UXI"
-#INCLUDE "GUI.UXI"
-#INCLUDE "PICKFILE.UXI"
+#INCLUDE "KEYS.SYI"
+#INCLUDE "DOS.SYI"
+#INCLUDE "BANK.SYI"
+#INCLUDE "VERA.SYI"
+#INCLUDE "GUI.SYI"
+#INCLUDE "PICKFILE.SYI"
 ```
 
 See [[Strings]], [[Subroutines]].
@@ -2635,7 +2635,7 @@ pyuxc, the compiler on the PC, makes a program for 6502DOS. The program calls
 the 6502DOS API in place of the KERNAL, and does not run on the stock X16 ROM.
 
 ```
-python pyuxc/pyuxc.py HELLO.UXB
+python pyuxc/pyuxc.py HELLO.SYB
 ```
 
 On 6502DOS:
@@ -2917,7 +2917,7 @@ under Run-time errors.
   closed it is the line that opens the block.
 - LABEL NOT FOUND of a GOTO and JUMP INTO A BRANCH LEFT OUT come after the last
   line, and give line 0.
-- (NAME.UXI n) after a message is line n of an included file. See
+- (NAME.SYI n) after a message is line n of an included file. See
   [[Including files]].
 
 These messages name a fault in the compiler, not in the source: BRANCH TOO FAR,

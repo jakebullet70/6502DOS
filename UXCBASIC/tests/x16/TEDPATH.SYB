@@ -1,0 +1,11 @@
+' TEDPATH -- a file in a folder that is not there
+#INCLUDE "SESSION.SYI"
+USER.TYPES("x")
+USER.SEES("a new file")
+USER.TYPES(!"\19")
+USER.SEES("it cannot be saved")
+USER.TYPES(!"\17Y")
+USER.SEES("nor at the end")
+USER.QUITS(!"\17N")
+USER.OPENS("NO/A.TXT")
+' #PROGRAM TED.SYB

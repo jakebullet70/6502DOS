@@ -13,8 +13,8 @@ boot banner, up to the line "For the Commander X16", is left out of both, except
 Every test runs with the SD card image build/tests/SD.IMG, which tools/mksd.py makes from
 tests/sd at the start: 256 MB, 2 sectors per cluster, 259079 clusters, the files dated
 2026-10-13. Its root also holds build/bas/NAME.COM, from tools/build.py, tests/com/NAME.S
-assembled to NAME.COM: the load address $0801, then the code from $0801, and tests/com/NAME.UXB and
-tests/NAME.UXB compiled to NAME.COM. Its folder sys is card/sys, the commandlets and utilities
+assembled to NAME.COM: the load address $0801, then the code from $0801, and tests/com/NAME.SYB and
+tests/NAME.SYB compiled to NAME.COM. Its folder sys is card/sys, the commandlets and utilities
 from tools/build.py. Each test gets a new copy of the image.
 tests/NAME.PY, when it exists, defines card(image), which then changes the copy or writes a card
 of its own in its place. It may also define check(image), which reads the card after the run and
@@ -22,7 +22,7 @@ returns a list of faults; a fault fails the test.
 
 A test can type keys into the monitor with x16emu -bas:
 - tests/NAME.S, a program assembled with ca65 to run at $1000, typed in with E commands;
-- or RUN NAME.COM, when tests/NAME.UXB exists: it compiles to NAME.COM on the test card;
+- or RUN NAME.COM, when tests/NAME.SYB exists: it compiles to NAME.COM on the test card;
 - then tests/NAME.IN, each line ended by CR. \\XE0 then a scan code types an extended key:
   \\XE0\\X48 is Up.
 
@@ -306,8 +306,8 @@ def main():
         with open(program, "wb") as out:
             out.write(COM_START.to_bytes(2, "little") + assemble(source, COM_START))
         programs.append(program)
-    uxb_sources = glob.glob(os.path.join(COM_FOLDER, "*.UXB")) + glob.glob(os.path.join(TESTS, "*.UXB"))
-    for source in sorted(uxb_sources):
+    syb_sources = glob.glob(os.path.join(COM_FOLDER, "*.SYB")) + glob.glob(os.path.join(TESTS, "*.SYB"))
+    for source in sorted(syb_sources):
         program = os.path.join(OBJ, os.path.splitext(os.path.basename(source))[0].upper() + ".COM")
         uxb.compile(source, program)
         programs.append(program)
@@ -345,7 +345,7 @@ def main():
             hooks["card"](RUN_IMAGE)
         if os.path.exists(base + ".S"):
             keys = program_keys(base + ".S")
-        elif os.path.exists(base + ".UXB"):
+        elif os.path.exists(base + ".SYB"):
             keys = "RUN %s.COM\n" % name.upper()
         if os.path.exists(base + ".IN"):
             keys = (keys or "") + open(base + ".IN", encoding="latin-1").read()

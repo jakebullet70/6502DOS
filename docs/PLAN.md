@@ -39,9 +39,9 @@ The layers follow MS-DOS's split into `IO.SYS`, `MSDOS.SYS` and `COMMAND.COM`.
 | Part | Language | Needs |
 |---|---|---|
 | `SYSINIT`, `CMDSHELL`, scripts, the commandlets, `DEBUG` | SysBAS | nothing new |
-| Path splitting, drive letters, 8.3 names, wildcard matching | SysBAS `.UXI` | nothing new |
-| The bank allocator: the owner table | SysBAS `.UXI` | nothing new: `POKE 0, bank`, then `ContentsAt($A000 + n)` |
-| Walking the driver chain and calling a vector | SysBAS `.UXI` | nothing new: `SYS P%` takes a variable address |
+| Path splitting, drive letters, 8.3 names, wildcard matching | SysBAS `.SYI` | nothing new |
+| The bank allocator: the owner table | SysBAS `.SYI` | nothing new: `POKE 0, bank`, then `ContentsAt($A000 + n)` |
+| Walking the driver chain and calling a vector | SysBAS `.SYI` | nothing new: `SYS P%` takes a variable address |
 | FAT32: cluster maths, file sizes, `seek` | SysBAS | `LONG`, section 12 item 2 |
 | The system file table in bank 0, and the drive table | SysBAS | records, item 1, and `DIM ... AT ... BANK`, item 3 |
 | The API entries in the jump table | SysBAS | `SUB ... REGS`, item 5 |
@@ -57,29 +57,29 @@ The layers follow MS-DOS's split into `IO.SYS`, `MSDOS.SYS` and `COMMAND.COM`.
 - Compiled SysBAS is larger than asm. Layer 1 in SysBAS spans more than one 16 KB ROM bank,
   and its calls between banks go through `jsrfar`.
 
-### `DOS.UXI`
+### `DOS.SYI`
 
 The SysBAS library is the folder `lib/`. Each file holds one namespace of the same name. A
 `BIND` renames a built-in into its namespace.
 
 | File | Namespace | Holds |
 |---|---|---|
-| `lib/DOS.UXI` | `DOS` | one `SUB` or `FUNCTION` for each API call in section 4; the whole-file routines `EXISTS`, `SIZE` and `COPY` |
-| `lib/HEAP.UXI` | `HEAP` | the string heap calls and the system descriptors; include it after `DOS.UXI` |
-| `lib/KEYS.UXI` | `KEYS` | the characters and scan codes the console gives for keys, the modifier bits of `con_status`, and `BIND`s of `GETKEY`, `GETEXTKEY`, `WAITKEY` and `KEYMODS`: `KEYS.SCAN_UP`, `KEYS.MOD_CTRL` |
-| `lib/CONS.UXI` | `CONS` | the escape sequences the console obeys, as string constants with plain names (`CONS.CSI$`, `CONS.REVERSE$`, `CONS.RED$`, `CONS.ON_WHITE$`, `CONS.CLEAR_EOL$`); `BIND`s of `PRINT`, `INPUT`, `LINPUT`, `POS`, `NEWLINE` for `PRINT`, and `CLS$` for `CLEAR_SCREEN$`; `CLS`, `LOCATE`, `PRINTAT`, `PRINT_BOOL`, `SCREEN_ROWS`, `SCREEN_COLS`, `LAST_ROW` |
-| `lib/STR.UXI` | `STR` | a `BIND` of each string built-in; `INSTR_REV`, `PADL`, `PADR` |
-| `lib/DB.UXI` | `DB` | tables and indexes through call 57, `db` (`docs/DB.PLAN.md`); include it after `DOS.UXI` |
-| `lib/FLOAT.UXI` | `FP` | MSBASIC's 5-byte float through call 58, `fp`: text, the four operations, compare, floor, LONGs; include it after `DOS.UXI` |
-| `lib/BANK.UXI` | `BANK` | the RAM bank calls: `ALLOC`, `FREE`, `FREE_COUNT`, `USE`, `CURRENT`, `GET_BYTE`, `PUT_BYTE`, `FAR_CALL`; include it after `DOS.UXI` |
-| `lib/INI.UXI` | `INI` | `READ_KEY$` and `WRITE_KEY` of the settings file `C:\6502DOS.INI`, text in `[NAME]` sections of `KEY=VALUE` lines; include it after `DOS.UXI` |
-| `lib/VERA.UXI` | `VERA` | direct reads and writes of the text screen in VERA, a stack of saved screen boxes in VRAM, call 61's VRAM, sprite and palette functions, and call 62's screens and drawing; it runs from region 3 |
-| `lib/GUI.UXI` | `GUI` | GUI Forms, the text-mode user interface: forms, fields, buttons, menus, dialogs, lists; it runs from regions 1 to 4; include `KEYS.UXI` and `VERA.UXI` first |
-| `lib/PICKFILE.UXI` | `GUI` | `GUI.PICKFILE`, a dialog that picks a file, after MS-DOS EDIT's Open dialog, and `GUI.PICKMANAGE`, the same with the keys of a file manager; include `KEYS.UXI`, `DOS.UXI`, `BANK.UXI`, `VERA.UXI` and `GUI.UXI` first |
+| `lib/DOS.SYI` | `DOS` | one `SUB` or `FUNCTION` for each API call in section 4; the whole-file routines `EXISTS`, `SIZE` and `COPY` |
+| `lib/HEAP.SYI` | `HEAP` | the string heap calls and the system descriptors; include it after `DOS.SYI` |
+| `lib/KEYS.SYI` | `KEYS` | the characters and scan codes the console gives for keys, the modifier bits of `con_status`, and `BIND`s of `GETKEY`, `GETEXTKEY`, `WAITKEY` and `KEYMODS`: `KEYS.SCAN_UP`, `KEYS.MOD_CTRL` |
+| `lib/CONS.SYI` | `CONS` | the escape sequences the console obeys, as string constants with plain names (`CONS.CSI$`, `CONS.REVERSE$`, `CONS.RED$`, `CONS.ON_WHITE$`, `CONS.CLEAR_EOL$`); `BIND`s of `PRINT`, `INPUT`, `LINPUT`, `POS`, `NEWLINE` for `PRINT`, and `CLS$` for `CLEAR_SCREEN$`; `CLS`, `LOCATE`, `PRINTAT`, `PRINT_BOOL`, `SCREEN_ROWS`, `SCREEN_COLS`, `LAST_ROW` |
+| `lib/STR.SYI` | `STR` | a `BIND` of each string built-in; `INSTR_REV`, `PADL`, `PADR` |
+| `lib/DB.SYI` | `DB` | tables and indexes through call 57, `db` (`docs/DB.PLAN.md`); include it after `DOS.SYI` |
+| `lib/FLOAT.SYI` | `FP` | MSBASIC's 5-byte float through call 58, `fp`: text, the four operations, compare, floor, LONGs; include it after `DOS.SYI` |
+| `lib/BANK.SYI` | `BANK` | the RAM bank calls: `ALLOC`, `FREE`, `FREE_COUNT`, `USE`, `CURRENT`, `GET_BYTE`, `PUT_BYTE`, `FAR_CALL`; include it after `DOS.SYI` |
+| `lib/INI.SYI` | `INI` | `READ_KEY$` and `WRITE_KEY` of the settings file `C:\6502DOS.INI`, text in `[NAME]` sections of `KEY=VALUE` lines; include it after `DOS.SYI` |
+| `lib/VERA.SYI` | `VERA` | direct reads and writes of the text screen in VERA, a stack of saved screen boxes in VRAM, call 61's VRAM, sprite and palette functions, and call 62's screens and drawing; it runs from region 3 |
+| `lib/GUI.SYI` | `GUI` | GUI Forms, the text-mode user interface: forms, fields, buttons, menus, dialogs, lists; it runs from regions 1 to 4; include `KEYS.SYI` and `VERA.SYI` first |
+| `lib/PICKFILE.SYI` | `GUI` | `GUI.PICKFILE`, a dialog that picks a file, after MS-DOS EDIT's Open dialog, and `GUI.PICKMANAGE`, the same with the keys of a file manager; include `KEYS.SYI`, `DOS.SYI`, `BANK.SYI`, `VERA.SYI` and `GUI.SYI` first |
 
-- Every SysBAS program in 6502DOS calls the API through `DOS.UXI`. Each call goes to the
+- Every SysBAS program in 6502DOS calls the API through `DOS.SYI`. Each call goes to the
   6502DOS jump table through `SYS`.
-- `tools/genapi.py` writes the `API_` constants of `DOS.UXI`, one for each call's entry,
+- `tools/genapi.py` writes the `API_` constants of `DOS.SYI`, one for each call's entry,
   between two marker lines. The rest of the file is written by hand.
 - `DOS.STOP_KEY(mode)` sets the mode of the STOP key, Ctrl+C, with call 47. The modes are the
   members of `ENUM STOP`: `DOS.STOP.OFF` 0, `DOS.STOP.ENDS` 1, `DOS.STOP.CATCH` 2.
@@ -91,8 +91,8 @@ The SysBAS library is the folder `lib/`. Each file holds one namespace of the sa
 - `CONS.CLS()` prints `CONS.CLEAR_SCREEN$`: it clears the screen and puts the cursor home.
 - A constant or a `BIND` adds no bytes to a program. pyuxc leaves out each `SUB` and `FUNCTION`
   that the program does not call.
-- A program holds at most 64 `BIND`s (`K_ALIASES` in pyuxc). `CONS.UXI` takes 6, `KEYS.UXI` 4
-  and `STR.UXI` 11.
+- A program holds at most 64 `BIND`s (`K_ALIASES` in pyuxc). `CONS.SYI` takes 6, `KEYS.SYI` 4
+  and `STR.SYI` 11.
 
 ## 3. Memory map
 
@@ -138,7 +138,7 @@ VRAM:
 |---|---|
 | `$00000–$095FF` | the bitmap of layer 0 on screens 1 and 2 (call 62) |
 | `$00000–$0F9FF` | the bitmap of layer 0 on screen 3 |
-| `$00000`, or past the bitmap, to `$0FFFF` | `VERA.UXI`'s stack of saved screen boxes |
+| `$00000`, or past the bitmap, to `$0FFFF` | `VERA.SYI`'s stack of saved screen boxes |
 | `$10000–$13FFF` | the text map of layer 1: 64 rows of 128 cells, each a character and a color byte |
 | `$1F000–$1F7FF` | the CP437 font |
 | `$1F800–$1F87F` | the arrow of the mouse, once `vera`'s function `mouse` shows it |
@@ -205,7 +205,7 @@ that it selects itself.
 - `bank_call`, call 51, calls the routine at `r0` with RAM bank A selected, then selects the
   caller's bank again. X goes in; A, X, Y and carry come back. SysBAS's
   `#REGION_SLOT` runs code from RAM banks through it.
-- `lib/BANK.UXI` names the bank calls for SysBAS: `BANK.ALLOC`, `FREE`, `FREE_COUNT`, `USE`,
+- `lib/BANK.SYI` names the bank calls for SysBAS: `BANK.ALLOC`, `FREE`, `FREE_COUNT`, `USE`,
   `CURRENT`, `GET_BYTE`, `PUT_BYTE`, `FAR_CALL`.
 - `exit` frees each bank whose owner is the ending program's exec depth plus 1. The scan of 256
   bytes takes about 4400 cycles.
@@ -259,7 +259,7 @@ only; numbers stay at fixed addresses in the program.
 - VARBANK, the machine's last bank, is the shared heap: the system's, and every program's at its
   start. The byte `SHARED_HEAP` at `$030A` holds its number. A program should take a bank of its own
   with `str_heap`.
-- Trap: a program built with a `HEAP.UXI` that has the constant `VARBANK` looks for `P1$` to `P9$`
+- Trap: a program built with a `HEAP.SYI` that has the constant `VARBANK` looks for `P1$` to `P9$`
   and `PATH$` in bank 11. It must be built again.
 - `str_heap` takes VARBANK, or a bank of a run the program took from `bank_alloc`. Any other
   bank gives error 9.
@@ -297,8 +297,8 @@ only; numbers stay at fixed addresses in the program.
 - VARBANK's system descriptors 0 to 8 are the slots `P1$` to `P9$`, 9 is `PATH$`, 10 is
   `PROMPT$`, 11 is `EDITOR$`, 12 holds the shell's `BIND` aliases, 13 is `TEMP$`, and 14 to 31
   are unused. Their addresses are constants in
-  `lib/HEAP.UXI`: descriptor n is at `$A00C + 2n`.
-- `HEAP.UXI`'s `SYS_STRINGS_GET(slot)` reads system descriptor `slot`, 0 to 31, and
+  `lib/HEAP.SYI`: descriptor n is at `$A00C + 2n`.
+- `HEAP.SYI`'s `SYS_STRINGS_GET(slot)` reads system descriptor `slot`, 0 to 31, and
   `SYS_STRINGS_SET(slot, text)` sets it. Each sets `PSP_HEAP` to VARBANK for the call and
   restores it.
 - Trap: `STR_GET` and `STR_SET` use the bank in `PSP_HEAP`. After a `STR_HEAP` to another bank
@@ -704,14 +704,14 @@ KERNAL entries:
 
 ## 8. The shell
 
-- The shell is one SysBAS program, `src/bas/CMDSHELL.UXI`. `ROMSHELL` runs it from ROM banks
+- The shell is one SysBAS program, `src/bas/CMDSHELL.SYI`. `ROMSHELL` runs it from ROM banks
   3 and 4. `CMDSHELL.COM`, on the boot drive, is the same shell built to run from RAM.
   `SHELL=` in `CONFIG.SYS` names another.
 - After the banner the ROM runs `C:\sys\ROMSHELL.COM`, a 9-byte stub that starts the shell in ROM
   bank 3, with an empty tail, and runs it again each time it ends. When `exec` fails, as with
   no `C:\sys\ROMSHELL.COM`, the ROM prints `Cannot run C:\sys\ROMSHELL.COM: ` and the error's message
   from `errmsg`, then goes to the monitor.
-- It calls the API through `DOS.UXI` (section 2).
+- It calls the API through `DOS.SYI` (section 2).
 - Its language is a small BASIC, not MS-DOS's command language.
 - The prompt and a script take the same language. A line typed at the prompt runs as a script of
   one line.
@@ -785,13 +785,13 @@ Short names:
 - A number prints with no spaces around it: `PRINT 42` gives `42`.
 - The color names are numbers that cannot be set: `BLACK` 0, `WHITE` 1, `RED` 2, `CYAN` 3,
   `PURPLE` 4, `GREEN` 5, `BLUE` 6, `YELLOW` 7, `ORANGE` 8, `BROWN` 9, `LIGHTRED` 10, `DARKGRAY`
-  11, `GRAY` 12, `LIGHTGREEN` 13, `LIGHTBLUE` 14, `LIGHTGRAY` 15. `DOS.UXI` gives the same
+  11, `GRAY` 12, `LIGHTGREEN` 13, `LIGHTBLUE` 14, `LIGHTGRAY` 15. `DOS.SYI` gives the same
   names as CONSTs: `DOS.BLUE`.
 - `ERRORLEVEL` is a number that cannot be set: the exit code of the last program run, from
   `exitcode` (section 4). `IF ERRORLEVEL = 2 PRINT "NOT FOUND"` tests it. `ERRORLEVEL = 5`
   gives `Syntax error`.
 - Trap: the shell's color table in `COLOR_NUMBER` lists the names in the order of their values
-  in `DOS.UXI`. Change both together.
+  in `DOS.SYI`. Change both together.
 - A number expression takes `+`, `-`, `*`, `/`, brackets and a unary minus. `*` and `/` come
   before `+` and `-`. `/` gives a whole number, cut toward 0: `-7 / 2` is `-3`.
 - A string expression joins quoted strings and string variables with `+`.
@@ -1034,9 +1034,9 @@ Short names:
 - `HELP` is a DOS utility, `HELP.COM`, not a commandlet.
 - Both lie in the card's folder `\DOS`. `PATH$` is empty at boot, so the shell finds them only
   after `PATH$ = "C:\sys"`.
-- The build compiles each `src/scom/NAME.UXB` to `build/DOS/NAME.SCOM`, and each
-  `src/dos/NAME.UXB` to `build/DOS/NAME.COM`. It copies each `src/dos/NAME.TXT` to `build/DOS`.
-- `src/scom/SCOM.UXI` is included by each commandlet, after `DOS.UXI` and `HEAP.UXI`. It gives
+- The build compiles each `src/scom/NAME.SYB` to `build/DOS/NAME.SCOM`, and each
+  `src/dos/NAME.SYB` to `build/DOS/NAME.COM`. It copies each `src/dos/NAME.TXT` to `build/DOS`.
+- `src/scom/SCOM.SYI` is included by each commandlet, after `DOS.SYI` and `HEAP.SYI`. It gives
   the constants `SLOT_P1` to `SLOT_P9`, the system string numbers 0 to 8 of `P1$` to `P9$`,
   and the flag `SILENT AS UBYTE`. `HEAP.SYS_STRINGS_GET(SLOT_P1)` reads `P1$`, and
   `HEAP.SYS_STRINGS_SET(SLOT_P1, text)` writes it.
@@ -1098,7 +1098,7 @@ Short names:
   - The exit code is 0 with the clock set. It is 1 for `No time:` and why: `no network card`,
     `the card does not answer`, `a connection is open`, `the card cannot tell it` or `the card has
     none yet`, a year before 2026.
-  - `src/scom/NETCARD.UXI` has the card's registers and the modem's `ATI`, for both commandlets.
+  - `src/scom/NETCARD.SYI` has the card's registers and the modem's `ATI`, for both commandlets.
 - `HELP [topic]` prints the help on a topic from `C:\sys\HELP.HLP`. `HELP` alone lists the
   topics on one line.
   - The topic is taken in capitals: `HELP dir` is `HELP DIR`.
@@ -1132,7 +1132,7 @@ Short names:
   - No name prints `Required parameter missing` and gives exit code 4. A file that does not open
     prints its error message and gives exit code 1. The exit code is 0 otherwise.
 - `TED name` is a DOS utility, `TED.COM`, for the command line. It edits a text file on the full
-  screen: 29 rows of text and a status row. The keys are in the header of `src/dos/TED.UXB`
+  screen: 29 rows of text and a status row. The keys are in the header of `src/dos/TED.SYB`
   and in `C:\sys\TED.HLP`, which F1 shows.
   - The registry key `THEME` names the theme, as in `VIEW`. The text takes the theme's `CONSOLE`
     color and the status row its `STATUS` color. With no theme file, or one shorter than 15
@@ -1146,7 +1146,7 @@ Short names:
 - `EDIT [name]` is a DOS utility, `EDIT.COM`, for the command line, after MS-DOS EDIT. It is
   TED with GUI Forms: a menu bar, a box of 26 rows of 78 columns, a status row, and dialogs for
   Find, Change, the file and the save question. The keys and menus are in the header of
-  `src/dos/EDIT.UXB`. `docs/EDIT.PLAN.md` holds its steps.
+  `src/dos/EDIT.SYB`. `docs/EDIT.PLAN.md` holds its steps.
   - The text is a gap buffer of up to 65535 bytes in up to 8 RAM banks. The clipboard is
     `$9700` to `$9EFF`, 2048 bytes.
   - No name gives an empty text, `UNTITLED`.
@@ -1154,7 +1154,7 @@ Short names:
   - A file too large, or no RAM bank free, gives exit code 2.
 - `XT` is a DOS utility, `XT.COM`, for the command line. It is a file manager after XTree: a tree
   of folders, a file window, and two rows of commands that change while Ctrl or Alt is held. The
-  keys are in the header of `src/utils/xt/XT.UXB`. `docs/XFMGR.PLAN.md` holds its steps.
+  keys are in the header of `src/utils/xt/XT.SYB`. `docs/XFMGR.PLAN.md` holds its steps.
   - The section `[XT]` of `C:\6502DOS.INI` holds `THEME` and `SORT`: 0 name, 1 extension, 2 size,
     3 date. With no `THEME` there, the registry key `THEME` names the theme.
   - `C:\sys\xt` holds the prompts' histories.
@@ -1284,13 +1284,13 @@ Short names:
   - `HELPBAS.HLP` has the format of `HELP.HLP`, with CR LF line ends. MSBASIC's `HELP [topic]`
     reads the same file, from `basic\HELPBAS.HLP` in the folder of `BASIC.COM`.
   - No help for the topic gives exit code 1, and no `HELPBAS.HLP` exit code 2.
-- `HELPXBASE [topic]` is a DOS utility, `HELPXBASE.COM`, from `src/dos/HELPXBASE.UXB`. It prints the
+- `HELPXBASE [topic]` is a DOS utility, `HELPXBASE.COM`, from `src/dos/HELPXBASE.SYB`. It prints the
   help on a DB command from `C:\sys\xbase\HELPXBASE.HLP`, and with no topic lists the topics. DB's
   `HELP [topic]` runs it.
   - `HELPXBASE.HLP` has the format of `HELP.HLP`, with LF line ends. Its source is
     `card/sys/xbase/HELPXBASE.HLP`. `HELPXBASE -R` writes its index, `HELPXBASE.IDX`.
   - No help for the topic gives exit code 1, and no `HELPXBASE.HLP` exit code 2.
-- `HELPSYSBAS [topic]` is a DOS utility, `HELPSYSBAS.COM`, from `src/dos/HELPSYSBAS.UXB`. It prints
+- `HELPSYSBAS [topic]` is a DOS utility, `HELPSYSBAS.COM`, from `src/dos/HELPSYSBAS.SYB`. It prints
   the help on a SysBAS topic from `C:\sys\sysbas\HELPSYSBAS.HLP`, and with no topic lists the topics.
   - `HELPSYSBAS.HLP` has the format of `HELP.HLP`, with LF line ends. `tools/uxchelp.py` writes it in
     each build from `UXCBASIC/help/UXC-HELP.md`, and holds the names of the topics and the keywords.
@@ -1298,7 +1298,7 @@ Short names:
   - `START`, `LANGUAGE`, `COMMANDS`, `LIBRARIES` and `COMPILER` list the topics of a chapter.
   - No help for the topic gives exit code 1, and no `HELPSYSBAS.HLP` exit code 2.
 - The utilities lie in the card's folder `\sys`, each with its source in
-  `\source\sysbas\FOLDER`. The build compiles each `src/utils/FOLDER/NAME.UXB` to
+  `\source\sysbas\FOLDER`. The build compiles each `src/utils/FOLDER/NAME.SYB` to
   `card/sys/NAME.COM`, and copies each `src/utils/FOLDER` to `card/source/sysbas/FOLDER`.
   `card/startup.cmd` puts `C:\sys` in `PATH$`.
 - The card's folders: `sys`, with `sys/temp`, `sys/basic`, `sys/xbase` and `sys/edit`; `source`,
@@ -1320,7 +1320,7 @@ Short names:
   - When handle 1 is not the console (`ioctl` subfunction 0 lacks `$02`), the output is
     plain: no colors, no stops, no clear, and the lines drawn with `-`, `|` and `+`.
 - `HELPED [name]` is a utility, `HELPED.COM`, for the command line. It edits a text file of up
-  to 2047 bytes in a form of GUI Forms, `lib/GUI.UXI`.
+  to 2047 bytes in a form of GUI Forms, `lib/GUI.SYI`.
   - The form holds the field File, 12 characters in capitals; the list Folder, with `Current`,
     `C:\sys`; the check box Backup; the radio buttons Theme, with Dark, Light and
     Gray; the memo Text, 64 columns by 12 rows; and the buttons Load, Save and Quit, pressed by
@@ -1403,7 +1403,7 @@ Tab completion:
   the word and `*`, with `.*` added when its name part has no dot; a directory has a `\` after
   it, and a name that starts with `.` is left out. Then, for a first word, the `.SCOM`,
   `.COM` and `.CMD` files that match in each directory of `PATH$`, shown without the extension.
-- The statement names are `BUILTIN_NAMES$` in `CMDSHELL.UXI`. It leaves out the script
+- The statement names are `BUILTIN_NAMES$` in `CMDSHELL.SYI`. It leaves out the script
   statements `ENDIF`, `ENDREP`, `GOSUB`, `GOTO`, `IF`, `INPUT`, `ONERROR`, `PAUSE`, `REM`,
   `REPEAT`, `RETURN` and `WAIT`. `EXIT` is in it. The others but `REM` are in `SCRIPT_NAMES$`, for `-?`.
 - After a first word `CD`, `CHDIR`, `RD` or `RMDIR`, Tab gives directories only.
@@ -1475,8 +1475,8 @@ Folders:
 |---|---|
 | `src/asm/` | layer 0 and the asm parts of layer 1 |
 | `src/bas/` | the shell and the programs the tests run |
-| `lib/` | the SysBAS library (section 2, `DOS.UXI`) |
-| `src/scom/` | the commandlets and `SCOM.UXI` |
+| `lib/` | the SysBAS library (section 2, `DOS.SYI`) |
+| `src/scom/` | the commandlets and `SCOM.SYI` |
 | `src/dos/` | the DOS utilities and their text files |
 | `src/utils/` | the utilities, a folder each, for the card's `\sys` |
 | `tools/` | `api.py`, the generator, `build.py`, `tests.py` |
@@ -1486,7 +1486,7 @@ Folders:
 | `build/` | the ROM image, the SD card image, logs |
 
 - `build.py` runs ca65 and ld65 from `tools/cc65/bin` only, never from `PATH`.
-- `build.py` assembles the ROM, compiles each `src/bas/NAME.UXB` to `build/bas/NAME.COM` with
+- `build.py` assembles the ROM, compiles each `src/bas/NAME.SYB` to `build/bas/NAME.COM` with
   `tools/uxb.py`, and puts `CMDSHELL.COM` and `ROMSHELL.COM` in the root of the SD card image
   and the others in `\TEST`. A compile takes under 0.1 s.
 - `uxb.py` compiles with pyuxc for its default target, 6502DOS. A source compiles again when its
@@ -1496,8 +1496,8 @@ Folders:
 - `src/asm/rom.cfg` links ROM banks 0, 1 and 5. `build.py` appends MSBASIC's 6502dos target as
   bank 2, the program of `src/bank3` as banks 3 and 4, bank 5, and the program of `src/bank6`
   as banks 6 to 8, so `build/6502DOS.ROM` is 147456 bytes.
-- `src/bank3` holds one `NAME.UXB`, now `ROMSHELL.UXB`, with `#ORG $C000`, `#DATA $0801` and
-  `#ROMBANKS 3, 4`; it includes `DOS.UXI`, `HEAP.UXI` and `../bas/CMDSHELL.UXI`. pyuxc compiles
+- `src/bank3` holds one `NAME.SYB`, now `ROMSHELL.SYB`, with `#ORG $C000`, `#DATA $0801` and
+  `#ROMBANKS 3, 4`; it includes `DOS.SYI`, `HEAP.SYI` and `../bas/CMDSHELL.SYI`. pyuxc compiles
   it to `build/bank3/BANK3.BIN` and `BANK4.BIN`, empty when the program fits bank 3.
   `bank.s` and `bank.cfg`, assembled once a bank with `-D BANK=3` and `-D BANK=4`, put each at
   `$C000` with the IRQ entry and the vectors. `stub.s` assembles to `build/bas/NAME.COM`: it
@@ -1566,13 +1566,13 @@ Folders:
   `tests.py` drops that line.
 - A test types keys with `x16emu -bas`: first `tests/NAME.S`, a program that `tests.py`
   assembles to run at `$1000` and types in with the monitor's `E`, or `RUN NAME.COM` for
-  `tests/NAME.UXB`; then the lines of `tests/NAME.IN`.
+  `tests/NAME.SYB`; then the lines of `tests/NAME.IN`.
 - Every test runs with an SD card image that `tests.py` makes from `tests/sd`: 256 MB, 2
   sectors per cluster and 259079 clusters (`CLUSTERS`), so files cross sectors and clusters.
   The programs go in a block of 4096 clusters (`RESERVE`) after the files of `tests/sd`. Its
   root also holds the COM files in
   `build/bas`, each `tests/com/NAME.S` assembled to `NAME.COM` with its code from `$0801`, and each
-  `tests/com/NAME.UXB` compiled to `NAME.COM`. A test runs these as child programs. x16emu prints
+  `tests/com/NAME.SYB` compiled to `NAME.COM`. A test runs these as child programs. x16emu prints
   `SD card attached.`, and `tests.py` drops that line.
 - Trap: x16emu `-bas` reads `\X` as a hex escape, so `Q:\X` types `Q:` and one byte. Test input
   avoids `\X`.
@@ -1600,14 +1600,14 @@ Each step boots and shows something, and each has a test.
    `READST`, `LKUPLA`, and logical file 15. A SysBAS program reads a file.
 6. CBM DOS leaves. A program works with handles only: no device numbers, logical files,
    secondary addresses, command channel, status lines, `@0:NAME,S,W` names or `$` listings.
-   6a. `lib/DOS.UXI`: each call goes to the jump table at `$0340` through `SYS`, with
+   6a. `lib/DOS.SYI`: each call goes to the jump table at `$0340` through `SYS`, with
        its arguments in A, X, Y and `r0–r15`. Calls not written give error 1. `DOSAPI` runs on
        6502DOS against `tests/sd`.
    6b. The kernel's file calls, each with a test: the current directory of each drive with `.`
        and `..` (`chdir`, `getcwd`); `seek`; FAT32 write (`write` to a file, `create`); `delete`,
        `rename`, `mkdir`, `rmdir`, `diskfree`; `dup`, `dup2`; `ioctl` input status (MS-DOS 44h
        subfunction 6), which SysBAS's `EOF` uses.
-   6c. The stock harness goes: the stock `DOS.UXI`, the stock tests, the stock branch of
+   6c. The stock harness goes: the stock `DOS.SYI`, the stock tests, the stock branch of
        `tools/tests.py`, and the folder choice in `tools/uxb.py`.
    6d. A 6502DOS target in pyuxc (SysBAS plan section 5).
        - pyuxc compiles for 6502DOS. The stock ROM is not supported; `compile_file`'s
@@ -1658,7 +1658,7 @@ Each step boots and shows something, and each has a test.
        `ERRSYS` keeps `SYS $FFD2` and `ERRATKIND` keeps `AT $0400`: neither compiles, so neither
        runs. `ZP_MODE` (`$27`) is defined in SysBAS's stock table only.
    Order: 6a, then 6b and 6d, 6c when 6b is done, 6e when 6d is done.
-7. `CMDSHELL`, the BASIC shell of section 8, built with the one `DOS.UXI`:
+7. `CMDSHELL`, the BASIC shell of section 8, built with the one `DOS.SYI`:
    7a. `PRINT` of strings and numbers, `CLS`, `VERSION`, `END`. They replace the first 7a's
        `VER`, `ECHO` and `EXIT`.
    7b. The variables `A` to `Z` and `A$` to `Z$`, `=`, expressions, `PRINT` lists, `INPUT`.
@@ -1682,7 +1682,7 @@ Each step boots and shows something, and each has a test.
 8. `SYSINIT.COM` with `CONFIG.SYS` and `DEVICE=`. Until then the ROM runs `C:\sys\ROMSHELL.COM`
    itself (section 8).
 9. Layer 1 moves to SysBAS, one part at a time, as the compiler features land. The parts that
-   need nothing new (section 2) are written as `.UXI` libraries first and tested on 6502DOS.
+   need nothing new (section 2) are written as `.SYI` libraries first and tested on 6502DOS.
 10. The bank allocator: `bank_alloc` and `bank_free`, `exec`'s saves from it, `str_heap`'s
     check of the owner, `MEM`, then `keep`. Extended memory blocks, `xms_alloc`, `xms_free` and
     `xms_move`, follow when a RAM disk or a SysBAS array that spans banks needs them.

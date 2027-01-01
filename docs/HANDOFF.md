@@ -19,20 +19,34 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-On 2027-01-01, the compiled BASIC is named SysBAS, UXCBASIC before. Step 1 of 3, built, right by the user's report, committed:
+On 2027-01-01, the compiled BASIC is named SysBAS, UXCBASIC before. Steps 1 and 2 of 3 are built, tested and committed:
 
 - The user chose the name. SysBASIC is the BASIC of another system, SINO OS. No programming language named SysBAS was found.
 - Step 1, done: the help, the manual, README, GUIDE, PLAN and the card. `C:\source\xcbasic` is `C:\source\sysbas`, and the empty
   `C:\source\uxcbasic` is gone from `CARD_FOLDERS` in `tools/build.py`. `C:\sys\uxcbasic` is `C:\sys\sysbas`. `HELPUXC` is `HELPSYSBAS`.
-- Step 2, later: `.UXB` becomes `.SYB` and `.UXI` becomes `.SYI`, about 490 files outside `attic`, with each `#INCLUDE`, the compiler, the
-  build and the tests.
-- Step 3, last or never: the folder `UXCBASIC`, its `uxc_*.py`, the manual's file `UXC-HELP.md`, which the release holds, the line
-  `UXCBASIC 0.1` that the compiler prints, and the comments in `src`, `lib` and the asm.
+- Step 2, done: a source ends in `.SYB`, `.UXB` before, and an included file in `.SYI`, `.UXI` before. 489 files have a new name, with each
+  `#INCLUDE`, the build, the tests, the help and the docs. The compiler takes a source of any ending.
+- **The entries below this one name the files with the old endings.** `XT.UXB` there is `XT.SYB` now.
+- HOTDIR shows `.SYB` and `.SYI` in the color of sources, and no longer `.UXB` and `.UXI`: `SOURCE_TYPES$` in `HDIR.SYB`.
+- The comments of the asm, `UXCBASIC/CLAUDE.md` and `.claude/agents` have the new endings. They keep the name UXCBASIC.
+- These keep the old endings: `attic`, `docs/REVIEW.md`, `UXCBASIC/docs/HISTORY.md`, `UXCBASIC/docs/HANDOFF.md` and the entries below.
+- Step 3, last or never: the folder `UXCBASIC`, its `uxc_*.py`, `tools/uxb.py`, `tools/uxchelp.py`, the manual's file `UXC-HELP.md`, which
+  the release holds, the line `UXCBASIC 0.1` that the compiler prints, and the comments in `src`, `lib` and the asm.
 - These keep the old name: `attic`, the history notes, `docs/REVIEW.md`, the README's notes of the old betas, and both `CLAUDE.md` files.
+- The expected outputs of `HELPSW3` and `ERRINCLUDE` have the new endings, edited by hand.
 - The expected outputs of `HELPSYSBAS` (the test `HELPUXC` before), `HELPSW2`, `CMDLETS` and `TED` have the new name. Git does not hold them. They
-  are edited by hand and compared with the help files, not run.
+  are edited by hand, and the tests pass.
 - Trap: `"UXCBASIC"` in a path of `tools/*.py` is the folder. It stays until step 3.
 - The ROM is the same, and every program but `HELPSYSBAS.COM`. The build with `--card --force`: 32.61 s, outer 32.80 s.
+- Step 2 leaves the ROM and every program the same but `HDIR.COM`, which has the same size. The build with `--card --force`: 30.36 s, outer
+  30.59 s. With `--card` after the comments of the asm, which compiles every program: 32.21 s, outer 32.39 s, and every built file the same.
+- Tests, on the build of step 2: all 171 DOS tests, with the 52 that the full run leaves out, all 31 MSBASIC, all 220 compiler tests and all
+  297 of the x16 target on R49 pass. EDIT2 and GUIPICK go past the limit of 5 s with six emulators at work. Alone EDIT2 takes 5.0 s and
+  GUIPICK 4.8 s.
+- Ten tests have a `NAME.X16.OUT` of their own now: ARRAYW, FILEBERR, FILEERR, FILEINCLOSED, RUNDIV0, RUNDIVL, RUNDIVS, RUNDIVUL, RUNRECSUB and
+  RUNSUB. The address of the run-time error is one lower on the x16 target.
+- **Trap.** `UXCBASIC/tests.py --update` for 6502DOS writes the `NAME.OUT` that the x16 target reads too. Run the same tests with
+  `--target x16` after it.
 
 On 2027-01-01, `NETTIME` on X16MetalCircle (F45), built, tested on the PC, committed:
 

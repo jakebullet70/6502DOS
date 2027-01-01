@@ -1,0 +1,18 @@
+' TEDBANKS -- a text in three RAM banks, edited at both ends and saved
+#INCLUDE "SESSION.SYI"
+USER.TYPES("start" + USER.ENTER$)
+USER.PRESSES(USER.KEY_PGDN$, 4)
+USER.SHIFTS(USER.KEY_DOWN$, 30)
+USER.TYPES(!"\24")
+USER.SEES("30 lines cut")
+USER.PRESSES(USER.KEY_PGDN$, 4)
+USER.SEES("the end")
+USER.TYPES("tail" + !"\22")
+USER.SEES("the lines at the end")
+USER.PRESSES(USER.KEY_PGUP$, 9)
+USER.TYPES(!"\22")
+USER.SEES("and at the start")
+USER.QUITS(!"\17y")
+USER.SUMS("T/BIG")
+USER.OPENS("T/BIG")
+' #PROGRAM TED.SYB

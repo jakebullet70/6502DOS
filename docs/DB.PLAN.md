@@ -210,10 +210,10 @@ ROM bank 5 has 16,384 bytes. `$D9C8–$FF9F`, 9,688 bytes, are free.
 ## The program, XBASE.COM
 
 `XBASE.COM` is a stub that starts the program in ROM banks 6 to 8, as `ROMSHELL.COM` starts the
-shell. The program is SysBAS, `src/bank6/XBASE.UXB` and the files it includes: `DB_EXPR.UXI`,
-`DB_FUNC.UXI`, `DB_MEM.UXI`, `DB_SCOPE.UXI`, `DB_CHANGE.UXI`, `DB_INDEX.UXI`, `DB_DO.UXI`,
-`DB_SCREEN.UXI`, `DB_BROWSE.UXI` and `DB_LINE.UXI`. It is compiled with `#ROMBANKS 6, 7, 8`. It calls the library through
-`lib/DB.UXI` and the float through `lib/FLOAT.UXI`.
+shell. The program is SysBAS, `src/bank6/XBASE.SYB` and the files it includes: `DB_EXPR.SYI`,
+`DB_FUNC.SYI`, `DB_MEM.SYI`, `DB_SCOPE.SYI`, `DB_CHANGE.SYI`, `DB_INDEX.SYI`, `DB_DO.SYI`,
+`DB_SCREEN.SYI`, `DB_BROWSE.SYI` and `DB_LINE.SYI`. It is compiled with `#ROMBANKS 6, 7, 8`. It calls the library through
+`lib/DB.SYI` and the float through `lib/FLOAT.SYI`.
 
 `XBASE` with no command file clears the screen and prints `C:\sys\xbase\splash.dot`, CP437 text,
 before the dot prompt. Without the file it does neither.
@@ -674,7 +674,7 @@ is typed as an internal command.
 
 ### The lookup
 
-- The lookup is in the last `ELSE` of the command loop in `XBASE.UXB`, in place of
+- The lookup is in the last `ELSE` of the command loop in `XBASE.SYB`, in place of
   `REPORT_ERROR("Unknown command")`. An internal command and `name = expression` come first.
 - The name is the first word of the line. `name.COM` is tried first, then `name.CMD`, then
   `name.PRG`.
@@ -689,7 +689,7 @@ is typed as an internal command.
 - It gives back an exit code, a system string, or a `REG` key.
 - It does not see the open tables, the memory variables, or the expression code. It has no `FOR`
   conditions.
-- It carries its own copy of `DB.UXI` to read a table. That costs disk and its own RAM, not ROM.
+- It carries its own copy of `DB.SYI` to read a table. That costs disk and its own RAM, not ROM.
   The size is not measured.
 - Each table, index and command file XBASE holds open takes one of the 16 system file table
   entries. The cmdlet needs one for its program file and one for each file it opens.
@@ -721,7 +721,7 @@ the user runs `CLOSE` first. Nothing checks this.
 
 - `MODIFY` and `APPEND` are internal, so `MODIFY STRUCTURE` and `APPEND FROM` do not reach the
   lookup. Each takes a line in its internal command, or a cmdlet of its own name.
-- The list for Tab in `DB_LINE.UXI` is fixed, so a cmdlet name does not complete.
+- The list for Tab in `DB_LINE.SYI` is fixed, so a cmdlet name does not complete.
 - A cmdlet has a `HELP` topic only if `HELPXBASE.HLP` holds one.
 
 ### Cost
@@ -750,7 +750,7 @@ stored.
 `DATECHK.COM` is a `.COM` cmdlet in `C:\sys\xbase\`:
 
 - It reads the typed text from `P1$`. It writes the cleaned date to `P1$` and ends with exit code
-  0, or ends with exit code 1 for a bad date. `src/scom/DISKINFO.UXB` reads and writes its strings
+  0, or ends with exit code 1 for a bad date. `src/scom/DISKINFO.SYB` reads and writes its strings
   the same way.
 - It takes `20261101`, `11/1/26` and `11-01-26`. A date with a separator is month, day, year, and a
   2-digit year is 20xx. `11/1/2026` does not fit an 8-character cell.
@@ -805,7 +805,7 @@ written. Every step below is done.
 6. **D6. Writing an index.** The insert with its split, the delete, `ix_create`, and
    `db_write`'s update of the open indexes. A test adds and changes records, and D1 checks
    the index.
-7. **D7. `lib/DB.UXI`.** A `SUB` or `FUNCTION` for each function, a test program in
+7. **D7. `lib/DB.SYI`.** A `SUB` or `FUNCTION` for each function, a test program in
    SysBAS, and a help topic.
 8. **A1. The prompt.** `XBASE.COM`, the stub, the dot prompt, `USE`, `LIST` with no expression,
    `GO`, `SKIP`, `DISPLAY STRUCTURE`, `QUIT`.
@@ -839,7 +839,7 @@ written. Every step below is done.
     - A7b. `@ row, column GET`, `READ`, `PICTURE`, `CLEAR GETS`. The program takes ROM bank 8:
       `#ROMBANKS` takes a third bank.
     - A7c. The help topic.
-15. **B1. `HELPXBASE.COM`.** `src/dos/HELPXBASE.UXB` and `card/sys/xbase/HELPXBASE.HLP`, the DB help as its own
+15. **B1. `HELPXBASE.COM`.** `src/dos/HELPXBASE.SYB` and `card/sys/xbase/HELPXBASE.HLP`, the DB help as its own
     program, as `HELPBAS`.
 16. **`DB name`** runs a command file.
 17. **B2. `HELP [topic]`** at the dot prompt runs `HELPXBASE.COM`.

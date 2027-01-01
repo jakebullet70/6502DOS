@@ -1,0 +1,98 @@
+' DOSREG -- REG_GET with the settings that REG_SET of 6502DOS writes
+#INCLUDE "CHECK.SYI"
+#INCLUDE "DOS.SYI"
+#INCLUDE "FILECHECK.SYI"
+DIM T$ * 255, U$ * 255, LEFT_OVER$ * 40
+' TEXT$ must be GOOD and the error CODE.
+SUB SAY(TEXT$ AS CONST, GOOD$ AS CONST, CODE AS UBYTE, WHERE AS UWORD)
+  WANT(DOS.ERROR, CODE, WHERE)
+  IF TEXT$ = GOOD$ THEN RETURN
+  FAULTS = FAULTS + 1
+  PRINT "BAD"; WHERE; LEN(TEXT$); LEN(GOOD$); " ["; LEFT$(TEXT$, 60); "]"
+END SUB
+SUB ASK(KEY$ AS CONST, GOOD$ AS CONST, CODE AS UBYTE, WHERE AS UWORD)
+  T$ = KEY$
+  U$ = "none"
+  LEFT_OVER$ = DOS.REG_GET(T$, U$)
+  SAY(LEFT_OVER$, GOOD$, CODE, WHERE)
+  IF T$ <> KEY$ OR U$ <> "none" THEN WANT(1, 0, WHERE + 1000)
+END SUB
+' Adds TEXT$ to BUFFER at N.
+SUB ADD(TEXT$ AS CONST)
+  DIM K AS UBYTE
+  IF LEN(TEXT$) = 0 THEN RETURN
+  FOR K = 1 TO LEN(TEXT$)
+    BUFFER(N) = ASC(MID$(TEXT$, K, 1))
+    N = N + 1
+  NEXT
+END SUB
+SUB ZERO()
+  BUFFER(N) = 0
+  N = N + 1
+END SUB
+SUB STORE()
+  F = DOS.CREATE_FILE("/SYS/6502DOS.REG", 0)
+  WANT(DOS.ERROR, 0, 900)
+  IF N > 0 THEN WANT(DOS.WRITE_FILE(F, @BUFFER, N), N, 901)
+  DOS.CLOSE_FILE(F)
+  WANT(DOS.ERROR, 0, 902)
+  N = 0
+END SUB
+ASK("FONT.FILE", "C:\sys\GUI.F08", 0, 1)
+ASK("EDIT.TABS", "2", 0, 2)
+ASK("edit.theme", "DARK", 0, 3)
+ASK("Sum", "A=B", 0, 4)
+ASK("EDIT.TAB", "none", 2, 5)
+ASK("EDIT.TABSX", "none", 2, 6)
+ASK("THEME", "none", 2, 7)
+ASK("KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK", "32", 0, 8)
+ASK("kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk", "none", 2, 9)
+ASK("KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK", "none", 13, 10)
+ASK("", "none", 13, 11)
+ASK("SUM=A", "none", 13, 12)
+ASK("SUM" + CHR$(0), "none", 13, 13)
+ASK("NONE", "", 0, 14)
+ASK("LAST", "END", 0, 15)
+ASK("6502REG1FONT.FILE", "none", 2, 16)
+' literals, an expression, and a call in a call
+SAY(DOS.REG_GET("EDIT." + "TABS", "8") + "/" + DOS.REG_GET("X", "Y" + "Z"), "2/YZ", 2, 17)
+SAY(DOS.THEME_PATH(DOS.REG_GET("EDIT.THEME", "?")), "/SYS/THEMES/DARK.GTH", 0, 18)
+SAY(DOS.REG_GET(DOS.REG_GET("X", "SUM"), "?"), "A=B", 0, 19)
+' the RAM bank stays, a file that is open reads on, and no channel stays open
+POKE 0, 7
+F = DOS.OPEN_FILE("/A.TXT", DOS.ACCESS_READ)
+WANT(DOS.READ_FILE(F, @BUFFER, 2), 2, 30)
+FOR I = 1 TO 20
+  ASK("LAST", "END", 0, 31)
+  ASK("NOPE", "none", 2, 32)
+NEXT
+WANT(DOS.READ_FILE(F, @BUFFER, 9), 3, 33)
+SAME_TEXT("LLO", 34)
+WANT(PEEK(0), 7, 35)
+G = DOS.OPEN_FILE("/A.TXT", DOS.ACCESS_READ)
+WANT(DOS.ERROR, 0, 36)
+N = DOS.OPEN_FILE("/A.TXT", DOS.ACCESS_READ)
+WANT(DOS.ERROR, 0, 37)
+WANT(F, 3, 38)
+WANT(G, 4, 39)
+WANT(N, 5, 40)
+ASK("LAST", "END", 0, 41)
+' from another directory
+DOS.DRIVE_TEXT = "CD:/SUB"
+DOS.SEND_COMMAND()
+CHECK_FILE("A.TXT", "SUBA", 50)
+ASK("EDIT.TABS", "2", 0, 55)
+' the 4th file is the last on the card
+FOR I = 3 TO 5
+  DOS.CLOSE_FILE(I)
+NEXT
+FOR I = 1 TO 4
+  F = DOS.OPEN_FILE("/A.TXT", DOS.ACCESS_READ)
+  WANT(DOS.ERROR, 0, I)
+NEXT
+ASK("LAST", "none", 4, 70)
+WANT(DOS.READ_THEME(DOS.THEME_PATH("DARK"), @BUFFER), 0, 71)
+WANT(DOS.ERROR, 4, 72)
+DOS.CLOSE_FILE(F)
+ASK("LAST", "END", 0, 73)
+RESULT()

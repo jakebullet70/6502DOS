@@ -4,7 +4,7 @@ This plan ports XFMGR2, a Prog8 program at `C:\dev\CmdrX16\dos_tools\XFMGR2` (bu
 SysBAS on 6502DOS. The port is a rewrite: Prog8's source and its KERNAL calls do not carry over.
 Sizes are estimates until the step is built. Asm is approved for this plan.
 
-The program is `src/utils/xt/XT.UXB`. It compiles to `card/sys/XT.COM`.
+The program is `src/utils/xt/XT.SYB`. It compiles to `card/sys/XT.COM`.
 
 Each step is one part and follows the working rule at the top of `docs/HANDOFF.md`: the edit, a
 build on the user's word, the user's run on the emulator, a commit on the user's word, a compact.
@@ -19,18 +19,18 @@ or on every tagged file.
 
 | Prog8 module | Size | Holds | In the port |
 |---|---|---|---|
-| `xfmgr.p8` | 34634, with the next three | the screen, the key loop, the file commands | `XT.UXB` and its regions |
-| `xarena.p8` | | a bump allocator over RAM banks | `XTFILE.UXI` |
-| `xtree.p8` | | the folder tree | `XTTREE.UXI` |
-| `xfiles.p8`, `xscan.p8` | | file records, the index, logging | `XTFILE.UXI`, `XTTREE.UXI` |
-| `uiutil.ovl` | 6121 | dialogs, frames, the menu | the prompts and the menu in `XT.UXB` |
-| `miscutil.ovl` | 5528 | wildcard rename, prune, history, copy, the Find crawl | `XTOPS.UXI`, `XTHIST.UXI`, `XTFIND.UXI` |
+| `xfmgr.p8` | 34634, with the next three | the screen, the key loop, the file commands | `XT.SYB` and its regions |
+| `xarena.p8` | | a bump allocator over RAM banks | `XTFILE.SYI` |
+| `xtree.p8` | | the folder tree | `XTTREE.SYI` |
+| `xfiles.p8`, `xscan.p8` | | file records, the index, logging | `XTFILE.SYI`, `XTTREE.SYI` |
+| `uiutil.ovl` | 6121 | dialogs, frames, the menu | the prompts and the menu in `XT.SYB` |
+| `miscutil.ovl` | 5528 | wildcard rename, prune, history, copy, the Find crawl | `XTOPS.SYI`, `XTHIST.SYI`, `XTFIND.SYI` |
 | `tview.ovl` | 7251 | the text and hex viewer | the shell command `VIEW` |
 | `xsyntax.ovl` | 5473 | syntax colors, the viewer's footer | not taken |
 | `ximgview.ovl` | 2111 | the BMX viewer | not taken |
 | `xmusic.ovl` | 2487 | the WAV player | not taken |
 | `zsmkit.bin` | 5380 | the ZSM engine | not taken |
-| `xfsetup.prg` | 5551 | the settings screen | Alt-F10 on the menu's rows, in `XTSET.UXI` |
+| `xfsetup.prg` | 5551 | the settings screen | Alt-F10 on the menu's rows, in `XTSET.SYI` |
 | `install.prg` | 5804 | the installer | not taken: `XT.COM` is on the card |
 
 ## Not taken
@@ -49,7 +49,7 @@ or on every tagged file.
 
 ## The screen
 
-- 80 by 30, drawn with `VERA.UXI`. VIEW fixes the same size.
+- 80 by 30, drawn with `VERA.SYI`. VIEW fixes the same size.
 - Row 0 is the title: the path and the counts. Rows 28 and 29 are the menu, and the prompts.
 - The tree takes columns 0 to 26. The file window takes columns 28 to 79. A row of it holds the
   tag mark, the name in up to 32 columns, the size in bytes, and the date. Showall and Branch
@@ -59,7 +59,7 @@ or on every tagged file.
 
 ## The keys
 
-As in XFMGR2, but for these. `KEYS.UXI` gives Ctrl+A to Ctrl+Z as 1 to 26, so some Ctrl keys are
+As in XFMGR2, but for these. `KEYS.SYI` gives Ctrl+A to Ctrl+Z as 1 to 26, so some Ctrl keys are
 other keys.
 
 | Command | XFMGR2 | Here | Why |
@@ -83,7 +83,7 @@ other keys.
 
 | Bank run | Banks | Holds |
 |---|---|---|
-| Regions 1 to 4 | 4 | `GUI.UXI` and `VERA.UXI`, whose slots are fixed |
+| Regions 1 to 4 | 4 | `GUI.SYI` and `VERA.SYI`, whose slots are fixed |
 | Regions 5 to 9 | 5 | XT's cold code |
 | Names | 1 | 254 folder names, 32 bytes each, zero-padded, at `$A000 + node * 32`: 8128 bytes |
 | Folder extras | 1 | 254 records of 7 bytes: file count, first file's bank and offset, tag count; then the open prompt's history, 512 bytes |
@@ -109,7 +109,7 @@ Estimated use of low RAM, 38655 bytes from `$0801` to `$9EFF`:
 | Part | Bytes |
 |---|---|
 | The runtime, and the loader and gates of 9 regions | 3800 |
-| `DOS.UXI`, `GUI.UXI` low-RAM parts | 3500 |
+| `DOS.SYI`, `GUI.SYI` low-RAM parts | 3500 |
 | The tree's arrays, paths, buffers | 3000 |
 | The key loop, row drawing, bank accessors | 7000 |
 | Free | about 21000 |
@@ -122,18 +122,18 @@ Bytes are code added, estimated, then RAM. Each step lists the region its code g
 
 ### X1. The frame (2500 B, low RAM)
 
-`XT.UXB`: the switches, `STOP_KEY`, the banks, the theme, the frame, the title, the menu's three
+`XT.SYB`: the switches, `STOP_KEY`, the banks, the theme, the frame, the title, the menu's three
 states, Q, F1 (`VIEW` on `XT.HLP` by `exec`).
 
 ### X2. The tree (2500 B low RAM, 1500 B region 5, 1270 B arrays)
 
-`XTTREE.UXI`: the node pool, the names bank, logging one folder with `FINDFIRST`, the tree
+`XTTREE.SYI`: the node pool, the names bank, logging one folder with `FINDFIRST`, the tree
 anchored at `C:\`, the launch folder selected at the start with its parents logged and expanded,
 Up, Down, PgUp, PgDn, Enter, +, -, Left.
 
 ### X3. The files (3000 B low RAM, 1500 B region 6)
 
-`XTFILE.UXI`: the arena, the file log, the index, the file window, Tab, Right, the row format.
+`XTFILE.SYI`: the arena, the file log, the index, the file window, Tab, Right, the row format.
 The sort is a shell sort on the 8-byte rows. A sort of 2048 rows past 2 s gets its compare in
 `ASM`.
 
@@ -156,7 +156,7 @@ Alt-J.
 ### X7. Delete, rename, mkdir (2000 B, region 7)
 
 File window D and R, with `*` and `?` in the new name. Tree window D (empty folders), R and M.
-The prompts are on rows 28 and 29: `ASK_TEXT`, `ASK_YES` and `TELL` in `XT.UXB`. D and R on the
+The prompts are on rows 28 and 29: `ASK_TEXT`, `ASK_YES` and `TELL` in `XT.SYB`. D and R on the
 root, and the tree's D on a folder that is not logged, give a message.
 
 ### X8. Copy and move (2500 B, region 7)
@@ -207,13 +207,13 @@ stops it.
 ### X15. Settings and help (600 B, region 9)
 
 Alt-F10, on the menu's rows: T picks the next `.GTH` of `C:\sys\themes`, S the next sort, Enter
-saves both in `[XT]` of `C:\6502DOS.INI` with `INI.UXI`, and Esc brings back the old ones. A
+saves both in `[XT]` of `C:\6502DOS.INI` with `INI.SYI`, and Esc brings back the old ones. A
 shows the DOS version, the free banks and the free KB. `HELP.HLP` gains the topic `XT`. PLAN gets the row, and
 `README.md`.
 
 ## Traps
 
-- `VERA.UXI` runs from region 3 and `GUI.UXI` from 1 to 4. XT's slots start at 5.
+- `VERA.SYI` runs from region 3 and `GUI.SYI` from 1 to 4. XT's slots start at 5.
 - A child can leave the screen in another state. XT repaints from its own records, and keeps none
   of the screen.
 - `exec` keeps banks of the running program. RAM written past `PSP_TOP` by `POKE` is lost.

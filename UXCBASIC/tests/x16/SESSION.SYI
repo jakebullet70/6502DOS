@@ -1,0 +1,557 @@
+' SESSION.SYI -- a user at the keyboard of a program that takes the whole screen, such as TED. The
+' test tells first what the user does. Then comes the program: tests.py puts its source, as it is, in
+' place of the line ' #PROGRAM.
+'
+' #INCLUDE "SESSION.SYI"
+' USER.TYPES("Hello" + USER.KEY_LEFT$)
+' USER.PRESSES(USER.KEY_DOWN$, 3)
+' USER.SHIFTS(USER.KEY_RIGHT$, 5)
+' USER.SEES("five characters selected")
+' USER.QUITS(!"\17n")
+' USER.FINDS("T/A.TXT")
+' USER.OPENS("T/A.TXT")
+' ' #PROGRAM TED.SYB
+'
+' Each key comes when the program waits for one and none is queued, so the program has drawn all it
+' wants to. SEES prints the screen and FINDS a file. Both go to x16emu's register $9FBB, which
+' leaves the screen as it is. The echo of CHROUT is off from OPENS to QUITS.
+'
+' A screen is a line with the title, the color of the text and the place of the cursor, and then each
+' row that is not empty: its number and its characters. {CD} is a change to the color $CD, and <9F>
+' the character $9F.
+'
+' The addresses in the KERNAL's RAM are those of ROM R49.
+
+NAMESPACE USER
+  CONST KEY_UP$ = !"\143\72", KEY_DOWN$ = !"\143\80", KEY_LEFT$ = !"\143\75", KEY_RIGHT$ = !"\143\77"
+  CONST KEY_HOME$ = !"\143\71", KEY_END$ = !"\143\79", KEY_PGUP$ = !"\143\73", KEY_PGDN$ = !"\143\81"
+  CONST KEY_DELETE$ = !"\143\83", KEY_F1$ = !"\143\59", KEY_SHIFT_F1$ = !"\143\84"
+  CONST ENTER$ = !"\13", TAB$ = !"\9", BACKSPACE$ = !"\8"
+
+  ' The script: keys as the KERNAL queues them, and these codes. TITLE, FILE_NAME, SUM_NAME and
+  ' COMMAND take a text up to a 0, and TOGETHER the number of codes after it that are queued at once.
+  CONST TITLE AS UBYTE = 1, SHIFT_ON AS UBYTE = 2, SHIFT_OFF AS UBYTE = 4, TOGETHER AS UBYTE = 5
+  CONST FILE_NAME AS UBYTE = 6, SUM_NAME AS UBYTE = 14, ECHO_ON AS UBYTE = 11
+  CONST COMMAND AS UBYTE = 12
+  CONST SCAN_PREFIX AS UBYTE = $8F, SCRIPT_SIZE AS UWORD = 1500
+  DIM SCRIPT(SCRIPT_SIZE) AS UBYTE, SCRIPT_END AS UWORD, NEXT_CODE AS UWORD
+
+  DIM CELLS(160) AS UBYTE, INK AS UBYTE
+  DIM OUT AS UBYTE AT $9FBB, ECHO_MODE AS UBYTE AT $9FB3
+  DIM SCREEN_COLOR AS UBYTE AT $0376, LAST_ROW AS UBYTE AT $0389
+  DECLARE SUB HOOK()
+  DIM OLD_GETIN AS UWORD, OLD_EXIT AS UWORD
+
+  ' ---- before the program ----
+
+  ' Gives the drive a command. S:NAME deletes a file.
+  SUB DRIVE(COMMAND$ AS CONST)
+    DIM LINE AS STRING * 40, ADDRESS AS UWORD
+    LINE = COMMAND$
+    ADDRESS = @LINE + 2
+    ASM
+        phx
+        lda #15                 ' the program can have the command channel open
+        jsr $FFC3               ' CLOSE
+        lda @LINE + 1
+        ldx @ADDRESS
+        ldy @ADDRESS + 1
+        jsr $FFBD               ' SETNAM
+        lda #15
+        ldx #8
+        ldy #15
+        jsr $FFBA               ' SETLFS
+        jsr $FFC0               ' OPEN
+        lda #15
+        jsr $FFC3               ' CLOSE
+        plx
+    END ASM
+  END SUB
+
+  ' The KERNAL has COUNT RAM banks for programs from here on.
+  SUB LEAVES_BANKS(COUNT AS UBYTE)
+    COUNT = COUNT + 1                       ' and bank 0
+    ASM
+        phx
+        sec
+        jsr $FF99               ' MEMTOP: X and Y = the end of the low RAM
+        lda @COUNT
+        clc
+        jsr $FF99
+        plx
+    END ASM
+  END SUB
+
+  ' ---- what the user does ----
+
+  SUB ADD(CODE AS UBYTE)
+    IF SCRIPT_END = SCRIPT_SIZE THEN
+      PRINT "THE SCRIPT IS TOO LONG"
+      END
+    END IF
+    SCRIPT(SCRIPT_END) = CODE
+    SCRIPT_END = SCRIPT_END + 1
+  END SUB
+
+  SUB ADD_TEXT(TEXT$ AS CONST)
+    DIM N AS UBYTE
+    N = 0
+    DO WHILE N < LEN(TEXT$)
+      ADD(ContentsAt(@TEXT$ + 2 + N))
+      N = N + 1
+    LOOP
+  END SUB
+
+  SUB TYPES(TEXT$ AS CONST)
+    ADD_TEXT(TEXT$)
+  END SUB
+
+  SUB PRESSES(KEY$ AS CONST, TIMES AS UBYTE)
+    DO WHILE TIMES > 0
+      ADD_TEXT(KEY$)
+      TIMES = TIMES - 1
+    LOOP
+  END SUB
+
+  ' Holds Shift down for the keys.
+  SUB SHIFTS(KEY$ AS CONST, TIMES AS UBYTE = 1)
+    ADD(SHIFT_ON)
+    PRESSES(KEY$, TIMES)
+    ADD(SHIFT_OFF)
+  END SUB
+
+  ' The keys of TEXT$, up to 10 codes, wait together, as when the user types faster than the program.
+  SUB RUSHES(TEXT$ AS CONST)
+    ADD(TOGETHER)
+    ADD(LEN(TEXT$))
+    ADD_TEXT(TEXT$)
+  END SUB
+
+  SUB SEES(NAME$ AS CONST)
+    ADD(TITLE)
+    ADD_TEXT(NAME$)
+    ADD(0)
+  END SUB
+
+  ' After QUITS the file is read once the program has ended.
+  SUB FINDS(NAME$ AS CONST)
+    ADD(FILE_NAME)
+    ADD_TEXT(NAME$)
+    ADD(0)
+  END SUB
+
+  ' As FINDS, for a long file: its size and its sum, SUM = SUM * 3 + byte for each byte.
+  SUB SUMS(NAME$ AS CONST)
+    ADD(SUM_NAME)
+    ADD_TEXT(NAME$)
+    ADD(0)
+  END SUB
+
+  ' DRIVE, at this point of the script.
+  SUB DRIVES(COMMAND$ AS CONST)
+    ADD(COMMAND)
+    ADD_TEXT(COMMAND$)
+    ADD(0)
+  END SUB
+
+  ' The last keys. What the program prints from here on is in the output.
+  SUB QUITS(KEYS$ AS CONST)
+    ADD(ECHO_ON)
+    ADD_TEXT(KEYS$)
+  END SUB
+
+  ' ---- what the test prints ----
+
+  SUB SAY(TEXT$ AS CONST)
+    DIM N AS UBYTE
+    N = 0
+    DO WHILE N < LEN(TEXT$)
+      OUT = ContentsAt(@TEXT$ + 2 + N)
+      N = N + 1
+    LOOP
+  END SUB
+
+  SUB SAY_DIGIT(DIGIT AS UBYTE)
+    IF DIGIT > 9 THEN DIGIT = DIGIT + 7
+    OUT = 48 + DIGIT
+  END SUB
+
+  SUB SAY_HEX(VALUE AS UBYTE)
+    SAY_DIGIT(VALUE >> 4)
+    SAY_DIGIT(VALUE AND 15)
+  END SUB
+
+  ' VALUE with DIGITS digits, or as many as it has with DIGITS 0.
+  SUB SAY_NUMBER(VALUE AS UWORD, DIGITS AS UBYTE = 0)
+    DIM POWER AS UWORD, PLACE AS UBYTE
+    POWER = 10000
+    FOR PLACE = 5 TO 1 STEP -1
+      IF DIGITS >= PLACE OR VALUE >= POWER OR PLACE = 1 THEN
+        SAY_DIGIT(VALUE / POWER)
+        VALUE = VALUE MOD POWER
+        DIGITS = PLACE
+      END IF
+      POWER = POWER / 10
+    NEXT
+  END SUB
+
+  SUB SAY_CHARACTER(CODE AS UBYTE)
+    IF CODE >= 32 AND CODE < 127 THEN
+      OUT = CODE
+    ELSE
+      SAY("<")
+      SAY_HEX(CODE)
+      SAY(">")
+    END IF
+  END SUB
+
+  DIM TEXT_OF_IT AS STRING * 60
+
+  ' Takes the script's text from NEXT_CODE up to its 0 to TEXT_OF_IT.
+  SUB TAKE_TEXT()
+    TEXT_OF_IT = ""
+    DO WHILE SCRIPT(NEXT_CODE) <> 0
+      TEXT_OF_IT = TEXT_OF_IT + CHR$(SCRIPT(NEXT_CODE))
+      NEXT_CODE = NEXT_CODE + 1
+    LOOP
+    NEXT_CODE = NEXT_CODE + 1
+  END SUB
+
+  SUB SAY_TITLE()
+    TAKE_TEXT()
+    SAY("---- ")
+    SAY(TEXT_OF_IT)
+  END SUB
+
+  ' Reads ROW of the text screen to CELLS: the character of a cell, then its color.
+  SUB READ_ROW(ROW AS UBYTE)
+    ASM
+        php
+        sei
+        phx
+        stz $9F25
+        stz $9F20
+        clc
+        lda @ROW
+        adc #$B0
+        sta $9F21
+        lda #$11
+        sta $9F22
+        ldx #0
+next:   lda $9F23
+        sta @CELLS,x
+        inx
+        cpx #160
+        bne next
+        plx
+        plp
+    END ASM
+  END SUB
+
+  SUB SHOW_SCREEN()
+    DIM ROW AS UBYTE, LAST AS UBYTE, PLACE AS UBYTE, COLOR AS UBYTE
+    SAY_TITLE()
+    SAY(!" \123")
+    SAY_HEX(INK)
+    SAY("} row ")
+    SAY_NUMBER(POS(1))
+    SAY(" column ")
+    SAY_NUMBER(POS(0))
+    OUT = 10
+    FOR ROW = 0 TO LAST_ROW
+      READ_ROW(ROW)
+      LAST = 160
+      DO WHILE LAST > 0
+        IF CELLS(LAST - 2) <> 32 OR CELLS(LAST - 1) <> INK THEN EXIT DO
+        LAST = LAST - 2
+      LOOP
+      IF LAST > 0 THEN
+        SAY_NUMBER(ROW, 2)
+        SAY(" ")
+        COLOR = INK
+        PLACE = 0
+        DO WHILE PLACE < LAST
+          IF CELLS(PLACE + 1) <> COLOR THEN
+            COLOR = CELLS(PLACE + 1)
+            SAY(!"\123")
+            SAY_HEX(COLOR)
+            SAY("}")
+          END IF
+          SAY_CHARACTER(CELLS(PLACE))
+          PLACE = PLACE + 2
+        LOOP
+        OUT = 10
+      END IF
+    NEXT
+  END SUB
+
+  ' Prints the file named in the script, or with ONLY_SUM = 1 its size and its sum.
+  SUB SHOW_FILE(ONLY_SUM AS UBYTE)
+    DIM HANDLE AS UWORD, COUNT AS UWORD, PLACE AS UBYTE, SIZE AS UWORD
+    DIM SUM AS UWORD
+    SAY_TITLE()
+    HANDLE = OPEN(TEXT_OF_IT, O.READ)
+    IF HANDLE = NOFILE THEN
+      SAY(": no file")
+      OUT = 10
+      RETURN
+    END IF
+    OUT = 10
+    SIZE = 0
+    SUM = 0
+    DO
+      COUNT = READ(HANDLE, @CELLS, 160)
+      SIZE = SIZE + COUNT
+      PLACE = 0
+      DO WHILE PLACE < COUNT
+        IF ONLY_SUM THEN
+          SUM = SUM * 3 + CELLS(PLACE)
+        ELSE
+          SAY_CHARACTER(CELLS(PLACE))
+          IF CELLS(PLACE) = 10 THEN OUT = 10
+        END IF
+        PLACE = PLACE + 1
+      LOOP
+    LOOP WHILE COUNT > 0
+    CLOSE HANDLE
+    SAY("<end> ")
+    SAY_NUMBER(SIZE)
+    SAY(" bytes")
+    IF ONLY_SUM THEN
+      SAY(", sum ")
+      SAY_NUMBER(SUM)
+    END IF
+    OUT = 10
+  END SUB
+
+  ' ---- the KERNAL's side ----
+
+  ' Gives the KERNAL a keycode, as the keyboard does. Bit 7 is the release of the key.
+  SUB PRESS(KEYCODE AS UBYTE)
+    ASM
+        phx
+        php
+        sei
+        lda $00
+        pha
+        stz $00
+        lda @KEYCODE
+        sta $A874
+        lda #1
+        sta $A875
+        jsr $FF9F               ' kbd_scan
+        pla
+        sta $00
+        plp
+        plx
+    END ASM
+  END SUB
+
+  SUB QUEUE(CODE AS UBYTE)
+    ASM
+        phx
+        lda @CODE
+        jsr $FEC3               ' kbdbuf_put
+        plx
+    END ASM
+  END SUB
+
+  ' The next key of the script, and what stands in front of it.
+  SUB NEXT_KEY()
+    DIM CODE AS UBYTE, COUNT AS UBYTE
+    IF INK = 0 THEN INK = SCREEN_COLOR
+    DO WHILE NEXT_CODE < SCRIPT_END
+      CODE = SCRIPT(NEXT_CODE)
+      NEXT_CODE = NEXT_CODE + 1
+      COUNT = 0
+      SELECT CASE CODE
+        CASE TITLE
+          SHOW_SCREEN()
+        CASE FILE_NAME, SUM_NAME
+          SHOW_FILE(CODE = SUM_NAME)
+        CASE COMMAND
+          TAKE_TEXT()
+          DRIVE(TEXT_OF_IT)
+        CASE ECHO_ON
+          ECHO_MODE = 1
+        CASE SHIFT_ON
+          PRESS($2C)
+        CASE SHIFT_OFF
+          PRESS($AC)
+        CASE TOGETHER
+          COUNT = SCRIPT(NEXT_CODE)
+          NEXT_CODE = NEXT_CODE + 1
+        CASE SCAN_PREFIX
+          NEXT_CODE = NEXT_CODE - 1
+          COUNT = 2
+        CASE ELSE
+          NEXT_CODE = NEXT_CODE - 1
+          COUNT = 1
+      END SELECT
+      IF COUNT > 0 THEN
+        DO WHILE COUNT > 0
+          QUEUE(SCRIPT(NEXT_CODE))
+          NEXT_CODE = NEXT_CODE + 1
+          COUNT = COUNT - 1
+        LOOP
+        RETURN
+      END IF
+    LOOP
+  END SUB
+
+  ' The program has ended: the files that the user looks at.
+  SUB SHOW_FILES()
+    DIM CODE AS UBYTE
+    ECHO_MODE = 1
+    DO WHILE NEXT_CODE < SCRIPT_END
+      CODE = SCRIPT(NEXT_CODE)
+      NEXT_CODE = NEXT_CODE + 1
+      IF CODE = FILE_NAME OR CODE = SUM_NAME THEN
+        SHOW_FILE(CODE = SUM_NAME)
+      ELSE
+        SAY("KEYS LEFT ")
+        SAY_NUMBER(SCRIPT_END - NEXT_CODE + 1)
+        OUT = 10
+        RETURN
+      END IF
+    LOOP
+  END SUB
+
+  ' GETIN of the KERNAL goes through here from OPENS on.
+  ' Trap: the program's end returns to its third byte, which puts the vector back, shows the files and
+  ' goes on to the exit from before. The first instruction has to stay 2 bytes long.
+  SUB GIVE_KEY()
+    ASM
+        bra give
+        lda @OLD_GETIN
+        sta $032A
+        lda @OLD_GETIN + 1
+        sta $032B
+        ldx #0
+        jsr SHOW_FILES
+        lda @OLD_EXIT + 1
+        pha
+        lda @OLD_EXIT
+        pha
+        rts
+give:   lda $028B               ' the KERNAL's input device: 0 is the keyboard
+        bne old
+        phx
+        phy
+        jsr $FEBD               ' kbdbuf_peek: X = the codes queued
+        cpx #0
+        bne queued
+        jsr NEXT_KEY
+queued: ply
+        plx
+old:    jmp (@OLD_GETIN)
+    END ASM
+  END SUB
+
+  ' The SUBs of one level of the call graph share the memory of their locals, and the compiler does not
+  ' see that NEXT_KEY runs inside a SUB of the program. These SUBs never run. They put NEXT_KEY and what
+  ' it calls more than 20 levels down. TED has 10.
+  ' Trap: a program with more levels than that loses its locals at a key.
+  SUB LEVEL_20()
+    NEXT_KEY()
+    SHOW_FILES()
+  END SUB
+  SUB LEVEL_19()
+    LEVEL_20()
+  END SUB
+  SUB LEVEL_18()
+    LEVEL_19()
+  END SUB
+  SUB LEVEL_17()
+    LEVEL_18()
+  END SUB
+  SUB LEVEL_16()
+    LEVEL_17()
+  END SUB
+  SUB LEVEL_15()
+    LEVEL_16()
+  END SUB
+  SUB LEVEL_14()
+    LEVEL_15()
+  END SUB
+  SUB LEVEL_13()
+    LEVEL_14()
+  END SUB
+  SUB LEVEL_12()
+    LEVEL_13()
+  END SUB
+  SUB LEVEL_11()
+    LEVEL_12()
+  END SUB
+  SUB LEVEL_10()
+    LEVEL_11()
+  END SUB
+  SUB LEVEL_9()
+    LEVEL_10()
+  END SUB
+  SUB LEVEL_8()
+    LEVEL_9()
+  END SUB
+  SUB LEVEL_7()
+    LEVEL_8()
+  END SUB
+  SUB LEVEL_6()
+    LEVEL_7()
+  END SUB
+  SUB LEVEL_5()
+    LEVEL_6()
+  END SUB
+  SUB LEVEL_4()
+    LEVEL_5()
+  END SUB
+  SUB LEVEL_3()
+    LEVEL_4()
+  END SUB
+  SUB LEVEL_2()
+    LEVEL_3()
+  END SUB
+  SUB LEVEL_1()
+    LEVEL_2()
+  END SUB
+
+  ' Types NAME$, up to 9 characters, and Enter for the program's first question, and starts the script.
+  ' With ECHO = 1 all that the program prints is in the output.
+  SUB OPENS(NAME$ AS CONST, ECHO AS UBYTE = 0)
+    DIM HOOKED AS HOOK, N AS UBYTE
+    IF SCRIPT_END > SCRIPT_SIZE THEN LEVEL_1()          ' never
+    FOR N = 1 TO LEN(NAME$)
+      QUEUE(ContentsAt(@NAME$ + 1 + N))
+    NEXT
+    QUEUE(13)
+    HOOKED = @GIVE_KEY
+    ASM
+        phx
+        php
+        sei
+        lda $032A
+        sta @OLD_GETIN
+        lda $032B
+        sta @OLD_GETIN + 1
+        lda @HOOKED
+        sta $032A
+        ldy @HOOKED + 1
+        sty $032B
+        ldx $26                 ' ZP_SP of the runtime: the program's end returns to $0101,x
+        inc a                   ' an RTS adds 1 more
+        bne same
+        iny
+same:   pha
+        lda $0101,x
+        sta @OLD_EXIT
+        lda $0102,x
+        sta @OLD_EXIT + 1
+        pla
+        sta $0101,x
+        tya
+        sta $0102,x
+        plp
+        plx
+    END ASM
+    ECHO_MODE = ECHO
+  END SUB
+END NAMESPACE

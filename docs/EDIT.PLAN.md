@@ -1,6 +1,6 @@
 # EDIT plan: the GPC editor's features
 
-This plan brings EDIT (`src/dos/EDIT.UXB`) up to UXCEDIT, the GPC editor in
+This plan brings EDIT (`src/dos/EDIT.SYB`) up to UXCEDIT, the GPC editor in
 `attic/gpc/src/UXCEDIT`. Each step is one part, built and tested on its own. Sizes are
 estimates until the step is built.
 
@@ -55,7 +55,7 @@ Not taken:
 | F7 | the next document | — | E3 |
 
 Trap: UXCEDIT notes that Ctrl+Y arrives as 25, the code of Delete, with Ctrl held. E5 and E7
-check what KEYS.UXI gives for Ctrl+Y, Ctrl+Z and Ctrl+L before they take the keys.
+check what KEYS.SYI gives for Ctrl+Y, Ctrl+Z and Ctrl+L before they take the keys.
 
 The keys help came from TED and is gone: F1, Ctrl+G, Help, Keys, Options, Help Path and the
 key `HELP=` of `[EDIT]`. EDIT's own help is to come.

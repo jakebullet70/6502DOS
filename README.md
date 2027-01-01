@@ -219,7 +219,7 @@ its empty folders and `card/sys/temp`. Files saved on `build/6502DOS.IMG` stay i
 | `src/asm` | The ROM's asm: the boot, the console, the drivers, FAT32, the API, the monitor |
 | `src/bas`, `src/bank3` | The shell, and small programs the tests run |
 | `src/dos`, `src/scom`, `src/utils` | The utilities, the commandlets, the programs in `C:\sys` |
-| `lib` | The SysBAS library the programs include. `ARGS.UXI` reads a program's command line: the help switch, `P1$` to `P9$`, switches, the exit codes |
+| `lib` | The SysBAS library the programs include. `ARGS.SYI` reads a program's command line: the help switch, `P1$` to `P9$`, switches, the exit codes |
 | `card` | The whole card, `C:` |
 | `tests` | Test programs, their keys and their expected output |
 | `tools` | The build, the tests, the card writer `mksd.py`, the checker `fatcheck.py` |

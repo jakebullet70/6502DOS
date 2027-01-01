@@ -4,7 +4,7 @@
 
 FILE is the help file to write, card/sys/sysbas/HELPSYSBAS.HLP when left out. tools/build.py calls
 write() in each full build and in --only HELPSYSBAS. HELP.COM reads the file through HELPSYSBAS.COM; its
-format is in src/dos/HELP.UXB. The topics are in the order of their names. Lines end with LF.
+format is in src/dos/HELP.SYB. The topics are in the order of their names. Lines end with LF.
 
 THE TOPICS. A topic name is one word in capitals, as HELP takes one word.
 

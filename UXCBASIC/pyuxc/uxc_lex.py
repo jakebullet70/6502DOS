@@ -504,8 +504,8 @@ def lx_string():
 
 
 # The tags of a string literal: the name, the text after Esc [ for 6502DOS, and the bytes for the
-# stock X16 ROM. lib/CONS.UXI has the same sequences, and lib/x16/CONS.UXI the same bytes.
-# Checklist: a change here changes both CONS.UXI and the tags in UXC-HELP.md.
+# stock X16 ROM. lib/CONS.SYI has the same sequences, and lib/x16/CONS.SYI the same bytes.
+# Checklist: a change here changes both CONS.SYI and the tags in UXC-HELP.md.
 LX_TAGS = (
     ("CURSOR HOME", "H", "\x13"), ("CLS", "2J", "\x93"), ("CLEAR EOL", "K", "\x1a"),
     ("NORMAL", "0m", "\x0c"), ("REVERSE", "7m", "\x01"),

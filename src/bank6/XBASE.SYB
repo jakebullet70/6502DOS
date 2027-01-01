@@ -1,0 +1,1045 @@
+' XBASE.SYB -- DB, the dot prompt over the table library (docs/DB.PLAN.md). Reads a command at
+' the prompt ". " and runs it: USE, CREATE, LIST, DISPLAY, GO or GOTO, SKIP, LOCATE, CONTINUE, DISPLAY
+' STRUCTURE, ?, STORE, name = value, RELEASE, DISPLAY MEMORY, COUNT, SUM, APPEND, APPEND BLANK,
+' EDIT, BROWSE, REPLACE, DELETE, RECALL, PACK, INDEX ON, SET INDEX TO, SET PATH TO, SET FILTER TO, SET VALID TO, SET DELETED, FIND, REINDEX, SELECT PRIMARY,
+' SELECT SECONDARY, PUSH, POP, DO, RETURN, CANCEL, IF, ELSE, ENDIF, DO WHILE, ENDDO, ACCEPT, INPUT, WAIT,
+' MODIFY COMMAND, @ ... SAY ... GET, READ, @ ... PROMPT, MENU TO, CLEAR, CLS, SAVE SCREEN TO, RESTORE SCREEN FROM, HELP, REG, QUIT and EXIT. A command word may be cut to
+' its first 4 letters, as DISP STRU. LIST, DISPLAY, LOCATE, COUNT, SUM, REPLACE, DELETE and
+' RECALL take a scope: ALL, NEXT n, RECORD n, FOR condition.
+'
+' An expression has numbers, text in " or ', the logicals .T. .F. .Y. .N., fields and memory
+' variables by name. P.name and S.name are a field of the PRIMARY or SECONDARY area's table.
+' A field hides a memory variable of its name. An L field is logical, true
+' for T or Y in either case. A C or D field is text.
+'
+' Runs from ROM banks 6, 7 and 8: tools/build.py puts its code there and XBASE.COM starts it.
+#ORG $C000
+#DATA $0801
+#ROMBANKS 6, 7, 8
+#STRINGFILE "C:\sys\xbase\XBASE.STR"
+#INCLUDE "DOS.SYI"
+#INCLUDE "DB.SYI"
+#INCLUDE "HEAP.SYI"
+#INCLUDE "FLOAT.SYI"
+#INCLUDE "STR.SYI"
+#INCLUDE "KEYS.SYI"
+#INCLUDE "ARGS.SYI"
+
+CONST COMMAND_TAIL AS UWORD = $0780 ' the text after DB on its command line
+CONST CMDLET_FOLDER$ = "C:\sys\xbase\"
+DIM COMMAND_LINE AS STRING * 240    ' the line typed at the prompt
+DIM REST AS STRING * 240            ' the line after the words read
+DIM TOKEN AS STRING * 43            ' the word NEXT_WORD read, in capitals; a key of 4 fields
+DIM TABLE_NAME AS STRING * 80       ' the path of the table in use
+DIM TABLE AS UBYTE                  ' the table's workspace, 0 for none
+DIM CURRENT AS UWORD                ' the current record; RECORD_COUNT + 1 past the last
+DIM BEFORE_FIRST AS UBYTE           ' 1 after SKIP has stopped at record 1 on its way back
+DIM RUNNING AS UBYTE
+DIM TAIL_INDEX AS UBYTE
+DIM CURSOR AS UBYTE                 ' the character of REST an expression reads, from 1
+' What FAILED holds after a failure. RULE_BROKEN: STORE_GETS beeped and printed no message.
+ENUM FAILURE
+  ERROR_SHOWN = 1, RULE_BROKEN
+END ENUM
+DIM FAILED AS UBYTE                 ' 0, or a FAILURE once a command has failed
+DIM PART_LINE AS UBYTE              ' 1 while ? has printed part of a line
+DIM AREA AS UBYTE                   ' the work area in use: 0 PRIMARY, 1 SECONDARY
+DIM OTHER_NAME AS STRING * 80       ' TABLE_NAME of the other area
+DIM OTHER_TABLE AS UBYTE            ' TABLE of the other area
+DIM OTHER_CURRENT AS UWORD          ' CURRENT of the other area
+DIM OTHER_BEFORE AS UBYTE     ' BEFORE_FIRST of the other area
+DIM OTHER_DELETED AS UBYTE          ' DB.DELETED of the other area
+DIM TABLE_PLACE(14) AS UBYTE        ' where each area's table is on the card, as KEEP_PLACE
+DIM SEARCH_PATH AS STRING * 80      ' the directories of SET PATH TO, apart by ;
+DIM FILTER AS STRING * 240          ' the condition of SET FILTER TO, "" for none
+DIM OTHER_FILTER AS STRING * 240    ' FILTER of the other area
+DIM VALID_RULE AS STRING * 240      ' the condition of SET VALID TO, "" for none
+DIM OTHER_VALID AS STRING * 240     ' VALID_RULE of the other area
+DIM RULE_FIELD AS UBYTE             ' the field read last since a function opened, in this area, or 0
+DIM LIST_BOTTOM AS UBYTE            ' a POPUP's box ends before this row; 0 when POPUP shows no box
+DIM LIST_RIGHT AS UBYTE             ' a POPUP's box ends before this column
+DIM LIST_SHOWN AS UBYTE             ' set when a POPUP shows its box, 2 for an item picked, else 1; BROWSE clears and reads it
+DIM LIST_FIELD AS UBYTE             ' the field whose POPUP shows its box whatever its value, or 0 for each POPUP on a miss
+DIM SKIP_DELETED AS UBYTE           ' 1 after SET DELETED ON
+DIM KEY_PRESSED AS UWORD            ' the last key WAIT_FOR_KEY read, 0 for none
+' The field lists, 32 places each: SET FIELDS TO's from AREA * 32, and a BROWSE's own from 64.
+DIM SET_FIELD(96) AS UBYTE          ' field numbers, 0 for RECNO()
+DIM SET_WIDTH(96) AS UBYTE          ' the column's width, 0 for none given
+DIM SET_ALIAS(96) AS UBYTE          ' the place in ALIAS_POOL of the column's name, 0 for none
+DIM ALIAS_POOL(256) AS UBYTE        ' string blocks, 85 bytes a list, from 1 + list * 85
+DIM ALIAS_END(3) AS UBYTE           ' the next free place of ALIAS_POOL for each list
+DIM SET_FIELD_COUNT(2) AS UBYTE     ' how many each area has, 0 for none
+CONST PUSH_LIMIT AS UBYTE = 4       ' the levels of PUSH
+DIM PUSH_DEPTH AS UBYTE             ' the levels PUSH has saved and POP not taken back
+DIM PUSHED_AREA(4) AS UBYTE         ' AREA of each level
+DIM PUSHED_RECORD(4) AS UWORD       ' CURRENT of each level
+DIM PUSHED_BEFORE(4) AS UBYTE       ' BEFORE_FIRST of each level
+
+' Sets TOKEN to the first word of REST, in capitals, and REST to what follows it.
+SUB NEXT_WORD()
+  DIM SPACE AS UBYTE
+  REST = TRIM$(REST)
+  SPACE = INSTR(REST, " ")
+  IF SPACE = 0
+    TOKEN = UCASE$(REST)
+    REST = ""
+  ELSE
+    TOKEN = UCASE$(LEFT$(REST, SPACE - 1))
+    REST = MID$(REST, SPACE + 1)
+  ENDIF
+  REST = TRIM$(REST)
+END SUB
+
+' 1 when TOKEN is FULL, or its first 4 letters or more.
+FUNCT IS(FULL AS STRING) AS UBYTE
+  IF LEN(TOKEN) < 4 AND LEN(TOKEN) < LEN(FULL) THEN RETURN 0
+  RETURN TOKEN = LEFT$(FULL, LEN(TOKEN))
+END FUNCT
+
+' NUMBER in decimal, right-aligned in WIDTH characters.
+FUNCT RIGHT_ALIGN(NUMBER AS UWORD, WIDTH AS UBYTE) AS STRING
+  RETURN STR.PADL(MID$(STR$(NUMBER), 2), WIDTH)
+END FUNCT
+
+' 1 when a table is in use, else prints so and gives 0.
+FUNCT IN_USE() AS UBYTE
+  IF TABLE <> 0 THEN RETURN 1
+  PRINT "No table in use"
+  RETURN 0
+END FUNCT
+
+' 1 when the place past the last record is current, else 0.
+FUNCT PAST_LAST() AS UBYTE
+  RETURN CURRENT > DB.RECORD_COUNT()
+END FUNCT
+
+' Makes RECORD current: a record of the table, or RECORD_COUNT + 1, past the last.
+SUB MOVE_TO(RECORD AS UWORD)
+  CURRENT = RECORD
+  BEFORE_FIRST = 0
+  IF PAST_LAST() = 0 THEN DB.GO(CURRENT)
+END SUB
+
+' Makes current RECORD, the record a move along the order gave, or the place past the last
+' when it is 0.
+SUB REACHED(RECORD AS UWORD)
+  CURRENT = RECORD
+  IF RECORD = 0 THEN CURRENT = DB.RECORD_COUNT() + 1
+  BEFORE_FIRST = 0
+END SUB
+
+' Makes the first record of the order that meets FILTER current, or the place past the last
+' when it has none.
+SUB TOP_OF_ORDER()
+  REACH_FILTERED(DB.FIRST_RECORD())
+END SUB
+
+' Makes the last record of the order that meets FILTER current, or the place past the last when
+' it has none.
+SUB BOTTOM_OF_ORDER()
+  REACHED(DB.LAST_RECORD())
+  DO WHILE IN_FILTER() = 0
+    REACHED(DB.PREVIOUS_RECORD())
+  LOOP
+END SUB
+
+' Prints "Record n", the current record.
+SUB SHOW_RECORD()
+  PRINT "Record "; MID$(STR$(CURRENT), 2)
+END SUB
+
+' Prints MESSAGE on a line of its own and sets FAILED.
+SUB REPORT_ERROR(MESSAGE AS STRING)
+  IF PART_LINE THEN PRINT
+  PRINT MESSAGE
+  FAILED = FAILURE.ERROR_SHOWN
+END SUB
+
+' Prints the message of DOS.ERROR as REPORT_ERROR does.
+SUB FILE_ERROR()
+  REPORT_ERROR(DOS.ERRMSG(DOS.ERROR))
+END SUB
+
+' PATH in capitals, with EXTENSION added when its part after the last \ has no dot.
+FUNCT WITH_EXTENSION(PATH AS STRING, EXTENSION AS STRING) AS STRING
+  DIM FOLDER_END AS UBYTE, NEXT_END AS UBYTE
+  PATH = UCASE$(PATH)
+  FOLDER_END = 0
+  DO
+    NEXT_END = INSTR(PATH, "\", FOLDER_END + 1)
+    IF NEXT_END = 0 THEN EXIT DO
+    FOLDER_END = NEXT_END
+  LOOP
+  IF INSTR(PATH, ".", FOLDER_END + 1) = 0 THEN PATH = PATH + EXTENSION
+  RETURN PATH
+END FUNCT
+
+' NAME, or the first directory of SEARCH_PATH that holds NAME joined to NAME, when NAME is not
+' found and has no : or \. NAME when no directory holds it.
+' Trap: DOS.EXISTS runs FINDFIRST, so FIND_FILE ends a search in progress.
+FUNCT FIND_FILE(NAME AS STRING) AS STRING
+  DIM LIST AS STRING * 80, SPLIT AS UBYTE, TRIED AS STRING * 128
+  IF INSTR(NAME, ":") <> 0 OR INSTR(NAME, "\") <> 0 THEN RETURN NAME
+  IF DOS.EXISTS(NAME) THEN RETURN NAME
+  LIST = SEARCH_PATH
+  DO WHILE LIST <> ""
+    SPLIT = INSTR(LIST, ";")
+    IF SPLIT = 0 THEN SPLIT = LEN(LIST) + 1
+    TRIED = TRIM$(LEFT$(LIST, SPLIT - 1))
+    IF RIGHT$(TRIED, 1) <> "\" THEN TRIED = TRIED + "\"
+    TRIED = TRIED + NAME
+    IF DOS.EXISTS(TRIED) THEN RETURN TRIED
+    LIST = MID$(LIST, SPLIT + 1)
+  LOOP
+  RETURN NAME
+END FUNCT
+
+' Closes the table in use, and sets TABLE_NAME to PATH, with .DB added when it has no
+' extension.
+SUB NEW_TABLE(PATH AS STRING)
+  IF TABLE <> 0
+    DB.CLOSE_TABLE()
+    TABLE = 0
+  ENDIF
+  TABLE_NAME = WITH_EXTENSION(PATH, ".DB")
+  FILTER = ""
+  VALID_RULE = ""
+  SET_FIELD_COUNT(AREA) = 0
+END SUB
+
+SUB SYNTAX_ERROR()
+  REPORT_ERROR("Syntax error")
+END SUB
+
+' The find buffer's 7 bytes that give the place of the directory entry found. Any path to a file
+' gives the same 7.
+CONST PLACE_START AS UBYTE = 34, PLACE_SIZE AS UBYTE = 7
+
+' Keeps the place of the table in use, for OPEN_IN. Each command that opens a table or makes its
+' file new calls it.
+' Trap: DOS.EXISTS runs FINDFIRST, so this and OPEN_IN end a search in progress.
+' Trap: x16emu on Windows does not find a host file that is open to write, so with host files no
+' place is kept and OPEN_IN gives 0.
+SUB KEEP_PLACE()
+  DIM INDEX AS UBYTE
+  IF DOS.EXISTS(TABLE_NAME) = 0 THEN RETURN
+  FOR INDEX = 0 TO PLACE_SIZE - 1
+    TABLE_PLACE(AREA * PLACE_SIZE + INDEX) = DOS.FIND_BUFFER(PLACE_START + INDEX)
+  NEXT
+END SUB
+
+' 1 when the file PATH is the table of area WHERE, and prints so; else 0. The area must have a
+' table in use.
+FUNCT OPEN_IN(WHERE AS UBYTE, PATH AS STRING) AS UBYTE
+  DIM INDEX AS UBYTE
+  IF DOS.EXISTS(PATH) = 0 THEN RETURN 0
+  WHERE = WHERE * PLACE_SIZE
+  FOR INDEX = 0 TO PLACE_SIZE - 1
+    IF TABLE_PLACE(WHERE + INDEX) <> DOS.FIND_BUFFER(PLACE_START + INDEX) THEN RETURN 0
+  NEXT
+  REPORT_ERROR("Table in use")
+  RETURN 1
+END FUNCT
+
+' OPEN_IN for the table of the other area, 0 when it has none.
+FUNCT OPEN_ELSEWHERE(PATH AS STRING) AS UBYTE
+  IF OTHER_TABLE = 0 THEN RETURN 0
+  RETURN OPEN_IN(1 - AREA, PATH)
+END FUNCT
+
+SUB RECORD_ERROR()
+  REPORT_ERROR("Record out of range")
+END SUB
+
+' GO n, GOTO n, GO TOP or GO BOTTOM: makes that record current. TOP and BOTTOM are the first
+' and last of the order that meet FILTER; GO n does not check it.
+SUB DO_GO()
+  DIM RECORD AS UWORD
+  IF IN_USE() = 0 THEN RETURN
+  NEXT_WORD()
+  IF IS("TOP")
+    TOP_OF_ORDER()
+  ELSEIF IS("BOTTOM")
+    BOTTOM_OF_ORDER()
+  ELSE
+    RECORD = VAL(TOKEN)
+    IF RECORD = 0 OR RECORD > DB.RECORD_COUNT()
+      RECORD_ERROR()
+      RETURN
+    ENDIF
+    MOVE_TO(RECORD)
+  ENDIF
+  SHOW_RECORD()
+END SUB
+
+' SKIP or SKIP n: moves n records that meet FILTER along the order, 1 when n is left out, back
+' when n is negative. It stops past the last, or at the first with BEFORE_FIRST set.
+SUB DO_SKIP()
+  DIM STEP_SIZE AS WORD, RECORD AS UWORD
+  IF IN_USE() = 0 THEN RETURN
+  STEP_SIZE = 1
+  IF REST <> "" THEN STEP_SIZE = VAL(REST)
+  BEFORE_FIRST = 0
+  DO WHILE STEP_SIZE > 0 AND PAST_LAST() = 0
+    REACH_FILTERED(DB.NEXT_RECORD())
+    STEP_SIZE = STEP_SIZE - 1
+  LOOP
+  DO WHILE STEP_SIZE < 0
+    ' Past the last, the place in the order is not the current record's.
+    IF PAST_LAST()
+      RECORD = DB.LAST_RECORD()
+    ELSE
+      RECORD = DB.PREVIOUS_RECORD()
+    ENDIF
+    IF RECORD = 0
+      TOP_OF_ORDER()
+      BEFORE_FIRST = 1
+      EXIT DO
+    ENDIF
+    REACHED(RECORD)
+    IF IN_FILTER() THEN STEP_SIZE = STEP_SIZE + 1
+  LOOP
+  SHOW_RECORD()
+END SUB
+
+#INCLUDE "DB_EXPR.SYI"
+#INCLUDE "DB_FUNC.SYI"
+#INCLUDE "DB_MEM.SYI"
+
+' 1 when the current record meets the logical condition RULE, or RULE is "". Else 0. REST and
+' CURSOR are kept. On an error it sets FAILED and gives 1.
+FUNCT MEETS_RULE(RULE AS STRING) AS UBYTE
+  DIM KEPT_REST AS STRING * 240, KEPT_CURSOR AS UBYTE, MEETS AS UBYTE
+  IF RULE = "" THEN RETURN 1
+  KEPT_REST = REST
+  KEPT_CURSOR = CURSOR
+  REST = RULE
+  CURSOR = 1
+  EVALUATE()
+  MEETS = FAILED OR VALUE_STACK(0)
+  REST = KEPT_REST
+  CURSOR = KEPT_CURSOR
+  RETURN MEETS
+END FUNCT
+
+' 1 past the last, else 0 when SKIP_DELETED is set and the current record is deleted, else
+' MEETS_RULE of FILTER.
+FUNCT IN_FILTER() AS UBYTE
+  IF PAST_LAST() THEN RETURN 1
+  IF SKIP_DELETED AND DB.DELETED THEN RETURN 0
+  RETURN MEETS_RULE(FILTER)
+END FUNCT
+
+' Makes current RECORD, as REACHED, then the first record from it along the order that meets
+' FILTER, or the place past the last.
+SUB REACH_FILTERED(RECORD AS UWORD)
+  REACHED(RECORD)
+  DO WHILE IN_FILTER() = 0
+    REACHED(DB.NEXT_RECORD())
+  LOOP
+END SUB
+
+' Makes the other work area the one in use: its table, path, current record, BEFORE_FIRST,
+' DB.DELETED, FILTER and VALID_RULE change places with the area's, and DB.WORKSPACE follows.
+' Checklist: a new state of the area gets an OTHER_ copy, swapped here.
+SUB SWAP_AREA()
+  DIM KEPT AS UWORD, KEPT_NAME AS STRING * 240
+  KEPT_NAME = TABLE_NAME
+  TABLE_NAME = OTHER_NAME
+  OTHER_NAME = KEPT_NAME
+  KEPT_NAME = FILTER
+  FILTER = OTHER_FILTER
+  OTHER_FILTER = KEPT_NAME
+  KEPT_NAME = VALID_RULE
+  VALID_RULE = OTHER_VALID
+  OTHER_VALID = KEPT_NAME
+  KEPT = TABLE
+  TABLE = OTHER_TABLE
+  OTHER_TABLE = KEPT
+  KEPT = CURRENT
+  CURRENT = OTHER_CURRENT
+  OTHER_CURRENT = KEPT
+  KEPT = BEFORE_FIRST
+  BEFORE_FIRST = OTHER_BEFORE
+  OTHER_BEFORE = KEPT
+  KEPT = DB.DELETED
+  DB.DELETED = OTHER_DELETED
+  OTHER_DELETED = KEPT
+  AREA = 1 - AREA
+  DB.WORKSPACE = TABLE
+END SUB
+
+' Reads the name at CURSOR. A name with ( right after it is a function. One with no
+' arguments pushes its value, as READ_FUNCTION. One with arguments goes on the operator stack,
+' CURSOR moves past the (, and the result is 1. Else it pushes the field of the current
+' record: a number for an N field, a logical for an L field, else text. Past the last record
+' a field is blank. A name that is no field pushes the memory variable of that name.
+FUNCT READ_NAME() AS UBYTE
+  DIM START AS UBYTE, FIELD AS UBYTE, COUNT AS UBYTE, TEXT AS STRING * 255, KIND AS ENUM.DB.FIELD_KIND
+  DIM TRUTH AS UBYTE, ROUTINE AS ENUM.BUILT_IN, NAME AS STRING * 11, NUMBER AS UBYTE, OTHER AS UBYTE
+  ' 11 characters, so a longer name matches no field of 10.
+  NAME = NAME_AT()
+  IF CURRENT_CHAR() = 40
+    ROUTINE = FUNCTION_NUMBER(NAME)
+    IF ROUTINE = BUILT_IN.NONE
+      REPORT_ERROR("Unknown function")
+      RETURN 0
+    ENDIF
+    IF ROUTINE < BUILT_IN.TEXT_LENGTH
+      READ_FUNCTION(ROUTINE)
+      RETURN 0
+    ENDIF
+    PUSH_OPERATOR(ROUTINE)
+    IF FAILED THEN RETURN 0
+    RULE_FIELD = 0
+    CALL_BASE(OPERATOR_COUNT - 1) = VALUE_COUNT
+    CURSOR = CURSOR + 1
+    RETURN 1
+  ENDIF
+  FIELD = 0
+  OTHER = 0
+  IF (NAME = "P" OR NAME = "S") AND CURRENT_CHAR() = 46
+    ' P.name or S.name: a field of that area's table. Else P or S is a name, and . an operator.
+    NUMBER = NAME = "S"
+    START = CURSOR
+    CURSOR = CURSOR + 1
+    TEXT = NAME_AT()
+    IF NUMBER <> AREA
+      SWAP_AREA()
+      OTHER = 1
+    ENDIF
+    IF TABLE <> 0 THEN FIELD = DB.FIELD_NUMBER(TEXT)
+    IF FIELD = 0
+      CURSOR = START
+      IF OTHER THEN SWAP_AREA()
+      OTHER = 0
+    ENDIF
+  ENDIF
+  IF FIELD = 0 AND TABLE <> 0 THEN FIELD = DB.FIELD_NUMBER(NAME)
+  RULE_FIELD = FIELD
+  IF FIELD = 0
+    NUMBER = FIND_VARIABLE(LEFT$(NAME, 10))
+    IF NUMBER = VARIABLE_LIMIT
+      REPORT_ERROR("Variable not found")
+    ELSE
+      PUSH_VARIABLE(NUMBER)
+    ENDIF
+    RETURN 0
+  ENDIF
+  TEXT = ""
+  IF PAST_LAST() = 0 THEN TEXT = DB.GET(FIELD)
+  KIND = DB.FIELD_TYPE(FIELD)
+  IF KIND = DB.FIELD_KIND.NUMBER
+    ' An N field is right-aligned, so a blank one ends in a space. It is 0.
+    IF TEXT = "" OR RIGHT$(TEXT, 1) = " " THEN TEXT = "0"
+    ' PUSH_NUMBER moves CURSOR, so it is kept.
+    START = CURSOR
+    PUSH_NUMBER(TEXT)
+    CURSOR = START
+  ELSEIF KIND = DB.FIELD_KIND.LOGICAL
+    ' INSTR gives 0 for "", a blank field past the last record.
+    TRUTH = 0
+    IF INSTR("TtYy", LEFT$(TEXT, 1)) <> 0 THEN TRUTH = 1
+    PUSH_LOGICAL(TRUTH)
+  ELSE
+    IF TEXT = ""
+      FOR COUNT = 1 TO DB.FIELD_LENGTH(FIELD)
+        TEXT = TEXT + " "
+      NEXT
+    ENDIF
+    PUSH_TEXT(TEXT)
+  ENDIF
+  IF OTHER
+    SWAP_AREA()
+    RULE_FIELD = 0
+  ENDIF
+  RETURN 0
+END FUNCT
+
+' Reads an expression in REST at CURSOR into value 0 of the value stack: numbers, text,
+' logicals, fields and functions, with brackets and, first to last, a unary minus, * /, + -,
+' the compares = # < > <= >=, .NOT., .AND., .OR.. Text takes + and the compares. It stops at the
+' first character that cannot go on the expression. UXCBASIC has no recursion, so the brackets,
+' the function calls and the order of the operators are worked with the two stacks.
+SUB EVALUATE()
+  DIM CODE AS UBYTE, NEW_PRIORITY AS UBYTE, OPERATOR AS UBYTE, LENGTH AS UBYTE
+  DIM DOTTED AS STRING * 20
+  OPERATOR_COUNT = 0
+  VALUE_COUNT = 0
+  TEXT_BUFFER = ""
+  DO
+    ' A value: any number of (, - and .NOT., then a number, a text, a logical, a field or a
+    ' function. A function's arguments add values with no operator between them.
+    IF VALUE_COUNT > STACK_SIZE
+      SYNTAX_ERROR()
+      RETURN
+    ENDIF
+    SKIP_SPACES()
+    CODE = CURRENT_CHAR()
+    IF CODE = 40 OR CODE = 45
+      IF CODE = 45 THEN CODE = OPERATION.NEGATE
+      PUSH_OPERATOR(CODE)
+      IF FAILED THEN RETURN
+      CURSOR = CURSOR + 1
+      CONTINUE
+    ENDIF
+    IF CODE = 46 AND IS_LETTER(CHAR_AT(CURSOR + 1)) <> 0
+      DOTTED = DOT_WORD()
+      CURSOR = CURSOR + LEN(DOTTED) + 2
+      IF DOTTED = "NOT"
+        PUSH_OPERATOR(OPERATION.LOGICAL_NOT)
+        IF FAILED THEN RETURN
+        CONTINUE
+      ENDIF
+      IF DOTTED = "T" OR DOTTED = "Y"
+        PUSH_LOGICAL(1)
+      ELSEIF DOTTED = "F" OR DOTTED = "N"
+        PUSH_LOGICAL(0)
+      ELSE
+        SYNTAX_ERROR()
+      ENDIF
+    ELSEIF CODE = 34 OR CODE = 39
+      READ_TEXT()
+    ELSEIF IS_LETTER(CODE)
+      ' A function with arguments opens like a (.
+      IF READ_NAME() THEN CONTINUE
+    ELSEIF IS_DIGIT(CODE) OR CODE = 46
+      PUSH_NUMBER(MID$(REST, CURSOR))
+    ELSE
+      SYNTAX_ERROR()
+    ENDIF
+    IF FAILED THEN RETURN
+    ' An operator: any number of ), then a binary operator or the end of the expression.
+    DO
+      SKIP_SPACES()
+      CODE = CURRENT_CHAR()
+      IF CODE <> 41 THEN EXIT DO
+      APPLY_TO_BRACKET()
+      IF FAILED THEN RETURN
+      IF OPERATOR_COUNT = 0
+        SYNTAX_ERROR()
+        RETURN
+      ENDIF
+      OPERATOR_COUNT = OPERATOR_COUNT - 1
+      OPERATOR = OPERATOR_STACK(OPERATOR_COUNT)
+      IF OPERATOR <> 40
+        APPLY_FUNCTION(OPERATOR, VALUE_COUNT - CALL_BASE(OPERATOR_COUNT))
+        IF FAILED THEN RETURN
+      ENDIF
+      CURSOR = CURSOR + 1
+    LOOP
+    ' A comma inside a function's brackets ends an argument. Else it ends the expression.
+    IF CODE = 44
+      APPLY_TO_BRACKET()
+      IF FAILED THEN RETURN
+      IF OPERATOR_COUNT > 0 AND OPERATOR_STACK(OPERATOR_COUNT - 1) <> 40
+        CURSOR = CURSOR + 1
+        CONTINUE
+      ENDIF
+    ENDIF
+    ' A character below 32 would read as one of the codes.
+    OPERATOR = CODE
+    IF CODE < 32 THEN OPERATOR = 0
+    LENGTH = 1
+    IF CODE = 60 OR CODE = 62
+      IF CHAR_AT(CURSOR + 1) = 61
+        OPERATOR = OPERATION.GREATER_EQUAL
+        IF CODE = 60 THEN OPERATOR = OPERATION.LESS_EQUAL
+        LENGTH = 2
+      ENDIF
+    ELSEIF CODE = 46
+      DOTTED = DOT_WORD()
+      OPERATOR = 0
+      IF DOTTED = "AND" THEN OPERATOR = OPERATION.LOGICAL_AND
+      IF DOTTED = "OR" THEN OPERATOR = OPERATION.LOGICAL_OR
+      LENGTH = LEN(DOTTED) + 2
+    ENDIF
+    ' A character that is no operator, ( and the end among them, has priority 0.
+    NEW_PRIORITY = PRIORITY(OPERATOR)
+    IF NEW_PRIORITY = 0 THEN EXIT DO
+    DO WHILE OPERATOR_COUNT > 0 AND PRIORITY(OPERATOR_STACK(OPERATOR_COUNT - 1)) >= NEW_PRIORITY
+      APPLY_OPERATOR()
+      IF FAILED THEN RETURN
+    LOOP
+    PUSH_OPERATOR(OPERATOR)
+    IF FAILED THEN RETURN
+    CURSOR = CURSOR + LENGTH
+  LOOP
+  ' The end: apply what is left. A ( or a function call still open is an error.
+  APPLY_TO_BRACKET()
+  IF FAILED THEN RETURN
+  IF OPERATOR_COUNT > 0 THEN SYNTAX_ERROR()
+END SUB
+
+' ? a, b: prints the values with a space between. ? alone prints an empty line.
+SUB DO_PRINT()
+  CURSOR = 1
+  SKIP_SPACES()
+  IF CURRENT_CHAR() = 0
+    PRINT
+    RETURN
+  ENDIF
+  DO
+    EVALUATE()
+    IF FAILED THEN RETURN
+    SHOW_VALUE()
+    PART_LINE = 1
+    SKIP_SPACES()
+    IF CURRENT_CHAR() = 0 THEN EXIT DO
+    IF CURRENT_CHAR() <> 44
+      SYNTAX_ERROR()
+      RETURN
+    ENDIF
+    CURSOR = CURSOR + 1
+    PRINT " ";
+  LOOP
+  PRINT
+  PART_LINE = 0
+END SUB
+
+' REG key TO expression: sets key in the settings store C:\6502DOS.REG to the text value. ""
+' removes the key.
+SUB DO_REG()
+  DIM KEY AS STRING * 43
+  NEXT_WORD()
+  KEY = TOKEN
+  CURSOR = 1
+  IF NAME_AT() <> "TO"
+    SYNTAX_ERROR()
+    RETURN
+  ENDIF
+  EVALUATE()
+  IF FAILED THEN RETURN
+  IF VALUE_TYPE(0) <> VALUE_KIND.TEXT
+    TYPE_MISMATCH()
+    RETURN
+  ENDIF
+  DOS.REG_SET(KEY, TEXT_OF(0))
+  IF DOS.ERROR THEN FILE_ERROR()
+END SUB
+
+' STORE expression TO name: puts the value in the memory variable name.
+SUB DO_STORE()
+  CURSOR = 1
+  EVALUATE()
+  IF FAILED THEN RETURN
+  SKIP_SPACES()
+  IF NAME_AT() <> "TO"
+    SYNTAX_ERROR()
+    RETURN
+  ENDIF
+  SKIP_SPACES()
+  ASSIGN(VARIABLE_NAME(), 0)
+END SUB
+
+#INCLUDE "DB_SCOPE.SYI"
+#INCLUDE "DB_CHANGE.SYI"
+#INCLUDE "DB_INDEX.SYI"
+#INCLUDE "DB_DO.SYI"
+#INCLUDE "DB_SCREEN.SYI"
+#INCLUDE "DB_BROWSE.SYI"
+#INCLUDE "DB_LINE.SYI"
+
+' SELECT PRIMARY or SELECT SECONDARY: makes that work area the one in use. Each area keeps its
+' table, its indexes, its current record and its filter. A LOCATE ends.
+SUB DO_SELECT()
+  DIM WANTED AS UBYTE
+  NEXT_WORD()
+  WANTED = 2
+  IF IS("PRIMARY") THEN WANTED = 0
+  IF IS("SECONDARY") THEN WANTED = 1
+  IF WANTED = 2 OR REST <> ""
+    SYNTAX_ERROR()
+    RETURN
+  ENDIF
+  IF WANTED <> AREA THEN SWAP_AREA()
+  LOCATE_ACTIVE = 0
+END SUB
+
+' PUSH (POPPING 0) saves the work area in use, its current record and BEFORE_FIRST, at most
+' PUSH_LIMIT levels. POP (POPPING 1) selects the area of the last level and makes its record
+' current again. A record past the last of the table now in use is past the last. The table,
+' the filter and the indexes are not saved. A LOCATE ends.
+SUB DO_PUSH(POPPING AS UBYTE)
+  IF REST <> ""
+    SYNTAX_ERROR()
+    RETURN
+  ENDIF
+  IF POPPING
+    IF PUSH_DEPTH = 0
+      REPORT_ERROR("Stack empty")
+      RETURN
+    ENDIF
+    PUSH_DEPTH = PUSH_DEPTH - 1
+    IF PUSHED_AREA(PUSH_DEPTH) <> AREA THEN SWAP_AREA()
+    IF TABLE <> 0 THEN MOVE_TO(PUSHED_RECORD(PUSH_DEPTH))
+    BEFORE_FIRST = PUSHED_BEFORE(PUSH_DEPTH)
+    LOCATE_ACTIVE = 0
+    RETURN
+  ENDIF
+  IF PUSH_DEPTH = PUSH_LIMIT
+    REPORT_ERROR("Stack full")
+    RETURN
+  ENDIF
+  PUSHED_AREA(PUSH_DEPTH) = AREA
+  PUSHED_RECORD(PUSH_DEPTH) = CURRENT
+  PUSHED_BEFORE(PUSH_DEPTH) = BEFORE_FIRST
+  PUSH_DEPTH = PUSH_DEPTH + 1
+END SUB
+
+' DISPLAY STRUCTURE: prints the table's path, its records and each field, then the record's
+' length, the delete flag included. DISPLAY MEMORY is SHOW_MEMORY, DISPLAY scope DO_LIST.
+SUB DO_DISPLAY()
+  DIM FIELD AS UBYTE, FIELDS AS UBYTE
+  CURSOR = 1
+  TOKEN = NAME_AT()
+  IF IS("MEMORY")
+    SHOW_MEMORY()
+    RETURN
+  ENDIF
+  IF IS("STRUCTURE") = 0
+    DO_LIST(SCOPE_KIND.CURRENT_RECORD)
+    RETURN
+  ENDIF
+  IF IN_USE() = 0 THEN RETURN
+  FIELDS = DB.FIELD_COUNT()
+  PRINT "Table   "; TABLE_NAME
+  PRINT "Records"; RIGHT_ALIGN(DB.RECORD_COUNT(), 6)
+  PRINT "Field Name       Type Length Dec"
+  FOR FIELD = 1 TO FIELDS
+    PRINT RIGHT_ALIGN(FIELD, 5); " "; STR.PADR(DB.FIELD_NAME(FIELD), 10); " ";
+    PRINT CHR$(DB.FIELD_TYPE(FIELD)); "    "; RIGHT_ALIGN(DB.FIELD_LENGTH(FIELD), 6);
+    IF DB.FIELD_TYPE(FIELD) = DB.FIELD_KIND.NUMBER THEN PRINT RIGHT_ALIGN(DB.FIELD_DECIMALS(FIELD), 4);
+    PRINT
+  NEXT
+  PRINT "Total                 "; RIGHT_ALIGN(DB.INFO(0, 8), 6)
+END SUB
+
+' Clears the screen and prints xbase\splash.dot in the program's folder. Without the file it
+' does nothing.
+SUB SHOW_SPLASH()
+  DIM HANDLE AS UWORD, COUNT AS UWORD
+  HANDLE = DOS.OPEN_FILE(DOS.PROGRAM_FOLDER() + "xbase\splash.dot", DOS.ACCESS_READ)
+  IF DOS.ERROR THEN RETURN
+  PRINT "{CLS}";
+  DO
+    COUNT = DOS.READ_FILE(HANDLE, @READ_AHEAD, 255)
+    IF COUNT = 0 THEN EXIT DO
+    COUNT = DOS.WRITE_FILE(1, @READ_AHEAD, COUNT)
+  LOOP
+  DOS.CLOSE_FILE(HANDLE)
+END SUB
+
+' The command words. Checklist: SHORT_LIST$ holds the words of at most 4 characters, from PRINT_WORD,
+' and LONG_LIST$ the rest, from CLOSE_WORD, each in this order.
+ENUM COMMAND
+  NOT_A_WORD = 0
+  PRINT_WORD = 1, USE_WORD, SET_WORD, PUSH_WORD, POP_WORD, FIND_WORD, LIST_WORD, GOTO_WORD, GO_WORD
+  SKIP_WORD, REG_WORD, SUM_WORD, EDIT_WORD, PACK_WORD, ZAP_WORD, COPY_WORD, DO_WORD, PROC_WORD
+  ON_WORD, IF_WORD, ELSE_WORD, WAIT_WORD, AT_WORD, BOX_WORD, READ_WORD, MENU_WORD, CLS_WORD
+  BANG_WORD, RUN_WORD, HELP_WORD, SAVE_WORD, QUIT_WORD, EXIT_WORD
+  CLOSE_WORD, INDEX_WORD, SELECT_WORD, REINDEX_WORD, DISPLAY_WORD, STORE_WORD, RELEASE_WORD
+  LOCATE_WORD, COUNT_WORD, CREATE_WORD, APPEND_WORD, BROWSE_WORD, REPLACE_WORD
+  DELETE_WORD
+  RECALL_WORD, RETURN_WORD, ENDPROC_WORD, GOSUB_WORD, CANCEL_WORD, ENDIF_WORD, ENDDO_WORD
+  ACCEPT_WORD, INPUT_WORD, MODIFY_WORD, CLEAR_WORD, SHELL_WORD, RESTORE_WORD, CONTINUE_WORD
+END ENUM
+
+' 5 characters a word, a space first. The list ends in a space.
+CONST SHORT_LIST$ = " ?    USE  SET  PUSH POP  FIND LIST GOTO GO   SKIP REG  SUM  EDIT PACK ZAP  COPY DO   PROC ON   IF   ELSE WAIT @    BOX  READ MENU CLS  !    RUN  HELP SAVE QUIT EXIT "
+' 8 characters a word, a space first. CONTINUE is wider, so it goes last. Trap: the compiler's limit
+' is 254 characters a line, and the next line has 246.
+CONST LONG_LIST$ = " CLOSE   INDEX   SELECT  REINDEX DISPLAY STORE   RELEASE LOCATE  COUNT   CREATE  APPEND  BROWSE  REPLACE DELETE  RECALL  RETURN  ENDPROC GOSUB   CANCEL  ENDIF   ENDDO   ACCEPT  INPUT   MODIFY  CLEAR   SHELL   RESTORE CONTINUE"
+
+' The command word TOKEN is, in full or by its first 4 letters or more, or NOT_A_WORD. TOKEN is not "".
+FUNCT COMMAND_NUMBER() AS ENUM.COMMAND
+  DIM PLACE AS UBYTE
+  PLACE = INSTR(SHORT_LIST$, " " + TOKEN + " ")
+  IF PLACE THEN RETURN PLACE / 5 + COMMAND.PRINT_WORD
+  IF LEN(TOKEN) < 4 THEN RETURN COMMAND.NOT_A_WORD
+  PLACE = INSTR(LONG_LIST$, " " + TOKEN)
+  IF PLACE = 0 THEN RETURN COMMAND.NOT_A_WORD
+  RETURN PLACE / 8 + COMMAND.CLOSE_WORD
+END FUNCT
+
+' Puts in each &name of REST the text of the memory variable name, with a . right after the name
+' gone too, and stores the line in COMMAND_LINE and, trimmed, in REST. An &name of no text
+' variable stays as typed. The text put in is not read again for &. A line past 240 characters
+' prints Text too long, keeps COMMAND_LINE as typed and empties REST.
+SUB EXPAND_MACROS()
+  DIM START AS UBYTE, NUMBER AS UBYTE, SLOT AS UWORD, TOTAL AS UWORD, NAME AS STRING * 10
+  COMMAND_LINE = ""
+  TOTAL = 0
+  CURSOR = 1
+  DO
+    START = INSTR(REST, "&", CURSOR)
+    IF START = 0 THEN START = LEN(REST) + 1
+    TOTAL = TOTAL + START - CURSOR
+    COMMAND_LINE = COMMAND_LINE + MID$(REST, CURSOR, START - CURSOR)
+    IF START > LEN(REST) THEN EXIT DO
+    CURSOR = START + 1
+    NAME = VARIABLE_NAME()
+    NUMBER = VARIABLE_LIMIT
+    IF NAME <> "" THEN NUMBER = FIND_VARIABLE(NAME)
+    SLOT = SLOT_AT(NUMBER)
+    IF NUMBER < VARIABLE_LIMIT AND ContentsAt(SLOT) = VALUE_KIND.TEXT
+      SLOT = ContentsAtW(SLOT + 12)
+      TOTAL = TOTAL + ContentsAt(SLOT + 1)
+      COMMAND_LINE = COMMAND_LINE + StringAt(SLOT)
+      IF CURRENT_CHAR() = 46 THEN CURSOR = CURSOR + 1
+    ELSE
+      ' The & alone; the name follows as typed.
+      TOTAL = TOTAL + 1
+      COMMAND_LINE = COMMAND_LINE + "&"
+      CURSOR = START + 1
+    ENDIF
+  LOOP
+  IF TOTAL > 240
+    REPORT_ERROR("Text too long")
+    COMMAND_LINE = REST
+    REST = ""
+    RETURN
+  ENDIF
+  REST = TRIM$(COMMAND_LINE)
+END SUB
+
+DOS.STOP_KEY(DOS.STOP.OFF)
+' The variables' bank. Without a free bank DB does not run.
+RUNNING = 0
+PUSH_DEPTH = 0
+LOCATE_ACTIVE = 0
+DO_DEPTH = 0
+AHEAD_COUNT = 0
+AHEAD_INDEX = 0
+SKIP_DEPTH = 0
+SKIP_MODE = SKIP_KIND.IF_LINES
+LOOP_DEPTH = 0
+GET_COUNT = 0
+SEARCH_PATH = ""
+FILTER = ""
+OTHER_FILTER = ""
+SKIP_DELETED = 0
+KEY_PRESSED = 0
+SET_FIELD_COUNT(0) = 0
+SET_FIELD_COUNT(1) = 0
+' XBASE -? is HELP XBASE.
+ARGS.HELP_SWITCH("XBASE")
+CALLER_BANK = ContentsAt(DB.RAM_BANK)
+VARIABLE_BANK = DB.TAKE_BANK()
+IF VARIABLE_BANK = 0
+  FILE_ERROR()
+ELSE
+  ContentsAt(DB.RAM_BANK) = VARIABLE_BANK
+  CLEAR_VARIABLES()
+  LOAD_HISTORY()
+  RUNNING = 1
+  ' DB name runs the command file name, as DO name does. The command tail is a length byte and
+  ' the text, as a string's.
+  FOR TAIL_INDEX = 0 TO ContentsAt(COMMAND_TAIL)
+    ContentsAt(@REST + 1 + TAIL_INDEX) = ContentsAt(COMMAND_TAIL + TAIL_INDEX)
+  NEXT
+  REST = TRIM$(REST)
+  IF REST <> ""
+    COMMAND_LINE = "DO " + REST
+    DO_DO()
+  ELSE
+    SHOW_SPLASH()
+  ENDIF
+ENDIF
+DO WHILE RUNNING
+  IF DO_DEPTH = 0
+    PRINT ". ";
+    READ_COMMAND()
+  ELSEIF READ_DO_LINE() = 0
+    CONTINUE
+  ENDIF
+  FAILED = 0
+  PART_LINE = 0
+  REST = TRIM$(COMMAND_LINE)
+  ' &name puts in a text variable's value. A line skipped keeps it as typed.
+  IF SKIP_DEPTH = 0 AND INSTR(REST, "&") <> 0 THEN EXPAND_MACROS()
+  // CUT_SPACES()
+  // REST = TRIM$(REST)
+  ' A line that starts with * or // is a comment, and runs as an empty line.
+  IF ASC(REST) = 42 OR LEFT$(REST, 2) = "//" THEN REST = ""
+  IF LEFT$(REST, 1) = "?" OR LEFT$(REST, 1) = "@"
+    ' ? and @ need no space after them, so they are not words.
+    TOKEN = LEFT$(REST, 1)
+    REST = MID$(REST, 2)
+  ELSE
+    NEXT_WORD()
+  ENDIF
+  IF SKIP_DEPTH <> 0
+    SKIP_LINE()
+  ELSEIF TOKEN <> ""
+    ON CASE COMMAND_NUMBER()
+      CASE COMMAND.PRINT_WORD
+        DO_PRINT()
+      CASE COMMAND.USE_WORD
+        DO_USE()
+        LOCATE_ACTIVE = 0
+      CASE COMMAND.CLOSE_WORD
+        NEW_TABLE("")
+        LOCATE_ACTIVE = 0
+      CASE COMMAND.INDEX_WORD
+        DO_INDEX()
+      CASE COMMAND.SET_WORD
+        DO_SET()
+      CASE COMMAND.SELECT_WORD
+        DO_SELECT()
+      CASE COMMAND.PUSH_WORD
+        DO_PUSH(0)
+      CASE COMMAND.POP_WORD
+        DO_PUSH(1)
+      CASE COMMAND.FIND_WORD
+        DO_FIND()
+      CASE COMMAND.REINDEX_WORD
+        DO_REINDEX()
+      CASE COMMAND.LIST_WORD
+        DO_LIST(SCOPE_KIND.ALL_RECORDS)
+      CASE COMMAND.GOTO_WORD, COMMAND.GO_WORD
+        DO_GO()
+      CASE COMMAND.SKIP_WORD
+        DO_SKIP()
+      CASE COMMAND.DISPLAY_WORD
+        DO_DISPLAY()
+      CASE COMMAND.STORE_WORD
+        DO_STORE()
+      CASE COMMAND.REG_WORD
+        DO_REG()
+      CASE COMMAND.RELEASE_WORD
+        DO_RELEASE()
+      CASE COMMAND.LOCATE_WORD
+        DO_LOCATE()
+      CASE COMMAND.CONTINUE_WORD
+        DO_CONTINUE()
+      CASE COMMAND.COUNT_WORD
+        DO_TOTAL(0)
+      CASE COMMAND.SUM_WORD
+        DO_TOTAL(1)
+      CASE COMMAND.CREATE_WORD
+        DO_CREATE()
+        LOCATE_ACTIVE = 0
+      CASE COMMAND.APPEND_WORD
+        DO_APPEND()
+      CASE COMMAND.EDIT_WORD
+        DO_EDIT()
+      CASE COMMAND.BROWSE_WORD
+        DO_BROWSE()
+      CASE COMMAND.REPLACE_WORD
+        DO_REPLACE()
+      CASE COMMAND.DELETE_WORD
+        DO_MARK(1)
+      CASE COMMAND.RECALL_WORD
+        DO_MARK(0)
+      CASE COMMAND.PACK_WORD
+        DO_PACK(0)
+      CASE COMMAND.ZAP_WORD
+        DO_PACK(1)
+      CASE COMMAND.COPY_WORD
+        DO_COPY()
+      CASE COMMAND.DO_WORD
+        DO_DO()
+      CASE COMMAND.RETURN_WORD, COMMAND.ENDPROC_WORD
+        DO_RETURN()
+      CASE COMMAND.GOSUB_WORD
+        DO_GOSUB()
+      CASE COMMAND.PROC_WORD
+        DO_PROC()
+      CASE COMMAND.ON_WORD
+        DO_ON()
+      CASE COMMAND.CANCEL_WORD
+        CANCEL_DO()
+      CASE COMMAND.IF_WORD
+        DO_IF()
+      CASE COMMAND.ELSE_WORD
+        IF DO_DEPTH THEN SKIP_DEPTH = 1
+      CASE COMMAND.ENDIF_WORD
+        ' the end of an IF that ran
+      CASE COMMAND.ENDDO_WORD
+        END_LOOP()
+      CASE COMMAND.ACCEPT_WORD
+        DO_ACCEPT(0)
+      CASE COMMAND.INPUT_WORD
+        DO_ACCEPT(1)
+      CASE COMMAND.WAIT_WORD
+        DO_WAIT()
+      CASE COMMAND.MODIFY_WORD
+        DO_MODIFY()
+      CASE COMMAND.AT_WORD
+        DO_AT()
+      CASE COMMAND.BOX_WORD
+        DO_BOX()
+      CASE COMMAND.READ_WORD
+        DO_READ()
+      CASE COMMAND.MENU_WORD
+        DO_MENU()
+      CASE COMMAND.CLEAR_WORD
+        DO_CLEAR(1)
+      CASE COMMAND.CLS_WORD
+        DO_CLEAR(0)
+      CASE COMMAND.BANG_WORD, COMMAND.RUN_WORD, COMMAND.SHELL_WORD
+        ' !, RUN and SHELL run C:\sys\ROMSHELL.COM without STARTUP.CMD. Alone, the shell's EXIT comes back;
+        ' with a command line, the shell runs it and ends.
+        IF REST = ""
+          REST = "N"
+        ELSE
+          REST = "C " + REST
+        ENDIF
+        DOS.EXEC("C:\sys\ROMSHELL.COM", " -" + REST)
+        IF DOS.ERROR THEN FILE_ERROR()
+      CASE COMMAND.HELP_WORD
+        ' HELP [topic] runs HELPXBASE.COM in the program's folder.
+        DOS.EXEC(DOS.PROGRAM_FOLDER() + "HELPXBASE.COM", " " + REST)
+        IF DOS.ERROR THEN FILE_ERROR()
+      CASE COMMAND.SAVE_WORD
+        DO_SCREEN_FILE(0)
+      CASE COMMAND.RESTORE_WORD
+        DO_SCREEN_FILE(1)
+      CASE COMMAND.QUIT_WORD, COMMAND.EXIT_WORD
+        SAVE_HISTORY()
+        RUNNING = 0
+      CASE ELSE
+        ' name = expression stores, as STORE does.
+        REST = TRIM$(COMMAND_LINE)
+        CURSOR = 1
+        TOKEN = VARIABLE_NAME()
+        SKIP_SPACES()
+        IF TOKEN <> "" AND CURRENT_CHAR() = 61
+          CURSOR = CURSOR + 1
+          EVALUATE()
+          IF FAILED = 0 THEN ASSIGN(TOKEN, 0)
+        ELSE
+          ' name [tail] runs name.COM, else name.CMD through the shell, else name.PRG with the tail in
+          ' ARGS, in CMDLET_FOLDER$.
+          ' exec splits the tail into P1$ to P9$. DOS.EXISTS sets DOS.ERROR when it finds nothing.
+          NEXT_WORD()
+          DOS.EXEC(CMDLET_FOLDER$ + TOKEN + ".COM", " " + REST)
+          IF DOS.ERROR = DOS.ERR_NOT_FOUND
+            IF DOS.EXISTS(CMDLET_FOLDER$ + TOKEN + ".CMD")
+              DOS.EXEC("C:\sys\ROMSHELL.COM", " -C " + CMDLET_FOLDER$ + TOKEN + ".CMD " + REST)
+            ELSEIF DOS.EXISTS(CMDLET_FOLDER$ + TOKEN + ".PRG")
+              STORE_TEXT("ARGS", REST)
+              REST = CMDLET_FOLDER$ + TOKEN + ".PRG"
+              IF FAILED = 0 THEN RUN_COMMAND_FILE()
+            ELSE
+              REPORT_ERROR("Unknown command")
+            ENDIF
+          ENDIF
+          IF DOS.ERROR <> 0 AND FAILED = 0 THEN FILE_ERROR()
+        ENDIF
+    END CASE
+  ENDIF
+  ' An error in a command file shows its line, and ends every file.
+  IF FAILED AND DO_DEPTH > 0
+    PRINT "Line "; RIGHT_ALIGN(DO_LINE, 1); ": "; COMMAND_LINE
+    CANCEL_DO()
+  ENDIF
+LOOP
+
+// --- is this the end?
+CANCEL_DO()
+IF TABLE <> 0 THEN DB.CLOSE_TABLE()
+SWAP_AREA()
+IF TABLE <> 0 THEN DB.CLOSE_TABLE()
+ContentsAt(DB.RAM_BANK) = CALLER_BANK

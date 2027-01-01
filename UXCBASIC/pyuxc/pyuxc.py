@@ -1,9 +1,9 @@
 """pyuxc -- the UXCBASIC compiler in Python, a port of the GPC UXC in attic/gpc/src/.
 
-    python pyuxc/pyuxc.py FILE.UXB [--target NAME] [-I FOLDER]... [-o FOLDER] [--result FILE]
+    python pyuxc/pyuxc.py FILE.SYB [--target NAME] [-I FOLDER]... [-o FOLDER] [--result FILE]
                           [--keep-subs] [--keep-vars]
 
-FILE.UXB compiles to NAME.PRG, NAME the source's name in capitals, in the -o folder (default:
+FILE.SYB compiles to NAME.PRG, NAME the source's name in capitals, in the -o folder (default:
 the source's folder). #INCLUDE looks in the source's folder, then in each -I folder in order.
 --target is 6502dos, the default, or x16. A 6502dos program calls the 6502DOS API, with the
 template table tpl/UXDOS/UXC.TPL.BIN. An x16 program calls the KERNAL of the stock X16 ROM, R47
@@ -46,7 +46,7 @@ from uxc_state import NotPorted, Stop, g, new  # noqa: E402
 
 
 def object_name(source):
-    """UI.OBJ$: the PRG is named after the source. HELLO.UXB writes HELLO.PRG."""
+    """UI.OBJ$: the PRG is named after the source. HELLO.SYB writes HELLO.PRG."""
     name = os.path.basename(source).upper()
     dot = name.rfind(".")
     if dot > 0:

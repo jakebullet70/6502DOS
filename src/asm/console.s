@@ -19,7 +19,7 @@
 ; The colours are black, red, green, yellow, blue, magenta, cyan and white, in the X16 palette
 ; entries of ansi_colours. Other final bytes, other parameters, and the bytes $30 to $3F other
 ; than digits and ; do nothing. Esc then a byte other than [ shows that byte.
-; Checklist: a sequence added or removed here changes lib/CONS.UXI, LX_TAGS in
+; Checklist: a sequence added or removed here changes lib/CONS.SYI, LX_TAGS in
 ; UXCBASIC/pyuxc/uxc_lex.py, con_out in tools/api.py, and tests/ANSI.S.
 ; Keys come from the keyboard queue in RAM bank 0, then from KBD_CODES, where irq puts the
 ; keycodes of the SMC, in a US layout. An extended key, an arrow, Home, End, PgUp, PgDn, Insert,

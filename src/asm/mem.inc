@@ -48,7 +48,7 @@ BLK_BUFFER    = $02FA           ; where the sectors go, 2 bytes
 BLK_SECTOR    = $02FC           ; the first sector, 4 bytes, the low byte first
 GATE_PAGE     = $0300           ; $0300-$0309 free, SHARED_HEAP, BELL_LEVEL, SYS_A to SYS_P, the gate,
                                 ; the call entries
-SHARED_HEAP   = $030A           ; the RAM bank of VARBANK: the machine's last. HEAP.UXI reads it
+SHARED_HEAP   = $030A           ; the RAM bank of VARBANK: the machine's last. HEAP.SYI reads it
 BELL_LEVEL    = $030B           ; the bell's volume, 0 to 63; con_init sets 63, VOL.SCOM changes it
 ; Trap: UXCBASIC's SYS loads A, X, Y and P from these four bytes and stores them back.
 ; The gate and the vectors must not use them.
@@ -59,7 +59,7 @@ SYS_P         = $030F
 ; The gate code runs at $0310-$033F. GATE_ENTRIES, the first call entry, is in api.inc.
 PROGRAM_LOW   = $0400           ; $0400-$07FF: the program. exec writes the next two before the start
 ; Trap: programs built before the PSP moved read the bank of their string heap here, and STR_SET
-; of their HEAP.UXI writes to that bank.
+; of their HEAP.SYI writes to that bank.
 OLD_PSP_HEAP  = $0701
 COMMAND_TAIL  = $0780           ; a length byte, then the text after the program's name, then CR
 TAIL_MAX      = 126             ; the longest command tail

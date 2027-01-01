@@ -821,7 +821,7 @@ GUIDEMO                         (Command line only)
   Shows the forms, menus, lists and dialogs a SysBAS program can have.
   F10, or Alt with a menu's letter, opens a menu. Alt with a button's letter
   presses the button. Program, Memory shows how the RAM is used.
-  Esc ends it. The source is C:\source\sysbas\GUIDEMO\GUIDEMO.UXB.
+  Esc ends it. The source is C:\source\sysbas\GUIDEMO\GUIDEMO.SYB.
   Example:
     GUIDEMO
 :ZIP
@@ -837,7 +837,7 @@ ZIP [-r] archive files          (Command line only)
   ZIP is in C:\sys.
   Examples:
     ZIP GAMES *.PRG
-    ZIP -r C:\BACKUP DOCS SRC\*.UXB
+    ZIP -r C:\BACKUP DOCS SRC\*.SYB
 :UNZIP
 UNZIP [-o] [-d folder] archive [names] (Command line only)
 UNZIP -l archive [names]

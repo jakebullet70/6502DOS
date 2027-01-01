@@ -20,7 +20,7 @@ Conventions for every call:
 
 VERSION = (0, 1, 7)
 # The release label, printed after the version by the boot banner. The shell's VERSION in
-# src/bas/CMDSHELL.UXI prints the same label.
+# src/bas/CMDSHELL.SYI prints the same label.
 VERSION_LABEL = "Beta 7"
 
 # The entry of call 0, in RAM. The gate code runs below it; the page holds 64 entries.
@@ -194,7 +194,7 @@ CALLS = [
          in_=[("r0", "buffer")],
          written=True),
     call(24, "con_status", 0x0B, "Tells whether a key is waiting, and which modifier keys "
-         "are held. `lib/KEYS.UXI` names the modifier bits.",
+         "are held. `lib/KEYS.SYI` names the modifier bits.",
          out=[("A", "$FF when a key is waiting, 0 when not"),
               ("X", "modifiers: $01 Shift, $04 Caps Lock on, $40 Alt, $80 Ctrl")],
          written=True),
@@ -312,7 +312,7 @@ CALLS = [
          "for the background. Rows and columns count from 1. A missing parameter is 0, and 0 "
          "means 1 in `Esc[r;cH`. A row or column past the edge means the last. A sequence "
          "takes up to 4 parameters, each modulo 256. Other sequences do nothing. Esc "
-         "then a byte other than `[` shows that byte. `lib/CONS.UXI` names the sequences.",
+         "then a byte other than `[` shows that byte. `lib/CONS.SYI` names the sequences.",
          in_=[("A", "character")],
          written=True),
     call(41, "con_in", 0x08, "Waits for a key, without echo. An extended key gives two "
@@ -325,7 +325,7 @@ CALLS = [
          "a letter, `[`, `\\` or `]` gives $01 to $1D, Ctrl+6 $1E, Ctrl+- $1F. Ctrl with Space "
          "or with a key that gives a control character gives that character. Ctrl with any "
          "other key gives nothing, and so does Alt with a key other than a letter, a digit, - "
-         "or =. `lib/KEYS.UXI` names every code.",
+         "or =. `lib/KEYS.SYI` names every code.",
          out=[("A", "character")],
          written=True),
     call(42, "con_cursor", None, ("Gets the cursor's row and column with carry set, moves the cursor "
@@ -731,8 +731,8 @@ ERRORS = [
 ]
 
 # The UXCBASIC names of the errors whose ERR_NAME runs past pyuxc's 16 characters a name part.
-# lib/DOS.UXI gets ERR_ and this name; the other errors keep their asm name there.
-UXI_ERROR_NAMES = {
+# lib/DOS.SYI gets ERR_ and this name; the other errors keep their asm name there.
+SYI_ERROR_NAMES = {
     "TOO_MANY_FILES": "TOO_MANY",
     "BAD_ACCESS_CODE": "BAD_ACCESS",
     "NOT_SAME_DEVICE": "NOT_SAME",

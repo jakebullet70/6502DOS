@@ -1,0 +1,10 @@
+' TEDCHARS -- the characters 0 to 255 on the screen, in the file and from the keyboard
+#INCLUDE "SESSION.SYI"
+USER.SEES("the file")
+USER.TYPES(!"\128\142\159\160\233\255\34\1312\96~")
+USER.SHIFTS(USER.KEY_LEFT$, 11)
+USER.SEES("typed and selected")
+USER.QUITS(!"\17y")
+USER.SUMS("T/SET")
+USER.OPENS("T/SET")
+' #PROGRAM TED.SYB

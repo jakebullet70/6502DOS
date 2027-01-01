@@ -17,7 +17,7 @@ THE SOURCE, help/UXC-HELP.md:
     ```                   a code block: dimmed lines, what X exports
     [[Topic title]]       a cross reference; the text keeps the title, and the
                           topic gets a SEE ALSO block with a link to it
-    [[NAME.UXB]]          a link to the example program samples/NAME.UXB
+    [[NAME.SYB]]          a link to the example program samples/NAME.SYB
 
 Every file in samples/ also gets a row under EXAMPLE PROGRAMS, at the end of
 the index. The viewer opens it from //EXAMPLES/:NAME and paints it as source.

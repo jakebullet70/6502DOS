@@ -1,6 +1,6 @@
 # pyuxc
 
-pyuxc is the UXCBASIC compiler, in Python. It compiles a `.UXB` source into a PRG that calls
+pyuxc is the UXCBASIC compiler, in Python. It compiles a `.SYB` source into a PRG that calls
 the 6502DOS API. It is a port of the GPC UXC in `attic/gpc/src/` of the repo root, and keeps
 its passes and its data layout.
 
@@ -19,7 +19,7 @@ pyuxc finds the tables from its own folder, so it runs from any folder.
 ## Usage
 
 ```
-python pyuxc/pyuxc.py FILE.UXB [-I FOLDER]... [-o FOLDER] [--result FILE] [--keep-subs] [--keep-vars]
+python pyuxc/pyuxc.py FILE.SYB [-I FOLDER]... [-o FOLDER] [--result FILE] [--keep-subs] [--keep-vars]
 ```
 
 | Option | Effect |
@@ -35,7 +35,7 @@ status 1.
 
 ## Output
 
-`FILE.UXB` compiles to `FILE.PRG`, the source's name in capitals: `hello.uxb` writes
+`FILE.SYB` compiles to `FILE.PRG`, the source's name in capitals: `hello.syb` writes
 `HELLO.PRG`. pyuxc prints the compiler's screen output, then one result line:
 
 ```
@@ -68,7 +68,7 @@ pyuxc does not read `UXC.INPUT` and does not chain to another PRG.
 
 ```
 import pyuxc
-result, screen = pyuxc.compile_file("HELLO.UXB", ["lib"], "build", keep_subs=False,
+result, screen = pyuxc.compile_file("HELLO.SYB", ["lib"], "build", keep_subs=False,
                                     keep_vars=False)
 ```
 

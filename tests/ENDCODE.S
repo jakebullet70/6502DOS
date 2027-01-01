@@ -1,4 +1,4 @@
-; ENDCODE: runs tests/com/ENDCHILD.UXB through exec with the tails A to F, and keeps exec's and
+; ENDCODE: runs tests/com/ENDCHILD.SYB through exec with the tails A to F, and keeps exec's and
 ; then exitcode's A, carry and X at RESULTS, 6 bytes a run, for ENDCODE.IN to dump.
 ;   A  END: 0
 ;   B  END 20

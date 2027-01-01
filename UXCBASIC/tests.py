@@ -1,8 +1,8 @@
-"""Run the UXCBASIC tests: compile each tests/*.UXB with pyuxc, run it, and compare.
+"""Run the UXCBASIC tests: compile each tests/*.SYB with pyuxc, run it, and compare.
 
     python tests.py [NAME ...] [--update] [--target x16]
 
-Each test is a source NAME.UXB and its expected output NAME.OUT, both in tests/. pyuxc
+Each test is a source NAME.SYB and its expected output NAME.OUT, both in tests/. pyuxc
 compiles the source into build/uxctests of the 6502DOS folder, with #INCLUDE looking in tests/. A source that
 compiles runs on the 6502DOS ROM in x16emu, headless: the program is TEST.COM on a new SD card
 image, and RUN TEST.COM is typed at the monitor's prompt. When tests/NAME.IN exists, its lines
@@ -33,8 +33,8 @@ A POKE1024 in NAME.IN chooses the case that the next RUN takes.
 
 A line ' #PROGRAM NAME of a test stands for the text of src/dos/NAME, a program with #INCLUDE lines of its
 own. The joined source is in build/uxctests/x16, and the line of a compile error counts in it. The tests of
-TED are of this kind: tests/x16/SESSION.UXI types the keys for TED and prints its screens. So are eight
-tests of the regions and four of VERA.UXI, whose sources are in tests/ of the 6502DOS folder.
+TED are of this kind: tests/x16/SESSION.SYI types the keys for TED and prints its screens. So are eight
+tests of the regions and four of VERA.SYI, whose sources are in tests/ of the 6502DOS folder.
 
 NAMEs pick tests; with none, every test runs. --update writes NAME.OUT from what the test
 gave, for a new test or a change made on purpose: read the .OUT it wrote before you keep
@@ -337,9 +337,9 @@ def main():
     if not x16 and not os.path.exists(ROM):
         sys.exit("tests: no %s; run tools/build.py first" % ROM)
     os.makedirs(DRIVE, exist_ok=True)
-    sources = sorted(glob.glob(os.path.join(TESTS, "*.UXB")))
+    sources = sorted(glob.glob(os.path.join(TESTS, "*.SYB")))
     if x16:
-        sources += sorted(glob.glob(os.path.join(X16_TESTS, "*.UXB")))
+        sources += sorted(glob.glob(os.path.join(X16_TESTS, "*.SYB")))
     if names:
         sources = [s for s in sources if os.path.splitext(os.path.basename(s))[0].upper() in names]
         if len(sources) != len(names):

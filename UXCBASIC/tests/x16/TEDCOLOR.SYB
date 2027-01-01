@@ -1,0 +1,9 @@
+' TEDCOLOR -- no theme file: the color of the screen, and a status row in black on light gray
+#INCLUDE "SESSION.SYI"
+USER.DRIVE("S:SYS/THEMES/DARK.GTH")
+POKE $0376, $25
+USER.SHIFTS(USER.KEY_RIGHT$, 3)
+USER.SEES("the colors")
+USER.QUITS(!"\17")
+USER.OPENS("T/A.TXT")
+' #PROGRAM TED.SYB

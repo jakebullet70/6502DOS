@@ -1,0 +1,1608 @@
+' VERA.SYI: direct reads and writes of the text screen in VERA, in namespace VERA, a stack of
+' saved screen boxes in VRAM, the VRAM, sprites, palette, mouse and game pads, and screens with a
+' bitmap to draw on. For the stock X16 ROM. The names are those of lib/VERA.SYI, the 6502DOS
+' library, and a drawing has the same pixels.
+'
+' It needs no other include. A SUB or FUNCTION adds bytes only when called. The code goes where the
+' #INCLUDE stands: in low RAM, or in the region of the #REGION_SLOT line above it.
+'
+' ROW and COLUMN count from 0 at the screen's top left. The screen map is at VRAM $1B000: 64 rows of
+' 256 bytes, 128 cells a row, each a character then its color. A color is the background times 16
+' plus the foreground. The saved boxes lie in VRAM from the end of the bitmap to $0FFFF: from $00000
+' on screen 0, from $09600 on screens 1 and 2, from $0FA00 on screen 3. SCREEN empties the stack.
+'
+' DIM CELL AS UWORD
+' VERA.PUT_CELL(2, 5, 65, $1F)    ' an A, white on blue, at row 2, column 5
+' CELL = VERA.GET_CELL(2, 5)      ' 65 in the low byte, $1F in the high byte
+' VERA.PRINTAT(3, 5, "READY", $1F)
+' IF VERA.SAVE_RECT(1, 1, 20, 5) THEN
+'   VERA.FILL(1, 1, 20, 5, 32, $70)
+'   VERA.RESTORE_RECT()
+' ENDIF
+'
+' Not as on 6502DOS:
+' - VLOAD is in VLOAD.SYI, which needs DOS.SYI and this file before it.
+' - SPRITE_HITS sees the last frame only. Call it once a frame.
+' - MOUSE counts WIDTH and HEIGHT in steps of 8 pixels.
+' - The end of the program leaves the screen, the sprites and the mouse as they are. MOUSE(0, 0, 0)
+'   turns the mouse off, and SCREEN(0) the bitmap.
+'
+' Trap: BASIC's SCREEN 128 has its bitmap where the saved boxes go.
+'
+' Checklist: add a name to lib/VERA.SYI too.
+
+#TARGET X16
+NAMESPACE VERA
+  ' VERA's address of the data port that CONTROL selects, its data ports 0 and 1, and its interrupt
+  ' register. CONTROL's bit 0 selects port 1, and the bits above it say what REGISTER_9 to
+  ' REGISTER_C are. Each routine here leaves CONTROL 0. Trap: bit 7 of CONTROL resets VERA.
+  ' The KERNAL's interrupt puts back what it changes of port 0, CONTROL and the effects. A handler of
+  ' your own has to do the same.
+  DIM ADDRESS_LOW AS UBYTE AT $9F20, ADDRESS_MIDDLE AS UBYTE AT $9F21
+  DIM ADDRESS_HIGH AS UBYTE AT $9F22, DATA0 AS UBYTE AT $9F23, DATA1 AS UBYTE AT $9F24
+  DIM CONTROL AS UBYTE AT $9F25, INTERRUPTS AS UBYTE AT $9F27
+  DIM REGISTER_9 AS UBYTE AT $9F29, REGISTER_A AS UBYTE AT $9F2A
+  DIM REGISTER_B AS UBYTE AT $9F2B, REGISTER_C AS UBYTE AT $9F2C
+
+  ' Layer 0, the bitmap: its depth, 5 for 2 bits a pixel, 6 for 4 and 7 for 8, its address and
+  ' width, and its palette offset.
+  DIM LAYER_DEPTH AS UBYTE AT $9F2D, LAYER_BASE AS UBYTE AT $9F2F
+  DIM LAYER_PALETTE AS UBYTE AT $9F31
+
+  ' The KERNAL's color of the text, and its count of rows, that plus 1 and that less 1. ROM R48 and
+  ' R49 have them here.
+  DIM TEXT_COLOR AS UBYTE AT $0376, ROW_COUNT AS UBYTE AT $0387
+  DIM ROWS_PLUS AS UBYTE AT $0388, ROWS_LESS AS UBYTE AT $0389
+
+  ' The page of the screen map's row 0 in VRAM $1xxxx.
+  CONST MAP_PAGE AS UBYTE = $B0
+
+  ' The VRAM address of the stack's first free byte, STACK_BASE times 256 when the stack is
+  ' empty. A box on the stack is its cells, row by row, then 6 bytes: the address of its cells,
+  ' low byte first, then its row, column, width and height.
+  DIM STACK_TOP AS UWORD
+
+  ' The high byte of the stack's first VRAM address. SCREEN sets it.
+  DIM STACK_BASE AS UBYTE
+
+  ' A pointer for (zp),Y. It is the runtime's temporary, free inside an ASM block.
+  DIM POINTER AS UWORD AT $24
+
+  ' The KERNAL's r0 to r7, free inside an ASM block. The high byte of R3 is SCRATCH.
+  DIM R0 AS UWORD AT $02, R1 AS UWORD AT $04, R2 AS UWORD AT $06, R3 AS UWORD AT $08
+  DIM R4 AS UWORD AT $0A, R5 AS UWORD AT $0C, R6 AS UWORD AT $0E, R7 AS UWORD AT $10
+  DIM SCRATCH AS UBYTE AT $09
+
+  ' The fields of SPRITE_SET. DEPTH 0 hides the sprite, 1 to 3 put it behind layer 0, between
+  ' the layers, and in front. FLIP: bit 0 across, bit 1 down. MASK: the collision groups, 0 to
+  ' 15. PALETTE: the palette offset, 0 to 15. WIDTH and HEIGHT: 0 for 8 pixels to 3 for 64.
+  ' MODE: 0 for 4 bits a pixel, 1 for 8.
+  ENUM SPRITE_FIELD
+    DEPTH, FLIP, MASK, PALETTE, WIDTH, HEIGHT, MODE
+  END ENUM
+
+  ' VLOAD, MOUSE and JOY set it: 0, or the DOS error number.
+  DIM ERROR AS UBYTE
+
+  ' The buttons of a pad, the bits of JOY's result.
+  CONST JOY_RIGHT AS UWORD = $0001, JOY_LEFT AS UWORD = $0002, JOY_DOWN AS UWORD = $0004
+  CONST JOY_UP AS UWORD = $0008, JOY_START AS UWORD = $0010, JOY_SELECT AS UWORD = $0020
+  CONST JOY_Y AS UWORD = $0040, JOY_B AS UWORD = $0080, JOY_R AS UWORD = $1000
+  CONST JOY_L AS UWORD = $2000, JOY_X AS UWORD = $4000, JOY_A AS UWORD = $8000
+
+  ' MOUSE_READ sets them: the pointer's pixel, the buttons held, $01 left, $02 right and $04
+  ' middle, and the wheel's steps since the last MOUSE_READ, below 0 away from the user. $10 and $20
+  ' are the fourth and fifth button of a mouse that has them.
+  DIM MOUSE_X AS UWORD, MOUSE_Y AS UWORD, MOUSE_BUTTONS AS UBYTE, MOUSE_WHEEL AS BYTE
+
+  ' Returns the map row of screen row 0. The KERNAL never scrolls the layer, so it is 0.
+  FUNCTION MAP_TOP() AS UBYTE
+    RETURN 0
+  END FUNCTION
+
+  ' Returns the cell at ROW and COLUMN: its character in the low byte, its color in the high.
+  FUNCTION GET_CELL(ROW AS UBYTE, COLUMN AS UBYTE) AS UWORD
+    DIM CELL AS UWORD
+    ASM
+        lda @ROW
+        and #63
+        clc
+        adc #MAP_PAGE           ' a map row is 256 bytes
+        sta @ADDRESS_MIDDLE
+        lda @COLUMN
+        asl
+        sta @ADDRESS_LOW
+        lda #$11                ' increment 1, VRAM $1xxxx
+        sta @ADDRESS_HIGH
+        lda @DATA0
+        sta @CELL
+        lda @DATA0
+        sta @CELL + 1
+    END ASM
+    RETURN CELL
+  END FUNCTION
+
+  ' Writes CHARACTER in COLOR to the cell at ROW and COLUMN. The console's cursor does not move.
+  SUB PUT_CELL(ROW AS UBYTE, COLUMN AS UBYTE, CHARACTER AS UBYTE, COLOR AS UBYTE)
+    ASM
+        lda @ROW
+        and #63
+        clc
+        adc #MAP_PAGE
+        sta @ADDRESS_MIDDLE
+        lda @COLUMN
+        asl
+        sta @ADDRESS_LOW
+        lda #$11
+        sta @ADDRESS_HIGH
+        lda @CHARACTER
+        sta @DATA0
+        lda @COLOR
+        sta @DATA0
+    END ASM
+  END SUB
+
+  ' Writes TEXT$ in COLOR from the cell at ROW and COLUMN to the right. Each byte is a character
+  ' code; a control code draws its glyph. Cells past column 127 are not written. The console's
+  ' cursor does not move.
+  SUB PRINTAT(ROW AS UBYTE, COLUMN AS UBYTE, TEXT$ AS CONST, COLOR AS UBYTE)
+    DIM LAST AS UBYTE
+    POINTER = @TEXT$            ' TEXT$'s block: its size, its length, then its characters
+    ASM
+        ldy #1
+        lda (@POINTER),y
+        beq done
+        sta @LAST
+        sec                     ' the cells left in the row
+        lda #128
+        sbc @COLUMN
+        bcc done
+        beq done
+        cmp @LAST
+        bcs fits
+        sta @LAST
+    fits: clc                   ' Y's end: the characters start at Y = 2
+        lda @LAST
+        adc #2
+        sta @LAST
+        lda @ROW
+        and #63
+        clc
+        adc #MAP_PAGE
+        sta @ADDRESS_MIDDLE
+        lda @COLUMN
+        asl
+        sta @ADDRESS_LOW
+        lda #$11
+        sta @ADDRESS_HIGH
+        phx
+        ldx @COLOR
+        ldy #2
+    cell: lda (@POINTER),y
+        sta @DATA0
+        stx @DATA0
+        iny
+        cpy @LAST
+        bne cell
+        plx
+    done:
+    END ASM
+  END SUB
+
+  ' Fills the box of WIDTH by HEIGHT cells from ROW and COLUMN with CHARACTER in COLOR. A WIDTH
+  ' or HEIGHT of 1 draws a line. WIDTH 0 or over 127, or HEIGHT 0, draws nothing. The console's
+  ' cursor does not move.
+  SUB FILL(ROW AS UBYTE, COLUMN AS UBYTE, WIDTH AS UBYTE, HEIGHT AS UBYTE, CHARACTER AS UBYTE, COLOR AS UBYTE)
+    ASM
+        lda @WIDTH
+        beq done
+        bmi done                ' over 127
+        lda @HEIGHT
+        beq done
+        phx
+        lda @COLUMN
+        asl
+        sta @COLUMN             ' now the cell's byte in its map row
+        ldx @COLOR
+    row: lda @ROW
+        and #63
+        clc
+        adc #MAP_PAGE
+        sta @ADDRESS_MIDDLE
+        lda @COLUMN
+        sta @ADDRESS_LOW
+        lda #$11
+        sta @ADDRESS_HIGH
+        lda @CHARACTER
+        ldy @WIDTH
+    cell: sta @DATA0
+        stx @DATA0
+        dey
+        bne cell
+        inc @ROW
+        dec @HEIGHT
+        bne row
+        plx
+    done:
+    END ASM
+  END SUB
+
+  ' Pushes the box of WIDTH by HEIGHT cells from ROW and COLUMN onto the stack. Returns 1, or 0
+  ' when WIDTH or HEIGHT is 0, WIDTH is over 127, or the stack has no room for 2 bytes a cell
+  ' and 6 more. Only a 1 has a box for RESTORE_RECT.
+  FUNCTION SAVE_RECT(ROW AS UBYTE, COLUMN AS UBYTE, WIDTH AS UBYTE, HEIGHT AS UBYTE) AS UBYTE
+    DIM RESULT AS UBYTE, LINE_ROW AS UBYTE, BYTES AS UBYTE, LINES AS UBYTE, PLACE AS UWORD
+    ASM
+        stz @RESULT
+        lda @WIDTH
+        beq out
+        bmi out                 ' over 127
+        asl
+        sta @BYTES
+        lda @HEIGHT
+        bne start
+    out: jmp done
+    start: sta @LINES
+        lda @ROW
+        sta @LINE_ROW
+        lda #1                  ' port 1 at the stack top
+        sta @CONTROL
+        lda @STACK_TOP
+        sta @PLACE
+        sta @ADDRESS_LOW
+        lda @STACK_TOP + 1
+        sta @PLACE + 1
+        sta @ADDRESS_MIDDLE
+        lda #$10                ' increment 1, VRAM $0xxxx
+        sta @ADDRESS_HIGH
+        stz @CONTROL
+    row: clc                    ' PLACE past the row, or the stack is full
+        lda @PLACE
+        adc @BYTES
+        sta @PLACE
+        bcc room
+        inc @PLACE + 1
+        beq done
+    room: lda @LINE_ROW         ' port 0 at the row's first cell
+        and #63
+        clc
+        adc #MAP_PAGE
+        sta @ADDRESS_MIDDLE
+        lda @COLUMN
+        asl
+        sta @ADDRESS_LOW
+        lda #$11
+        sta @ADDRESS_HIGH
+        ldy @BYTES
+    copy: lda @DATA0
+        sta @DATA1
+        dey
+        bne copy
+        inc @LINE_ROW
+        dec @LINES
+        bne row
+        clc                     ' PLACE past the header, or the stack is full
+        lda @PLACE
+        adc #6
+        sta @PLACE
+        bcc header
+        inc @PLACE + 1
+        beq done
+    header: lda @STACK_TOP
+        sta @DATA1
+        lda @STACK_TOP + 1
+        sta @DATA1
+        lda @ROW
+        sta @DATA1
+        lda @COLUMN
+        sta @DATA1
+        lda @WIDTH
+        sta @DATA1
+        lda @HEIGHT
+        sta @DATA1
+        lda @PLACE
+        sta @STACK_TOP
+        lda @PLACE + 1
+        sta @STACK_TOP + 1
+        inc @RESULT
+    done:
+    END ASM
+    RETURN RESULT
+  END FUNCTION
+
+  ' Pops the last box SAVE_RECT pushed and writes it back where it was on the screen. An empty
+  ' stack does nothing.
+  SUB RESTORE_RECT()
+    DIM ROW AS UBYTE, COLUMN AS UBYTE, HEIGHT AS UBYTE, BYTES AS UBYTE
+    ASM
+        lda @STACK_TOP          ' empty when STACK_TOP is the stack's base
+        bne pop
+        lda @STACK_TOP + 1
+        cmp @STACK_BASE
+        beq done
+    pop: sec                    ' port 0 at the header
+        lda @STACK_TOP
+        sbc #6
+        sta @ADDRESS_LOW
+        lda @STACK_TOP + 1
+        sbc #0
+        sta @ADDRESS_MIDDLE
+        lda #$10
+        sta @ADDRESS_HIGH
+        lda @DATA0              ' the box's cells are the new stack top
+        sta @STACK_TOP
+        lda @DATA0
+        sta @STACK_TOP + 1
+        lda @DATA0
+        sta @ROW
+        lda @DATA0
+        asl
+        sta @COLUMN             ' now the cell's byte in its map row
+        lda @DATA0
+        asl
+        sta @BYTES
+        lda @DATA0
+        sta @HEIGHT
+        lda @STACK_TOP          ' port 0 at the box's cells
+        sta @ADDRESS_LOW
+        lda @STACK_TOP + 1
+        sta @ADDRESS_MIDDLE
+    row: lda #1                 ' port 1 at the row's first cell
+        sta @CONTROL
+        lda @ROW
+        and #63
+        clc
+        adc #MAP_PAGE
+        sta @ADDRESS_MIDDLE
+        lda @COLUMN
+        sta @ADDRESS_LOW
+        lda #$11
+        sta @ADDRESS_HIGH
+        stz @CONTROL
+        ldy @BYTES
+    copy: lda @DATA0
+        sta @DATA1
+        dey
+        bne copy
+        inc @ROW
+        dec @HEIGHT
+        bne row
+    done:
+    END ASM
+  END SUB
+
+  ' Returns the VRAM byte at ADDRESS, 0 to $1FFFF.
+  FUNCTION VPEEK(ADDRESS AS ULONG) AS UBYTE
+    DIM VALUE AS UBYTE
+    ASM
+        lda @ADDRESS
+        sta @ADDRESS_LOW
+        lda @ADDRESS + 1
+        sta @ADDRESS_MIDDLE
+        lda @ADDRESS + 2
+        sta @ADDRESS_HIGH
+        lda @DATA0
+        sta @VALUE
+    END ASM
+    RETURN VALUE
+  END FUNCTION
+
+  ' Writes VALUE to the VRAM byte at ADDRESS.
+  SUB VPOKE(ADDRESS AS ULONG, VALUE AS UBYTE)
+    ASM
+        lda @ADDRESS
+        sta @ADDRESS_LOW
+        lda @ADDRESS + 1
+        sta @ADDRESS_MIDDLE
+        lda @ADDRESS + 2
+        sta @ADDRESS_HIGH
+        lda @VALUE
+        sta @DATA0
+    END ASM
+  END SUB
+
+  ' Writes VALUE to COUNT VRAM bytes from ADDRESS. COUNT 0 writes none.
+  SUB VMEMSET(ADDRESS AS ULONG, VALUE AS UBYTE, COUNT AS UWORD)
+    ASM
+        phx
+        lda @ADDRESS
+        sta @ADDRESS_LOW
+        lda @ADDRESS + 1
+        sta @ADDRESS_MIDDLE
+        lda @ADDRESS + 2
+        ora #$10                ' increment 1
+        sta @ADDRESS_HIGH
+        lda @VALUE
+        ldx @COUNT + 1          ' the whole pages
+        beq tail
+        ldy #0
+    page: sta @DATA0
+        dey
+        bne page
+        dex
+        bne page
+    tail: ldy @COUNT            ' the bytes after the pages
+        beq done
+    rest: sta @DATA0
+        dey
+        bne rest
+    done: plx
+    END ASM
+  END SUB
+
+  ' Copies COUNT bytes from RAM at SOURCE to VRAM at ADDRESS. COUNT 0 copies none. $A000 to $BFFF is
+  ' the RAM bank selected, the region's own when the library is in a region.
+  SUB MEMCPYMV(SOURCE AS UWORD, ADDRESS AS ULONG, COUNT AS UWORD)
+    ASM
+        phx
+        lda @ADDRESS
+        sta @ADDRESS_LOW
+        lda @ADDRESS + 1
+        sta @ADDRESS_MIDDLE
+        lda @ADDRESS + 2
+        ora #$10
+        sta @ADDRESS_HIGH
+        lda @SOURCE
+        sta @POINTER
+        lda @SOURCE + 1
+        sta @POINTER + 1
+        ldy #0
+        ldx @COUNT + 1          ' the whole pages
+        beq tail
+    page: lda (@POINTER),y
+        sta @DATA0
+        iny
+        bne page
+        inc @POINTER + 1
+        dex
+        bne page
+    tail: ldx @COUNT            ' the bytes after the pages; Y is 0
+        beq done
+    rest: lda (@POINTER),y
+        sta @DATA0
+        iny
+        dex
+        bne rest
+    done: plx
+    END ASM
+  END SUB
+
+  ' Copies COUNT bytes from VRAM at ADDRESS to RAM at TARGET. COUNT 0 copies none. $A000 to $BFFF is
+  ' as in MEMCPYMV.
+  SUB MEMCPYVM(ADDRESS AS ULONG, TARGET AS UWORD, COUNT AS UWORD)
+    ASM
+        phx
+        lda @ADDRESS
+        sta @ADDRESS_LOW
+        lda @ADDRESS + 1
+        sta @ADDRESS_MIDDLE
+        lda @ADDRESS + 2
+        ora #$10
+        sta @ADDRESS_HIGH
+        lda @TARGET
+        sta @POINTER
+        lda @TARGET + 1
+        sta @POINTER + 1
+        ldy #0
+        ldx @COUNT + 1          ' the whole pages
+        beq tail
+    page: lda @DATA0
+        sta (@POINTER),y
+        iny
+        bne page
+        inc @POINTER + 1
+        dex
+        bne page
+    tail: ldx @COUNT            ' the bytes after the pages; Y is 0
+        beq done
+    rest: lda @DATA0
+        sta (@POINTER),y
+        iny
+        dex
+        bne rest
+    done: plx
+    END ASM
+  END SUB
+
+  ' For an ASM block: points data port 0 at byte A, 0 to 7, of sprite X, 0 to 127, with no
+  ' increment. Changes A.
+  SUB SPRITE_AT()
+    ASM
+        sta @ADDRESS_LOW        ' the byte, until the sprite's offset joins it
+        txa
+        asl
+        asl
+        asl
+        ora @ADDRESS_LOW
+        sta @ADDRESS_LOW
+        txa
+        lsr
+        lsr
+        lsr
+        lsr
+        lsr
+        ora #$FC                ' the sprites are at VRAM $1FC00, 8 bytes each
+        sta @ADDRESS_MIDDLE
+        lda #1
+        sta @ADDRESS_HIGH
+    END ASM
+  END SUB
+
+  ' Sets field FIELD of SPRITE to VALUE. The sprite's other fields stay. It turns the sprites on.
+  SUB SPRITE_SET(SPRITE AS UBYTE, FIELD AS ENUM.SPRITE_FIELD, VALUE AS UBYTE)
+    ASM
+        phx
+        lda #$40                ' the sprites on
+        tsb @REGISTER_9
+        jsr fields
+        $06, $06, $06, $07, $07, $07, $01       ' by field: the sprite's byte
+        $02, $00, $04, $00, $04, $06, $07       ' how far the value moves up
+        $0C, $03, $F0, $0F, $30, $C0, $80       ' the field's bits
+    fields: pla                 ' POINTER at the byte before the first
+        sta @POINTER
+        pla
+        sta @POINTER + 1
+        ldy @FIELD
+        iny
+        lda (@POINTER),y
+        ldx @SPRITE
+        jsr SPRITE_AT
+        tya
+        clc
+        adc #7
+        tay
+        lda (@POINTER),y
+        tax
+        tya
+        adc #7                  ' carry is clear
+        tay
+        lda @VALUE
+        cpx #0
+        beq placed
+    shift: asl
+        dex
+        bne shift
+    placed: eor @DATA0          ' the old bits under the mask become the value's
+        and (@POINTER),y
+        eor @DATA0
+        sta @DATA0
+        plx
+    END ASM
+  END SUB
+
+  ' Puts the top left of SPRITE at LEFT and TOP, in pixels.
+  SUB SPRITE_MOVE(SPRITE AS UBYTE, LEFT AS WORD, TOP AS WORD)
+    ASM
+        phx
+        ldx @SPRITE
+        lda #2                  ' byte 2: x, then y
+        jsr SPRITE_AT
+        lda #$11                ' increment 1
+        sta @ADDRESS_HIGH
+        lda @LEFT
+        sta @DATA0
+        lda @LEFT + 1
+        sta @DATA0
+        lda @TOP
+        sta @DATA0
+        lda @TOP + 1
+        sta @DATA0
+        plx
+    END ASM
+  END SUB
+
+  ' Points SPRITE at the shape at VRAM address SHAPE times 32. The mode stays.
+  SUB SPRITE_SHAPE(SPRITE AS UBYTE, SHAPE AS UWORD)
+    ASM
+        phx
+        ldx @SPRITE
+        lda #0                  ' byte 0: address bits 5 to 12
+        jsr SPRITE_AT
+        lda @SHAPE
+        sta @DATA0
+        inc @ADDRESS_LOW        ' byte 1: bits 0 to 3, address bits 13 to 16
+        lda @SHAPE + 1
+        eor @DATA0
+        and #$0F
+        eor @DATA0
+        sta @DATA0
+        plx
+    END ASM
+  END SUB
+
+  ' The groups SPRITE_HITS has seen.
+  DIM HITS AS UBYTE
+
+  ' Returns the collision groups hit, in bits 0 to 3: those of the last frame and those that the
+  ' calls since the last CLEAR_HITS saw. Trap: a hit in a frame that no call follows is lost.
+  FUNCTION SPRITE_HITS() AS UBYTE
+    ASM
+        lda @INTERRUPTS         ' bits 4 to 7: the last frame's groups
+        bit #4                  ' set at a hit, until CLEAR_HITS
+        beq done
+        lsr
+        lsr
+        lsr
+        lsr
+        tsb @HITS
+    done:
+    END ASM
+    RETURN HITS
+  END FUNCTION
+
+  ' Clears the collision groups hit.
+  SUB CLEAR_HITS()
+    ASM
+        lda #4
+        sta @INTERRUPTS
+        stz @HITS
+    END ASM
+  END SUB
+
+  ' Sets palette entry ENTRY to COLOR, $0RGB.
+  SUB PALETTE(ENTRY AS UBYTE, COLOR AS UWORD)
+    ASM
+        lda @ENTRY
+        asl                     ' carry: entry bit 7
+        sta @ADDRESS_LOW
+        lda #$FA                ' the palette is at VRAM $1FA00
+        adc #0
+        sta @ADDRESS_MIDDLE
+        lda #$11
+        sta @ADDRESS_HIGH
+        lda @COLOR              ' green and blue, then red
+        sta @DATA0
+        lda @COLOR + 1
+        sta @DATA0
+    END ASM
+  END SUB
+
+  ' Turns the mouse off with MODE 0, on with the arrow in sprite 0 with MODE 1, and on with the
+  ' picture sprite 0 has with MODE 2. The pointer moves over WIDTH by HEIGHT pixels, 0 for the
+  ' screen's, and starts in the middle. Both count in steps of 8 from 8 up, WIDTH to 1016 and HEIGHT
+  ' to 504, the most the KERNAL takes. Sets ERROR, 21 when there is no mouse. SCREEN leaves the range
+  ' as it is: call MOUSE again after it.
+  ' The arrow is the KERNAL's, 16 by 16 pixels, at VRAM $13000 to $130FF.
+  SUB MOUSE(MODE AS UBYTE, WIDTH AS UWORD, HEIGHT AS UWORD)
+    DIM COLUMNS AS UBYTE, ROWS AS UBYTE
+    COLUMNS = EIGHTHS(WIDTH, POS(3), 127)
+    ROWS = EIGHTHS(HEIGHT, POS(2), 63)
+    ASM
+        phx
+        stz @ERROR
+        lda @MODE
+        beq set                 ' off
+        cmp #2
+        bne set
+        lda #$FF                ' MOUSE_CONFIG: the picture stays
+    set: ldx @COLUMNS
+        ldy @ROWS
+        jsr $FF68               ' MOUSE_CONFIG
+        lda @MODE
+        beq done
+        ldx #$42                ' the SMC
+        ldy #$22                ' its register with the kind of mouse
+        jsr $FEC6               ' I2C_READ_BYTE
+        cmp #$FC                ' no mouse
+        bne done
+        lda #21
+        sta @ERROR
+    done: plx
+    END ASM
+  END SUB
+
+  ' Returns PIXELS over 8, from 1 to MOST, or WHOLE when PIXELS is 0.
+  FUNCTION EIGHTHS(PIXELS AS UWORD, WHOLE AS UBYTE, MOST AS UBYTE) AS UBYTE
+    IF PIXELS = 0 THEN RETURN WHOLE
+    PIXELS = PIXELS >> 3
+    IF PIXELS = 0 THEN RETURN 1
+    IF PIXELS > MOST THEN RETURN MOST
+    RETURN PIXELS
+  END FUNCTION
+
+  ' Reads the mouse into MOUSE_X, MOUSE_Y, MOUSE_BUTTONS and MOUSE_WHEEL.
+  SUB MOUSE_READ()
+    ASM
+        phx
+        ldx #$02                ' the place in r0 and r1
+        jsr $FF6B               ' MOUSE_GET
+        sta @MOUSE_BUTTONS
+        stx @MOUSE_WHEEL
+        lda @R0
+        sta @MOUSE_X
+        lda @R0 + 1
+        sta @MOUSE_X + 1
+        lda @R1
+        sta @MOUSE_Y
+        lda @R1 + 1
+        sta @MOUSE_Y + 1
+        plx
+    END ASM
+  END SUB
+
+  ' Returns the buttons held on game pad PAD, 1 to 4, a bit for each JOY_ constant. Sets ERROR, 21
+  ' when there is no such pad, and then returns 0. PAD 0 is the keyboard, on which the KERNAL keeps a
+  ' pad's buttons: the cursor keys are its arrows.
+  FUNCTION JOY(PAD AS UBYTE) AS UWORD
+    DIM HELD AS UWORD
+    ASM
+        phx
+        stz @ERROR
+        stz @HELD
+        stz @HELD + 1
+        lda @PAD
+        jsr $FF56               ' JOYSTICK_GET: a button held is a 0 bit of A and X
+        cpy #0
+        bne none
+        eor #$FF
+        sta @HELD
+        txa
+        eor #$FF
+        bit #$0F                ' an NES pad: it has the first 8 buttons only
+        bne done
+        sta @HELD + 1
+        bra done
+    none: lda #21
+        sta @ERROR
+    done: plx
+    END ASM
+    RETURN HELD
+  END FUNCTION
+
+  ' Screen 1 is 640 by 240 pixels of 4 colors, screen 2 320 by 240 of 16, screen 3 320 by 200 of 256.
+  ' The bitmap is at VRAM $00000: 160 bytes a row on screens 1 and 2, 320 on screen 3. X counts from 0
+  ' at the left, Y from 0 at the top. COLOR is 0 to 3 on screen 1, 0 to 15 on screen 2, 0 to 255 on
+  ' screen 3. A shape lies wholly on the bitmap. Screen 0 is out of contract.
+
+  ' By row: the address of its first byte. SCREEN sets them.
+  DIM ROW_LOW(240) AS UBYTE, ROW_HIGH(240) AS UBYTE
+
+  ' Tables of bytes, which SCREEN sets. The place of a pixel in its byte is its index: 0 to 3 with 2
+  ' bits a pixel, 4 and 5 with 4 bits, 6 with 8 bits. MASKS is the pixel's bits, SHIFTS how far
+  ' they are from bit 0, LEFTS the pixels from it on and RIGHTS the pixels up to it. BYTES has the
+  ' colors 0 to 3 in every pixel of a byte. For FX_LINE, by the places 4 to 6: the address steps of a
+  ' pixel to the right and of a row down, and the effect.
+  DIM TABLES$ * 41
+  CONST MASKS AS UBYTE = 2, SHIFTS AS UBYTE = 9, LEFTS AS UBYTE = 16, RIGHTS AS UBYTE = 23
+  CONST BYTES AS UBYTE = 30, STEPS_X AS UBYTE = 30, STEPS_Y AS UBYTE = 33, EFFECTS AS UBYTE = 36
+
+  ' The screen on, 0 to 3, and the text's color on screen 0 before the others.
+  DIM SHOWN AS UBYTE, OLD_COLOR AS UBYTE
+
+  ' Shows the KERNAL's screen mode NUMBER, a text mode: clears the text in TEXT_COLOR, puts the cursor
+  ' home and turns layer 0 off. BASIC's SCREEN 128 before it changes TEXT_COLOR to the KERNAL's own.
+  SUB TEXT_SCREEN(NUMBER AS UBYTE)
+    ASM
+        phx
+        lda @NUMBER
+        clc
+        jsr $FF5F               ' SCREEN_MODE
+        plx
+    END ASM
+  END SUB
+
+  ' Shows screen MODE: 0 the 80 by 30 text alone, 1 to 3 the text over a bitmap, 80 by 30, 40 by 30
+  ' and 40 by 25. The text is cleared and the cursor home; screens 1 to 3 clear the bitmap to color
+  ' 0. The stack of saved boxes is emptied, and starts past the bitmap.
+  ' Screens 1 to 3 give the text the background 0, which shows the bitmap, and a foreground of 0
+  ' becomes 1. SCREEN 0 after them gives the color back. Trap: another background, CONS.NORMAL$ too,
+  ' hides the bitmap behind the text.
+  SUB SCREEN(MODE AS UBYTE)
+    DIM NUMBER AS UBYTE
+    NUMBER = 1
+    IF MODE > 1 THEN NUMBER = 3
+    TEXT_SCREEN(NUMBER)
+    IF MODE = 0 THEN
+      IF SHOWN <> 0 THEN TEXT_COLOR = OLD_COLOR
+    ELSE
+      IF SHOWN = 0 THEN OLD_COLOR = TEXT_COLOR
+      TEXT_COLOR = TEXT_COLOR AND 15
+      IF TEXT_COLOR = 0 THEN TEXT_COLOR = 1
+    END IF
+    SHOWN = MODE
+    TEXT_SCREEN(NUMBER)         ' again, for the color
+    STACK_BASE = 0
+    IF MODE <> 0 THEN STACK_BASE = $96  ' past 38400 bytes
+    IF MODE = 3 THEN STACK_BASE = $FA   ' past 64000 bytes
+    STACK_TOP = STACK_BASE * 256
+    IF MODE = 0 THEN RETURN
+    TABLES$ = !"\192\48\12\3\240\15\255\6\4\2\0\4\0\0\255\63\15\3\255\15\255\192\240\252\255\240\255\255\0\85\170\255\4\4\16\208\208\224\5\5\1"
+    IF MODE = 3 THEN
+      ' The KERNAL has no screen of 25 rows of 40, so its count of rows is changed.
+      ROW_COUNT = 25
+      ROWS_PLUS = 26
+      ROWS_LESS = 24
+      CONTROL = 2               ' the window: 200 lines, 20 below the top. It counts 2 lines of 480
+      REGISTER_B = 20
+      REGISTER_C = 220
+      CONTROL = 0
+    END IF
+    LAYER_DEPTH = MODE + 4
+    LAYER_BASE = MODE = 1       ' bit 0: 640 pixels across
+    LAYER_PALETTE = 0
+    ASM
+        phx
+        stz @R0
+        stz @R0 + 1
+        ldx #0
+    row: lda @R0
+        sta @ROW_LOW,x
+        lda @R0 + 1
+        sta @ROW_HIGH,x
+        ldy @MODE
+        cpy #3
+        beq wide
+        clc
+        lda @R0
+        adc #160
+        sta @R0
+        bcc next
+        inc @R0 + 1
+        bra next
+    wide: clc
+        lda @R0
+        adc #64
+        sta @R0
+        lda @R0 + 1
+        adc #1
+        sta @R0 + 1
+    next: inx
+        cpx #240
+        bne row
+        plx
+    END ASM
+    CLEAR(0)
+    REGISTER_9 = REGISTER_9 OR $10      ' layer 0 on
+  END SUB
+
+  ' Sets the whole bitmap to COLOR.
+  SUB CLEAR(COLOR AS UBYTE)
+    ASM
+        phx
+        lda @COLOR
+        jsr SPREAD_COLOR
+        stz @ADDRESS_LOW
+        stz @ADDRESS_MIDDLE
+        ldx #$10                ' increment 1, VRAM $0xxxx
+        stx @ADDRESS_HIGH
+        ldx #$96                ' the bitmap's pages
+        cpy #7
+        bne pages
+        ldx #$FA
+    pages: ldy #64
+    four: sta @DATA0
+        sta @DATA0
+        sta @DATA0
+        sta @DATA0
+        dey
+        bne four
+        dex
+        bne pages
+        plx
+    END ASM
+  END SUB
+
+  ' Sets the pixel at X and Y to COLOR.
+  SUB PSET(X AS UWORD, Y AS UBYTE, COLOR AS UBYTE)
+    ASM
+        phx
+        lda @X
+        sta @R0
+        lda @X + 1
+        sta @R0 + 1
+        lda @Y
+        sta @R1
+        lda @COLOR
+        jsr SPREAD_COLOR
+        jsr PLOT
+        plx
+    END ASM
+  END SUB
+
+  ' Returns the color of the pixel at X and Y.
+  FUNCTION POINT(X AS UWORD, Y AS UBYTE) AS UBYTE
+    DIM VALUE AS UBYTE
+    ASM
+        phx
+        lda @X
+        sta @R0
+        lda @X + 1
+        sta @R0 + 1
+        lda @Y
+        sta @R1
+        jsr FIND_PIXEL
+        lda @TABLES$ + SHIFTS,y
+        tax
+        lda @DATA0
+        and @TABLES$ + MASKS,y
+        cpx #0
+        beq done
+    shift: lsr
+        dex
+        bne shift
+    done: sta @VALUE
+        plx
+    END ASM
+    RETURN VALUE
+  END FUNCTION
+
+  ' Draws the line from X1 and Y1 to X2 and Y2 in COLOR, both ends included.
+  SUB LINE(X1 AS UWORD, Y1 AS UBYTE, X2 AS UWORD, Y2 AS UBYTE, COLOR AS UBYTE)
+    ASM
+        phx
+        lda @X1
+        sta @R0
+        lda @X1 + 1
+        sta @R0 + 1
+        lda @Y1
+        sta @R1
+        lda @X2
+        sta @R2
+        lda @X2 + 1
+        sta @R2 + 1
+        lda @Y2
+        sta @R3
+        lda @COLOR
+        jsr SPREAD_COLOR
+        sta @R7 + 1             ' the color in every pixel of a byte
+        ldx #$FF                ' R5 = minus the rows between the ends
+        lda @R3
+        sec
+        sbc @R1
+        ror @R7                 ' bit 7: down
+        bpl rows
+        eor #$FF
+        inc a
+        bne rows
+        tax                     ' one row: the high byte 0
+    rows: sta @R5
+        stx @R5 + 1
+        sec                     ' R4 = the pixels across between the ends
+        lda @R2
+        sbc @R0
+        sta @R4
+        lda @R2 + 1
+        sbc @R0 + 1
+        ror @R7                 ' bit 7: to the right, bit 6: down
+        bmi across
+        eor #$FF                ' minus: the high byte NOT, plus 1 when the low byte is 0
+        tax
+        lda #0
+        sec
+        sbc @R4
+        sta @R4
+        txa
+        adc #0
+    across: sta @R4 + 1
+        jsr FX_LINE             ' carry set: VERA drew the line
+        bcs done
+        jsr STEP_LINE
+    done: plx
+    END ASM
+  END SUB
+
+  ' For LINE: draws pixel by pixel, with R0 to R7 as LINE sets them. Changes A, X, Y, R0, R1 and R6.
+  SUB STEP_LINE()
+    ASM
+        clc                     ' R6 = the error, R4 + R5
+        lda @R4
+        adc @R5
+        sta @R6
+        lda @R4 + 1
+        adc @R5 + 1
+        sta @R6 + 1
+    pixel: lda @R7 + 1
+        jsr PLOT
+        lda @R1                 ' done at the second end
+        cmp @R3
+        bne step
+        lda @R0
+        cmp @R2
+        bne step
+        lda @R0 + 1
+        cmp @R2 + 1
+        beq done
+    step: lda @R6               ' X:Y = the error times 2
+        asl
+        tay
+        lda @R6 + 1
+        rol
+        tax
+        tya                     ' a step across when X:Y >= R5
+        cmp @R5
+        txa
+        sbc @R5 + 1
+        bmi down
+        clc
+        lda @R6
+        adc @R5
+        sta @R6
+        lda @R6 + 1
+        adc @R5 + 1
+        sta @R6 + 1
+        bit @R7
+        bpl left
+        inc @R0
+        bne down
+        inc @R0 + 1
+        bra down
+    left: lda @R0
+        bne low
+        dec @R0 + 1
+    low: dec @R0
+    down: tya                   ' a step down when X:Y <= R4: X:Y - R4 - 1 below 0
+        clc
+        sbc @R4
+        txa
+        sbc @R4 + 1
+        bpl pixel
+        clc
+        lda @R6
+        adc @R4
+        sta @R6
+        lda @R6 + 1
+        adc @R4 + 1
+        sta @R6 + 1
+        bit @R7
+        bvc up
+        inc @R1
+        bra pixel
+    up: dec @R1
+        bra pixel
+    done:
+    END ASM
+  END SUB
+
+  ' For LINE: draws the line with VERA's line effect, on screens 2 and 3 with a VERA of version 0.3.1 or
+  ' later. Takes R4 the pixels across between the ends, R5 minus the rows between them, R7 bit 7 set to
+  ' the right and bit 6 set down, and R7's high byte the color in every pixel of a byte. Returns carry
+  ' set when it drew the line, else carry clear and nothing changed but A, X and Y. The slope has 9
+  ' bits of fraction, rounded, so a pixel between the ends can differ by one from STEP_LINE's.
+  ' Changes A, X, Y and R4 to R6.
+  SUB FX_LINE()
+    ASM
+        ldy @LAYER_DEPTH
+        cpy #6
+        bcc no                  ' 2 bits a pixel: VERA has no such line. Carry is clear
+        jsr HAS_FX
+        bcs fx
+    no: rts
+    fx: sec                     ' R5 = the rows, below 240
+        lda #0
+        sbc @R5
+        sta @R5
+        stz @R5 + 1
+        lda @R4                 ' carry set: across is the longer way
+        cmp @R5
+        lda @R4 + 1
+        sbc #0
+        bcs longer
+        ldx @R4                 ' down is the longer way: R4 and R5 swap, both below 256
+        lda @R5
+        sta @R4
+        stx @R5
+    longer: ror @R6             ' R4 = the longer way, R5 the shorter; R6 bit 7: across is the longer
+        lda #1                  ' FIND_PIXEL points data port 1 at the first pixel
+        sta @CONTROL
+        jsr FIND_PIXEL          ' Y = the place: 4 or 5 with 4 bits a pixel, 6 with 8
+        tya
+        and #1                  ' the half of the byte, bit 1 of the address
+        asl
+        sta @ADDRESS_HIGH
+        lda @TABLES$ + STEPS_Y,y
+        bit @R7
+        bvs down
+        ora #$08                ' backward
+    down: tax
+        lda @TABLES$ + STEPS_X,y
+        bit @R7
+        bmi right
+        ora #$08
+    right: bit @R6
+        bmi steps
+        pha                     ' down is the longer way: A and X swap
+        txa
+        plx
+    steps: tsb @ADDRESS_HIGH    ' port 1: a step the longer way at every pixel
+        stz @CONTROL
+        stx @ADDRESS_HIGH       ' port 0: a step the shorter way when the slope carries
+        ldx @TABLES$ + EFFECTS,y
+        stz @R6 + 1             ' R6 = shorter * 1024 / longer; the 10 steps carry out bit 6
+        lda #$40
+        sta @R6
+    divide: asl @R5
+        rol @R5 + 1
+        lda @R5
+        sec
+        sbc @R4
+        tay
+        lda @R5 + 1
+        sbc @R4 + 1
+        bcc digit
+        sta @R5 + 1
+        sty @R5
+    digit: rol @R6
+        rol @R6 + 1
+        bcc divide
+        lda #4                  ' REGISTER_9 is the effect
+        sta @CONTROL
+        stx @REGISTER_9
+        lda #6                  ' REGISTER_9 and REGISTER_A are the slope, (R6 + 1) / 2. Writing the
+        sta @CONTROL            ' high byte puts the position at half a pixel
+        lsr @R6 + 1
+        lda @R6
+        ror
+        adc #0
+        sta @REGISTER_9
+        lda @R6 + 1
+        adc #0
+        sta @REGISTER_A
+        ldx @R4                 ' R4 + 1 pixels
+        ldy @R4 + 1
+        lda @R7 + 1
+    pixel: sta @DATA1
+        dex
+        cpx #$FF
+        bne pixel
+        dey
+        bpl pixel
+        lda #4                  ' the effect off
+        sta @CONTROL
+        stz @REGISTER_9
+        stz @CONTROL
+        sec
+    END ASM
+  END SUB
+
+  ' For an ASM block: carry set when VERA has effects, version 0.3.1 or later. Changes A and X.
+  SUB HAS_FX()
+    ASM
+        lda #126                ' REGISTER_9 to REGISTER_C are a V and the version
+        sta @CONTROL
+        lda @REGISTER_C         ' carry set: version 0.3.1 or later
+        cmp #1
+        lda @REGISTER_B
+        sbc #3
+        lda @REGISTER_A
+        sbc #0
+        ldx @REGISTER_9
+        stz @CONTROL
+        bcc done
+        cpx #86
+        beq done                ' carry is set
+        clc                     ' a VERA too old to give its version
+    done:
+    END ASM
+  END SUB
+
+  ' Draws the edge of the box from X1 and Y1 to X2 and Y2 in COLOR. X2 is not below X1, and Y2
+  ' not below Y1.
+  SUB FRAME(X1 AS UWORD, Y1 AS UBYTE, X2 AS UWORD, Y2 AS UBYTE, COLOR AS UBYTE)
+    ASM
+        phx
+        lda @X1
+        sta @R0
+        lda @X1 + 1
+        sta @R0 + 1
+        lda @Y1
+        sta @R1
+        lda @X2
+        sta @R2
+        lda @X2 + 1
+        sta @R2 + 1
+        lda @Y2
+        sta @R3
+        lda @COLOR
+        sec                     ' the edge alone
+        jsr DRAW_BOX
+        plx
+    END ASM
+  END SUB
+
+  ' Fills the box from X1 and Y1 to X2 and Y2 with COLOR. X2 is not below X1, and Y2 not below
+  ' Y1.
+  SUB RECT(X1 AS UWORD, Y1 AS UBYTE, X2 AS UWORD, Y2 AS UBYTE, COLOR AS UBYTE)
+    ASM
+        phx
+        lda @X1
+        sta @R0
+        lda @X1 + 1
+        sta @R0 + 1
+        lda @Y1
+        sta @R1
+        lda @X2
+        sta @R2
+        lda @X2 + 1
+        sta @R2 + 1
+        lda @Y2
+        sta @R3
+        lda @COLOR
+        clc                     ' the whole box
+        jsr DRAW_BOX
+        plx
+    END ASM
+  END SUB
+
+  ' For FRAME and RECT: draws the box from R0 and R1 to R2 and R3 in color A, its edge alone with carry
+  ' set. Changes A, X, Y, R1 and R4 to R7.
+  SUB DRAW_BOX()
+    ASM
+        ror @R7
+        jsr SPREAD_COLOR
+        sta @R7 + 1             ' the color in every pixel of a byte
+        jsr HAS_FX
+        ror @R7                 ' bit 7: effects, bit 6: the edge alone
+        bpl first
+        lda #12                 ' the color in the 4 bytes of VERA's cache
+        sta @CONTROL
+        lda @R7 + 1
+        sta @REGISTER_9
+        sta @REGISTER_A
+        sta @REGISTER_B
+        sta @REGISTER_C
+        stz @CONTROL
+    first: lda @R1
+        sta @R6                 ' the top row
+    row: bit @R7
+        bvc whole
+        lda @R1                 ' the edge: the top and bottom rows whole
+        cmp @R6
+        beq whole
+        cmp @R3
+        beq whole
+        lda @R7 + 1             ' and the sides
+        jsr PLOT
+        jsr SWAP_ENDS
+        lda @R7 + 1
+        jsr PLOT
+        jsr SWAP_ENDS
+        bra next
+    whole: jsr FILL_ROW
+    next: lda @R1
+        inc @R1
+        cmp @R3
+        bcc row
+    END ASM
+  END SUB
+
+  ' For DRAW_BOX: fills row R1 from pixel R0 to R2, not below R0, with R7's high byte, the color in every
+  ' pixel of a byte. With R7 bit 7 set, VERA's cache holds the color and the whole bytes go 4 at a
+  ' store. Changes A, X, Y, R4 and R5.
+  SUB FILL_ROW()
+    ASM
+        jsr SWAP_ENDS
+        jsr FIND_PIXEL          ' the last byte
+        lda @TABLES$ + RIGHTS,y
+        sta @R5                 ' its pixels up to R2
+        lda @ADDRESS_LOW
+        sta @R4
+        lda @ADDRESS_MIDDLE
+        sta @R4 + 1
+        jsr SWAP_ENDS
+        jsr FIND_PIXEL          ' the first byte
+        clc                     ' X and R4's high byte = the bytes between the first and the last
+        lda @R4
+        sbc @ADDRESS_LOW
+        tax
+        lda @R4 + 1
+        sbc @ADDRESS_MIDDLE
+        sta @R4 + 1
+        bmi one                 ' $FFFF: the first byte is the last
+        lda @R7 + 1
+        eor @DATA0
+        and @TABLES$ + LEFTS,y  ' the pixels from R0 on
+        eor @DATA0
+        sta @DATA0
+        lda #$10                ' increment 1
+        sta @ADDRESS_HIGH
+        lda @DATA0              ' the read steps to the next byte
+        bit @R7
+        bmi fx
+    bytes: ldy @R4 + 1
+        txa
+        beq pages
+        iny                     ' X bytes, then Y - 1 runs of 256
+    pages: tya
+        beq last                ' no bytes between
+        lda @R7 + 1
+    middle: sta @DATA0
+        dex
+        bne middle
+        dey
+        bne middle
+    last: stz @ADDRESS_HIGH     ' no increment; the address write fetches the byte again
+        lda @R7 + 1
+        eor @DATA0
+        and @R5
+        eor @DATA0
+        sta @DATA0
+        rts
+    one: lda @TABLES$ + LEFTS,y
+        and @R5
+        sta @R5
+        bra last
+    fx: lda @ADDRESS_LOW        ' R5's high byte = the bytes up to a 4-byte boundary
+        eor #$FF
+        inc a
+        and #3
+        sta @R5 + 1
+        txa                     ' A:Y = the bytes after them
+        sec
+        sbc @R5 + 1
+        tay
+        lda @R4 + 1
+        sbc #0
+        bcc bytes               ' fewer bytes than that
+        lsr                     ' A = the groups of 4
+        tya
+        ror
+        lsr
+        beq bytes               ' none
+        tax
+        tya
+        and #3
+        sta @R4                 ' the bytes after the groups
+        ldy @R5 + 1
+        beq groups
+        lda @R7 + 1
+    head: sta @DATA0
+        dey
+        bne head
+    groups: lda #$30            ' increment 4
+        sta @ADDRESS_HIGH
+        lda #4                  ' REGISTER_9 is the effect
+        sta @CONTROL
+        lda #$40                ' a store puts the 4 bytes of the cache
+        sta @REGISTER_9
+    group: stz @DATA0           ' the mask: every pixel
+        dex
+        bne group
+        stz @REGISTER_9
+        stz @CONTROL
+        lda #$10                ' increment 1
+        sta @ADDRESS_HIGH
+        ldx @R4                 ' the bytes after, one by one
+        stz @R4 + 1
+        jmp bytes
+    END ASM
+  END SUB
+
+  ' Draws the circle of RADIUS around X and Y in COLOR. Radius 0 is one pixel.
+  SUB CIRCLE(X AS UWORD, Y AS UBYTE, RADIUS AS UBYTE, COLOR AS UBYTE)
+    ASM
+        phx
+        lda @COLOR
+        jsr SPREAD_COLOR
+        sta @R7 + 1             ' the color in every pixel of a byte
+        lda @RADIUS             ' R5's high byte = across, from the radius; R7 = down, from 0
+        sta @R5 + 1
+        stz @R7
+        lda #1                  ' R6 = the error, 1 - the radius
+        sec
+        sbc @RADIUS
+        sta @R6
+        lda #0
+        sbc #0
+        sta @R6 + 1
+    step: jsr eight
+        inc @R7
+        ldy @R6 + 1             ' Y bit 7: the error was below 0
+        lda @R7                 ' the error + 2 * down + 1
+        sec
+        rol
+        clc
+        adc @R6
+        sta @R6
+        bcc sign
+        inc @R6 + 1
+    sign: tya
+        bmi more
+        dec @R5 + 1             ' across - 1, and the error - 2 * across
+        lda @R5 + 1
+        asl
+        eor #$FF
+        sec
+        adc @R6
+        sta @R6
+        bcs more
+        dec @R6 + 1
+    more: lda @R5 + 1           ' on while across >= down; radius 0 makes across -1
+        sec
+        sbc @R7
+        bpl step
+        jmp done
+    eight: jsr four             ' the 8 points of across and down
+        jsr swap
+        jsr four
+    swap: lda @R5 + 1
+        ldx @R7
+        sta @R7
+        stx @R5 + 1
+        rts
+    four: lda @Y                ' the 4 points of across and down
+        clc
+        adc @R7
+        sta @R1
+        jsr two
+        lda @Y
+        sec
+        sbc @R7
+        sta @R1
+    two: lda @X                 ' the 2 points of across in row R1
+        clc
+        adc @R5 + 1
+        sta @R0
+        lda @X + 1
+        adc #0
+        sta @R0 + 1
+        lda @R7 + 1
+        jsr PLOT
+        lda @X
+        sec
+        sbc @R5 + 1
+        sta @R0
+        lda @X + 1
+        sbc #0
+        sta @R0 + 1
+        lda @R7 + 1
+        jmp PLOT
+    done: plx
+    END ASM
+  END SUB
+
+  ' Draws the 8 by 8 glyph of CHARACTER, from the font in use, with its top left at X and Y in
+  ' COLOR. The glyph's clear pixels keep the bitmap.
+  SUB CHAR(X AS UWORD, Y AS UBYTE, CHARACTER AS UBYTE, COLOR AS UBYTE)
+    ASM
+        phx
+        lda @COLOR
+        jsr SPREAD_COLOR
+        sta @R6 + 1             ' the color in every pixel of a byte
+        lda #1                  ' data port 1 at the glyph: the font is at VRAM $1F000
+        sta @CONTROL
+        lda @CHARACTER
+        asl
+        asl
+        asl
+        sta @ADDRESS_LOW
+        lda @CHARACTER
+        lsr
+        lsr
+        lsr
+        lsr
+        lsr
+        ora #$F0
+        sta @ADDRESS_MIDDLE
+        lda #$11
+        sta @ADDRESS_HIGH
+        stz @CONTROL
+        lda @Y
+        sta @R1
+        lda #8                  ' R5 = the rows left
+        sta @R5
+    row: lda @DATA1             ' R5's high byte = the row's bits, the left pixel in bit 7
+        sta @R5 + 1
+        lda @X
+        sta @R0
+        lda @X + 1
+        sta @R0 + 1
+    pixel: asl @R5 + 1
+        bcc next
+        lda @R6 + 1
+        jsr PLOT
+    next: inc @R0
+        bne more
+        inc @R0 + 1
+    more: lda @R5 + 1           ' on while a set bit is left
+        bne pixel
+        inc @R1
+        dec @R5
+        bne row
+        plx
+    END ASM
+  END SUB
+
+  ' For an ASM block: A = color A in every pixel of a byte. Returns Y = LAYER_DEPTH. Changes X and
+  ' SCRATCH.
+  SUB SPREAD_COLOR()
+    ASM
+        ldy @LAYER_DEPTH
+        cpy #6
+        beq half
+        bcs done                ' 8 bits a pixel: the color is the byte
+        tax
+        lda @TABLES$ + BYTES,x
+        rts
+    half: sta @SCRATCH          ' 4 bits a pixel: the color in both halves
+        asl
+        asl
+        asl
+        asl
+        ora @SCRATCH
+    done:
+    END ASM
+  END SUB
+
+  ' For an ASM block: sets the pixel R0 of row R1 to A, the color in every pixel of a byte. Changes A,
+  ' X and Y.
+  SUB PLOT()
+    ASM
+        pha
+        jsr FIND_PIXEL
+        pla
+        eor @DATA0              ' the old bits under the mask become the color's
+        and @TABLES$ + MASKS,y
+        eor @DATA0
+        sta @DATA0
+    END ASM
+  END SUB
+
+  ' For an ASM block: points the data port that CONTROL selects at the byte of pixel R0 of row R1, with
+  ' no increment. Returns Y = the pixel's place in TABLES$. Changes A and X.
+  SUB FIND_PIXEL()
+    ASM
+        ldx @R1
+        ldy @LAYER_DEPTH
+        cpy #6
+        beq half
+        bcc quarter
+        clc                     ' 8 bits a pixel
+        lda @R0
+        adc @ROW_LOW,x
+        sta @ADDRESS_LOW
+        lda @R0 + 1
+        adc @ROW_HIGH,x
+        sta @ADDRESS_MIDDLE
+        stz @ADDRESS_HIGH
+        ldy #6
+        rts
+    half: lda @R0 + 1           ' 4 bits a pixel: R0 / 2, below 160
+        lsr
+        lda @R0
+        ror
+        clc
+        adc @ROW_LOW,x
+        sta @ADDRESS_LOW
+        lda @ROW_HIGH,x
+        adc #0
+        sta @ADDRESS_MIDDLE
+        stz @ADDRESS_HIGH
+        lda @R0
+        and #1
+        ora #4
+        tay
+        rts
+    quarter: lda @R0 + 1        ' 2 bits a pixel: R0 / 4, below 160
+        lsr
+        sta @SCRATCH
+        lda @R0
+        ror
+        lsr @SCRATCH
+        ror
+        clc
+        adc @ROW_LOW,x
+        sta @ADDRESS_LOW
+        lda @ROW_HIGH,x
+        adc #0
+        sta @ADDRESS_MIDDLE
+        stz @ADDRESS_HIGH
+        lda @R0
+        and #3
+        tay
+    END ASM
+  END SUB
+
+  ' For an ASM block: swaps R0 and R2. Changes X and Y.
+  SUB SWAP_ENDS()
+    ASM
+        ldx @R0
+        ldy @R2
+        stx @R2
+        sty @R0
+        ldx @R0 + 1
+        ldy @R2 + 1
+        stx @R2 + 1
+        sty @R0 + 1
+    END ASM
+  END SUB
+END NAMESPACE

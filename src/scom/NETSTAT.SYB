@@ -1,0 +1,66 @@
+'=============================================================================================
+' -- Callable Commandlet -----> NETSTAT [SILENT]
+' -- Prints the state of the network, one of these lines:
+' --     Network on, address 192.168.1.23
+' --     Network on, a connection is open
+' --     No network: no network card
+' --     No network: the card does not answer
+' --     No network: the card has no address
+' -- The card is the TexElec Serial & ESP32 Network Card at $9FE0, or an emulated one. Its modem
+' -- gives the address. A card that is still joining the network has no address.
+' -- With a connection open the modem takes no commands, so NETSTAT does not ask for the address.
+' -- Sets P1$ to the address, and to an empty string when it is not known.
+' -- SILENT, in capitals, prints nothing.
+' -- Exit code 0 with the network on, and 1 with no network.
+' -- NETSTAT sets the card to 115200 baud, 8 bits, no parity and 1 stop bit.
+' -- -H or -? as the first parameter runs HELP NETSTAT.
+' --
+' -- From a script:
+' --     NETSTAT SILENT
+' --     IF P1$ <> "" PRINT "Online at " + P1$
+'=============================================================================================
+#INCLUDE "DOS.SYI"
+#INCLUDE "HEAP.SYI"
+#INCLUDE "SCOM.SYI"
+#INCLUDE "ARGS.SYI"
+#INCLUDE "NETCARD.SYI"
+CONST ADDRESS_SIZE AS UBYTE = 15
+
+DIM ADDRESS AS STRING * 15, WORD_TEXT AS STRING * 15
+DIM DOTS AS UBYTE, CODE AS UBYTE
+
+' Prints TEXT$ and the address, puts the address in P1$ and ends with exit code CODE.
+SUB FINISH(EXIT_CODE AS UBYTE, TEXT$ AS CONST)
+  HEAP.SYS_STRINGS_SET(SLOT_P1, ADDRESS)
+  IF SILENT = 0 THEN PRINT TEXT$; ADDRESS
+  END EXIT_CODE
+END SUB
+
+' Asks the modem for its address, ATI2, and puts it in ADDRESS.
+SUB ASK_ADDRESS()
+  ASK_CARD(ASC("2"))
+  CODE = CARD_BYTE()
+  DO WHILE CODE <> 0
+    ' A word of digits and 3 dots is the address.
+    IF (CODE = ASC(".") OR (CODE >= ASC("0") AND CODE <= ASC("9"))) AND LEN(WORD_TEXT) < ADDRESS_SIZE THEN
+      WORD_TEXT = WORD_TEXT + CHR$(CODE)
+      IF CODE = ASC(".") THEN DOTS = DOTS + 1
+    ELSE
+      IF DOTS = 3 THEN ADDRESS = WORD_TEXT
+      WORD_TEXT = ""
+      DOTS = 0
+    END IF
+    CODE = CARD_BYTE()
+  LOOP
+END SUB
+
+ARGS.HELP_SWITCH("NETSTAT")
+IF HEAP.SYS_STRINGS_GET(SLOT_P1) = "SILENT" THEN SILENT = 1
+IF CARD_THERE() = 0 THEN FINISH(1, "No network: no network card")
+IF CONNECTION_OPEN() THEN FINISH(0, "Network on, a connection is open")
+ASK_ADDRESS()
+IF CARD_SILENT() THEN FINISH(1, "No network: the card does not answer")
+' A card with no network gives 0.0.0.0, and an emulated one 127.0.0.1.
+IF ADDRESS = "0.0.0.0" OR ADDRESS = "127.0.0.1" THEN ADDRESS = ""
+IF ADDRESS = "" THEN FINISH(1, "No network: the card has no address")
+FINISH(0, "Network on, address ")
