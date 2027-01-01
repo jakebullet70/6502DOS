@@ -1781,8 +1781,8 @@ To do, not designed yet:
      cycles at each place. It is a pass over the emitted code, with no change to the language.
      - Trap: when a label sits on the `RTS`, the `RTS` stays, and only the 6 cycles are saved.
      - A `JSR` through the bank trampoline stays as it is.
-  2. **A `SUB` with one caller is inlined.** Done, in `uxc_inline.py`, but not in a program with
-     `#ROMBANKS`. The body replaces the `JSR`, and the last `RTS` and the `JMP` around the `SUB`
+  2. **A `SUB` with one caller is inlined.** Done, in `uxc_inline.py`, but not in a program whose
+     `#ROMBANKS` has a name. The body replaces the `JSR`, and the last `RTS` and the `JMP` around the `SUB`
      are left out. It saves up to 7 bytes, and 12 cycles a call. The arguments are stored as before.
      - A `RETURN` inside the body becomes a `BRA` to the end of the body, or a `JMP` out of reach.
        `IF c THEN RETURN` becomes one branch.

@@ -13,7 +13,10 @@ g.il_returns, the offset of its RTS or of the JMP that a JSR before it became.
 A SUB goes in line when one call is all that names it, no jump enters or leaves its body, it has the
 same #REGION_SLOT as its caller, and the program gets smaller. #KEEP NAME keeps a SUB out of line. So
 do @NAME, a JSR or SYS to it, a full log of branches, and ASM in it that uses RTS, RTI, JMP, BRK, TSX,
-TXS or bytes, or pulls more or less than it pushes. #KEEP ALL and #ROMBANKS keep every SUB.
+TXS or bytes, or pulls more or less than it pushes. #KEEP ALL and a #ROMBANKS with a name keep every SUB.
+
+With #ROMBANKS this pass is before the split. The main code is in the first bank, and so is a SUB in line
+in it. A SUB in line in another SUB goes with that one to its bank.
 
 The JSR, the JMP around the SUB and its last return go. Another return becomes a branch to the place
 after the call:
@@ -95,7 +98,7 @@ def il_keep():
 
 def il_subs():
     g.il_count = 0
-    if g.dd_keep_subs != 0 or g.br_full != 0 or g.rb_on != 0:
+    if g.dd_keep_subs != 0 or g.br_full != 0 or g.rb_name != "":
         return
     il_tables()
     il_names()

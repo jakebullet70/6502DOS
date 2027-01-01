@@ -241,7 +241,7 @@ Compiler. The site counts are from a regex scan of `src/` and `lib/`.
   55 places. `ContentsAt(P + 5)` is `T_PEEK_WC`, 7 bytes and 15 cycles less at 190 places. A final
   `END` has no second one after it. 1993 bytes in the 52 programs on the card. A SUB with one caller
   goes to its call site, by `UXCBASIC/pyuxc/uxc_inline.py`: 619 SUBs, 2137 bytes and 12 cycles a call.
-  Open: the same for the two ROM programs, where 132 SUBs fit.
+  In the two ROM programs 79 SUBs go in line, 93 bytes.
 - S18. The far call that reads its target after the `JSR`. It lifts the three-bank limit. Skipped
   by the user on 2026-12-31: about 150 bytes less in ROM, and 31 cycles more a call. No code.
 - S19. Build time: the 49 programs compile serially in one process. A process pool with a

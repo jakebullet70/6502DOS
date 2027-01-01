@@ -19,7 +19,7 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
-On 2026-12-30, smaller code from the compiler, on the branch `compiler-size-speed`, not pushed:
+On 2026-12-30, smaller code from the compiler, on the branch `compiler-size-speed`:
 
 - The user asked for S14, S16, S17 and S18 of `docs/TODO.md`, one commit each.
 - S14: the constant 0 into a BYTE or a WORD is an `STZ` a byte, by `sm_zero` in `UXCBASIC/pyuxc/uxc_stmt.py`. It uses the record `T_STZ`,
@@ -62,17 +62,23 @@ On 2026-12-30, smaller code from the compiler, on the branch `compiler-size-spee
   programs on the card, 218 of them into the main code, 2137 bytes and 12 cycles a call. No program grew.
 - The module's docstring has the rules. A `RETURN` in the middle becomes a branch to the end, and `IF c THEN RETURN` is one branch. A SUB
   stays when the program would not get smaller, which 102 of the 739 that fit do. `#KEEP NAME` keeps one out of line.
-- The ROM programs, `ROMSHELL` and `XBASE`, are as before: `il_subs` leaves a program with `#ROMBANKS` alone. 48 and 84 of their SUBs fit.
-  Code that goes into the main code is tied to the first bank, so they are a step of their own, which waits for the user's word.
 - **Trap.** `il_write` moves every code offset that the compiler keeps past the first pass. A new table of code offsets needs a line there.
 - A walk of the old and the new code side by side, through every branch and call, found the same instructions and operands in the
   programs on the card and in the compiler's test sources, 344 compiles. The walk is a script outside the repository.
 - The build with `--card --force`: 30.69 s, outer 30.89 s.
 - Tests, on the build of the SUBs with one caller: 210 of 220 compiler tests, 295 of 297 on the x16 target and 168 of 171 DOS tests pass.
   The 31 MSBASIC tests were not run, as UXCBASIC does not compile MSBASIC.
-- The expected outputs of the other 15 are out of date, and `b69eb5b` fails the same 15. 14 print the address of a run-time error, which moves
+- The expected outputs of the other 15 were out of date, and `b69eb5b` fails the same 15. 14 print the address of a run-time error, which moves
   with the size of the code: ARRAYW, FILEBERR, FILEERR, FILEINCLOSED, RUNDIV0, RUNDIVL, RUNDIVS, RUNDIVUL, RUNRECSUB, RUNSUB, ENDCODE,
   TARGET, and on x16 DOSENDS and RGROOM. CHKDSK prints the bytes and the number of the files on the test card. The rest of each output is right.
+  On 2027-01-01 the 15 were written again with `--update`, and pass. They are local files, as git ignores `tests/*.OUT`.
+- The ROM programs, tested on the PC: `il_subs` leaves only a `#ROMBANKS` with a name alone, and no program has one. 34 SUBs of
+  `ROMSHELL` and 45 of `XBASE` go in line, of the 48 and 84 that fit. No new asm. The banks have 43 and 50 bytes less. Over 8 seeds of
+  `rb_improve` the mean is 142 and 131 less. The calls that cross banks are 63 for the 68 before in `ROMSHELL`, and 368 for the 343 in `XBASE`.
+- The 52 programs on the card do not change. The walk finds the same instructions in both ROM programs.
+- Free ROM: bank 3 24, bank 4 13808, bank 6 45, bank 7 4990, bank 8 888. The build with `--card --force`: 30.03 s.
+- Tests, on that build: 168 of 171 DOS tests and all 31 MSBASIC tests pass. CHKDSK, ENDCODE and TARGET failed on their old expected outputs. EDIT2 and GUIPICK
+  went past the limit of 5 s with six emulators at work, and pass alone, EDIT2 in 4.7 s and GUIPICK in 4.3 s.
 - The user skipped S18.
 
 Also on 2026-12-30, the User's Guide:
