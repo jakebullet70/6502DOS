@@ -40,6 +40,17 @@ Aliens shot           200, 400,
                       800, 1600
 
 
+# BOSS MODE
+
+Press a key from 1 to 8 in the game
+to go straight to that maze. You
+keep your points, and you never run
+out of lives. Esc ends the game.
+
+The price: that game cannot get into
+the high scores.
+
+
 # ABOUT
 
 Made for the Commander X16.

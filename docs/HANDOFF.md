@@ -19,11 +19,19 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-01, MOONBASE tells about its boss keys, and a game with one has no end. It is built and committed:
+
+- After a boss key `GO_ON` takes no life, so there is no GAME OVER, and Esc goes to the title. `SHOW_SCORES` has no case for it.
+- A boss key shows "No high score" on row 1, columns 16 to 28, until the next game. `MOONBASE-ABOUT.TXT` has a part BOSS MODE.
+- Seen in x16emu: the text in play, gone in the next game with and without GAMEKIT, and the new part of the about text. A boss
+  game of 60 s with the rover left alone keeps its 3 lives, and a game without a boss key ends with the high scores.
+- The builds with `--card`: 3.60 s, outer 3.75 s, then 3.36 s, outer 3.52 s. `MOONBASE.COM` stays at 24.0 KB.
+
 On 2027-01-01, MOONBASE has 8 mazes, its aliens get faster, and it has boss keys. It is built and committed:
 
 - The boss keys are 1 to 8: in play, that maze starts at once, with the score and the lives as they are. `BOSS_USED` is then 1 until the
-  next game, and after GAME OVER `SHOW_SCORES` chains to the title, not to the high scores. `MOONBASE-ABOUT.TXT` does not tell about them.
-- Seen in x16emu: keys 5, 7 and 8, the title after GAME OVER, the high scores after a game without a boss key, and Esc and Ctrl+C after a
+  next game.
+- Seen in x16emu: keys 5, 7 and 8, the high scores after a game without a boss key, and Esc and Ctrl+C after a
   boss key.
 - Mazes 5 to 8 are new, in `MAKE_MAZE` of `src/utils/moonbase/MOONBASE.SYB`. Maze 9 is maze 1 again.
 - Each time the 8 mazes start again the aliens are faster by 2 sixteenths of a pixel a frame, `REPEAT_SPEED`. `START_MAZE` puts the speed

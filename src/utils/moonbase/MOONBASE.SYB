@@ -19,8 +19,8 @@
 ' --     Space        fires the laser while the aliens are scared. At other times it lays a mine
 ' --                  where the rover is
 ' --     Esc          ends the game and shows the title. Without GAMEKIT it ends the program
-' --     1 to 8       the boss keys: that maze starts. The score of the game is then not for the high
-' --                  scores, and the title comes after GAME OVER
+' --     1 to 8       the boss keys: that maze starts. The rover then loses no more lives, so the game
+' --                  goes on until Esc, and its score is not for the high scores
 ' -- It starts by chaining to GAMEKIT, which shows the title and chains back with the parameter PLAY. That
 ' -- starts the game. After GAME OVER it chains to GAMEKIT again, for the high scores.
 ' -- GAMEKIT.COM is in the folder of MOONBASE or in C:\games. Without it the game starts with no title,
@@ -1691,7 +1691,7 @@ END SUB
 
 ' Starts a new game.
 SUB START_GAME()
-  VERA.FILL(1, 0, 33, 1, 32, TEXT_COLOR)        ' GAME OVER
+  VERA.FILL(1, 0, 33, 1, 32, TEXT_COLOR)        ' GAME OVER and No high score
   SCORE = 0
   ADD_SCORE(0)
   LIVES = FIRST_LIVES
@@ -1709,7 +1709,7 @@ SUB GO_ON()
     START_MAZE()
     RETURN
   ENDIF
-  LIVES = LIVES - 1
+  IF BOSS_USED = 0 THEN LIVES = LIVES - 1
   SHOW_NUMBER(0, 38, LIVES, 2)
   IF LIVES = 0 THEN
     VERA.PRINTAT(1, 4, "GAME OVER", TEXT_COLOR)
@@ -1728,16 +1728,11 @@ SUB CHAIN_GAMEKIT(SCREEN$ AS CONST)
   DOS.CHAIN("C:\games\GAMEKIT.COM", TAIL$)
 END SUB
 
-' Shows the scores, or the title when a boss key was used. It returns only when there is no GAMEKIT, and
-' Space then starts a new game.
+' Shows the scores. It returns only when there is no GAMEKIT, and Space then starts a new game.
 SUB SHOW_SCORES()
   END_SOUNDS()
   VIDEO = VIDEO AND $DF                         ' see the trap at the end of the program
-  IF BOSS_USED THEN
-    CHAIN_GAMEKIT("")
-  ELSE
-    CHAIN_GAMEKIT(" SCORE" + STR$(SCORE) + "0")
-  ENDIF
+  CHAIN_GAMEKIT(" SCORE" + STR$(SCORE) + "0")
   VIDEO = VIDEO OR $20
   VERA.PRINTAT(1, 16, "Space: a new game", TEXT_COLOR)
   LAST_TICK = DOS.TICKS()
@@ -1840,6 +1835,7 @@ DO
     IF PAUSE = 0 THEN GO_ON()
   ELSEIF BOSS_MAZE <> 0 THEN
     BOSS_USED = 1
+    VERA.PRINTAT(1, 16, "No high score", TEXT_COLOR)
     MAZE = BOSS_MAZE
     START_MAZE()
   ELSE
