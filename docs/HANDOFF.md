@@ -19,6 +19,19 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-01, CHOMPJR has a title picture, options and an about text. It is committed:
+
+- `CHOMPJR-TITLE.BMX`, `CHOMPJR-OPT.DEF` and `CHOMPJR-ABOUT.TXT` are in `card/games/chompjr`. `tools/png2bmx.py` makes the picture from
+  `card/source/basic/CHOMPJR-TITLE.PNG`. Run it by hand when the PNG changes.
+- The options are Lives, Scared time and Sound. `OPTIONS` in `card/source/basic/CHOMPJR.bas` reads the choices. There is none for the speed of
+  the ghosts: the main loop has 10 fixed frames for each of their cells.
+- Trap: `OPEN` of a missing file ends the program. `OPTIONS` opens `CHOMPJR-OPT.DAT` with mode 2 first, which makes an empty one.
+- The new code is behind the main loop, and the loop is at the same place modulo 64. The game misses as many frames as before.
+- `README.md` names CHOMPJR as the demo of how a BASIC program calls GAMEKIT.
+- Seen in x16emu: the title, the options with the choices of a file, the about text, the values read from 3 files and with no file, two
+  games with scores, Esc, and the game on its own. Not seen: the keys by hand, the sound by ear, real hardware.
+- No ROM change, so no build.
+
 On 2027-01-01, MSBASIC finds keywords faster, and `LOAD` takes half the time. It is built and committed:
 
 - 31 bytes of bank 2, 1724 bytes free, no RAM. `MSBASIC/docs/changes.md` has it, under "Quick keyword search".
@@ -63,7 +76,6 @@ On 2027-01-01, CHOMPJR uses GAMEKIT. It is built and committed:
   `card/source/basic/CHOMPJR.bas`. `docs/GAMES.md` tells why there is a starter.
 - After GAME OVER it shows GAMEKIT's scores, and after Esc the title. `BASIC C:\games\chompjr\CHOMPJR-GAME.BAS` plays it without GAMEKIT,
   with its own new game on Space.
-- It has no pictures, no options and no about text.
 - Seen in x16emu, with the copy of GAMEKIT that does not drop the keys typed ahead: 2 games to their end with a name for each score, then
   the title and the end; Esc in 2 games; and the game on its own. Not seen: the keys by hand, the sound by ear, real hardware.
 

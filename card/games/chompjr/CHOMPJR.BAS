@@ -5,5 +5,5 @@
 50 CHAIN "C:\games\GAMEKIT.COM","C:\games\chompjr\CHOMPJR"
 55 REM ----------------------------------------------
 56 REM ----------------------------------------------
-60 LOADGAME: PRINT "CHOMP JR loads ..."
+60 LOADGAME: PRINT "Loading CHOMP JR BASIC code ..."
 70 LOAD "C:\games\chompjr\CHOMPJR-GAME.BAS"

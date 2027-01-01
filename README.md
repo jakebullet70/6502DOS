@@ -180,7 +180,28 @@ XBASE, and `HELPSYSBAS` covers SysBAS.
 | `C:\source\basic` | MSBASIC sample programs |
 | `C:\source\sysbas` | The sources of the utilities; `EDIT\EDIT.COM` and `FONTEDIT\FONTEDIT.COM`, which are still in test |
 | `C:\source\xbase` | XBASE programs; `bugs`, the sample |
-| `C:\apps`, `C:\games` | Empty, for your programs |
+| `C:\games` | `GAMEKIT.COM`, the title, the options, the high scores and the about text that all games share; a folder for each game |
+| `C:\games\moonbase` | MOONBASE, a maze game in SysBAS |
+| `C:\games\chompjr` | CHOMP JR, a maze game in BASIC, and the demo of how a BASIC program calls `GAMEKIT`. See below |
+| `C:\apps` | Empty, for your programs |
+
+### A BASIC game with GAMEKIT
+
+CHOMP JR is a demo of calling `GAMEKIT` from BASIC. To play it, type `C:\games\chompjr\CHOMPJR`.
+
+A BASIC program starts `GAMEKIT` with `CHAIN`. The second string is the path of the game without its ending, then
+a score when there is one:
+
+```
+CHAIN "C:\games\GAMEKIT.COM","C:\games\chompjr\CHOMPJR"
+CHAIN "C:\games\GAMEKIT.COM","C:\games\chompjr\CHOMPJR SCORE"+STR$(Q)
+```
+
+The first line shows the title, the second the high scores. `GAMEKIT` starts the game again with `PLAY`, which the
+program finds in `COMMAND$`. The choices of the options are in `CHOMPJR-OPT.DAT`, a text file that the game reads.
+
+`CHOMPJR.BAS` is the starter, and `C:\source\basic\CHOMPJR.bas` is the source of the game, with comments.
+[Games](docs/GAMES.md) tells what files a game gives to `GAMEKIT`.
 
 ## Building
 

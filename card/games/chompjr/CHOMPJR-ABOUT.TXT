@@ -1,0 +1,63 @@
+# CHOMP JR
+
+Every night, when the lights go out,
+someone fills the maze with dots.
+
+Nobody knows who. Nobody knows why.
+Chomp Jr only knows that they are
+good.
+
+The maze is not empty. Four ghosts
+live in the nest in the middle, and
+they do not like guests.
+
+Chomp Jr is small, green and always
+hungry. Take him round the maze, and
+bring him home full.
+
+
+# HOW TO PLAY
+
+Arrows   steer
+Esc      leave the game
+
+Eat all the dots, and the maze fills
+again. Keep away from the ghosts.
+The tunnel at the sides takes you to
+the other side.
+
+A big pellet scares the ghosts. They
+turn blue and slow for a few
+seconds, and then you can eat them.
+They blink just before it ends.
+
+Dot                    10
+Big pellet             50
+Ghosts eaten          200, 400,
+                      800, 1600
+
+
+# THE GHOSTS
+
+Red      comes straight for you
+Pink     waits where you are going
+Cyan     comes from the other side
+Orange   is brave from afar, and
+         shy when it is near
+
+
+# OPTIONS
+
+Lives        3, 4 or 5
+Scared time  how long a big pellet
+             scares the ghosts
+Sound        on or off
+
+
+# ABOUT
+
+Made for the Commander X16.
+Runs on 6502DOS.
+Written in BASIC. The title, the
+scores and the options are those of
+GAMEKIT, which any game can use.
