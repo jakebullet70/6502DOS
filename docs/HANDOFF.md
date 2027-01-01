@@ -19,6 +19,28 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-01, CHOMP is begun, a maze game in SysBAS. Steps 1 and 2 are built and committed. CHOMP is a working name:
+
+- The source is `src/utils/chomp/CHOMP.SYB`, and the program is `C:\games\CHOMP.COM`, 7159 bytes. `GAME_PROGRAMS` in `tools/build.py` names
+  the programs that go to `card/games`.
+- Step 1, done: the maze of 20 by 13 cells, its 120 dots and pellets, the frame meter, and Esc. It has no asm of its own, and the kernel is as
+  before. `TILES` and `PUT_TILE` are in the program. They go to `lib/VERA.SYI` once they have proved good.
+- Step 1 is right by the user's report.
+- Step 2, done: the player, sprite 0, with its 6 shapes at VRAM $0A000. An arrow key gives the way, and the player takes it at the next cell
+  that is open that way. It turns back anywhere, goes through the tunnel, and eats dots and pellets. No asm. `STEP_PLAYER` moves it one
+  pixel, and `PLAYER_SPEED` is 1.5 pixels a frame. With every dot eaten nothing happens yet. There is no score, and no step has one.
+- **Trap.** The cells past the two ends of the tunnel, columns 0 and 21, are EMPTY all around. `STEP_PLAYER` takes no turn there. The ghosts
+  need the same rule.
+- Open, in this order: 3, four ghosts; 4, power pellets, fruit, lives and more mazes; 5, sound, with `NOTE` and `QUIET` on
+  VERA's 16 voices; 6, a comparison on the Pi 4.
+- The game to compare with is Chase Vault 1.0 by SlithyMatt, in `C:\8bitProgramming\chasevault\game`. It runs on the stock ROM R49 only. It is
+  GPL-3.0, and 6502DOS is MIT: take no code and no pictures from it.
+- Seen in x16emu, on a scratch copy of the card, with the ways from a script in place of the keys: the player, and the meter at 5% with 0
+  missed, 2% before step 2. In 60,000 random steps it stays in the maze and eats all 120 dots. Its shapes take 22 ticks at the start.
+  Not tested: step 2 with the keyboard, and the Pi.
+- CHOMP has no topic in `HELP.HLP` and does not take `-?`. README says that `C:\games` is empty. A release would hold CHOMP as it is.
+- The build with `--card`, with CHOMP compiled before it: 2.35 s, outer 2.50 s. CHOMP alone, with `--only CHOMP`: 0.60 s, outer 0.77 s.
+
 On 2027-01-01, the compiled BASIC is named SysBAS, UXCBASIC before. All 3 steps are built, tested and committed:
 
 - The user chose the name. SysBASIC is the BASIC of another system, SINO OS. No programming language named SysBAS was found.

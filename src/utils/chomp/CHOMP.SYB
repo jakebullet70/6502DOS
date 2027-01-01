@@ -1,0 +1,541 @@
+'=============================================================================================
+' -- CHOMP
+' -- a maze game on VERA's tiles and sprites, 320 by 240 pixels. The player goes through the maze
+' -- and eats its dots.
+' --     Arrow keys   the way to go, taken at the next cell that is open that way
+' --     Esc          ends the program
+' -- The maze is 20 by 13 cells of 16 by 16 pixels. A cell is four tiles of 8 by 8, one a corner,
+' -- and a corner is one picture turned over. Layer 0 shows the tiles, and layer 1 the text over
+' -- them: 2 text rows above the maze and 2 below it.
+' -- The frame meter is on the last row:
+' --     Frame        the longest frame of the last half second, in percent of a frame's time
+' --     Peak         the longest frame since the start
+' --     Missed       the frames that passed before the program was ready for them
+' -- A frame's time counts from VSYNC, so it holds the kernel's own VSYNC work. It does not hold
+' -- the printing of the meter. 1 percent is about 1,340 cycles at 8 MHz.
+' -- Exit code 0.
+' --
+' -- From a prompt:
+' --     C:\games\CHOMP
+'=============================================================================================
+#INCLUDE "DOS.SYI"
+#INCLUDE "KEYS.SYI"
+#INCLUDE "STR.SYI"
+#INCLUDE "VERA.SYI"
+
+' ---- VERA's registers for the tiles and the meter ----
+
+' Layer 0: its map size and colors, the places of its map and its pictures, its scroll.
+DIM LAYER_CONFIG AS UBYTE AT $9F2D, LAYER_MAP AS UBYTE AT $9F2E, LAYER_TILES AS UBYTE AT $9F2F
+DIM LAYER_ACROSS AS UWORD AT $9F30, LAYER_DOWN AS UWORD AT $9F32
+
+' The output and the layers that are on. It needs VERA.CONTROL 0.
+DIM VIDEO AS UBYTE AT $9F29
+
+' The line that VERA draws now: bits 0 to 7 in LINE_LOW, bit 8 in bit 6 of LINE_HIGH.
+DIM LINE_HIGH AS UBYTE AT $9F26, LINE_LOW AS UBYTE AT $9F28
+
+' ---- The tiles ----
+
+' The pictures, 32 bytes each, at VRAM $00000. The map, 64 by 32 tiles of 2 bytes, at $08000.
+CONST PICTURES AS ULONG = $00000, MAP AS ULONG = $08000
+CONST MAP_HIGH AS UBYTE = $80, MAP_BYTES AS UWORD = 4096
+CONST MAP_64_BY_32 AS UBYTE = $12               ' with 4 bits a pixel
+
+' The tiles use colors 32 to 47 of the palette: color 1 of a picture is 33.
+CONST TILE_COLORS AS UBYTE = $20, FIRST_COLOR AS UBYTE = 32
+
+' What a cell holds. Each but WALL is also the number of its picture.
+CONST EMPTY AS UBYTE = 0, WALL AS UBYTE = 1, DOT AS UBYTE = 2, PELLET AS UBYTE = 3
+CONST DOOR AS UBYTE = 4
+
+' The pictures of a wall's top left corner, by the walls beside it, above it and across from it.
+CONST FULL AS UBYTE = 1, OUTER AS UBYTE = 5, EDGE_ABOVE AS UBYTE = 6, EDGE_BESIDE AS UBYTE = 7
+CONST INNER AS UBYTE = 8
+
+' ---- The maze ----
+
+' The maze has columns 1 to 20 and rows 1 to 13. Cell COLUMN, ROW is CELLS(ROW * 32 + COLUMN). The
+' cells around the maze stay EMPTY.
+CONST MAZE_WIDTH AS UBYTE = 20, MAZE_HEIGHT AS UBYTE = 13
+CONST ONE_ROW AS UWORD = 32
+DIM CELLS(480) AS UBYTE
+DIM DOTS_LEFT AS UBYTE                          ' dots and pellets
+
+' ---- The player ----
+
+' The ways to go. WAY XOR 1 is the way back.
+ENUM WAY
+  RIGHT, LEFT, DOWN, UP
+END ENUM
+
+' What to add to a place in CELLS for the next cell each way. A way back wraps at 65536.
+DIM CELL_STEP(4) AS UWORD
+CONST CELL_PIXELS AS UBYTE = 16
+
+' The player is sprite 0. Its 6 shapes of 128 bytes are at VRAM $0A000. SPRITE_SHAPE counts in 32
+' bytes.
+CONST PLAYER AS UBYTE = 0
+CONST SHAPES_HIGH AS UBYTE = $A0, PLAYER_SHAPES AS UWORD = $0500
+CONST BODY AS UBYTE = 7, BODY_EDGE AS UBYTE = 8, EYE AS UBYTE = 9
+
+' The speed is in sixteenths of a pixel a frame. The dot of the next cell goes at EAT_PIXEL.
+CONST PLAYER_START AS UWORD = 10 * ONE_ROW + 10
+CONST PLAYER_SPEED AS UBYTE = 24, EAT_PIXEL AS UBYTE = 12
+
+' The player is PLAYER_PIXEL pixels, 0 to 15, past the cell at PLAYER_PLACE in CELLS, the way
+' FACING. WANTED is the way of the last arrow key.
+DIM PLAYER_PLACE AS UWORD, PLAYER_PIXEL AS UBYTE, PLAYER_PART AS UBYTE
+DIM FACING AS ENUM.WAY, WANTED AS ENUM.WAY
+
+' ---- The frame meter ----
+
+CONST VSYNC_LINE AS UWORD = 480, FRAME_LINES AS UWORD = 525
+CONST METER_ROW AS UBYTE = 29, METER_FRAMES AS UBYTE = 30
+CONST TEXT_COLOR AS UBYTE = $0F                 ' white on black; black lets the tiles through
+DIM LAST_TICK AS UWORD                          ' the tick of the frame in work
+DIM LONGEST AS UWORD, PEAK AS UWORD             ' in lines
+DIM MISSED AS UWORD
+DIM METER_WAIT AS UBYTE
+
+DIM HELD AS UBYTE
+
+' ---- Tile commands ----
+
+' Shows tiles of 8 by 8 pixels on layer 0. CONFIG is the map's size and the bits a pixel, as
+' VERA's L0_CONFIG has them. MAP_AT is the map's VRAM address, a multiple of 512. TILES_AT is the
+' pictures' VRAM address, a multiple of 2048. Layer 0 must be on: VERA.SCREEN(2) turns it on.
+SUB TILES(CONFIG AS UBYTE, MAP_AT AS ULONG, TILES_AT AS ULONG)
+  LAYER_CONFIG = CONFIG
+  LAYER_MAP = MAP_AT >> 9
+  LAYER_TILES = (TILES_AT >> 11) << 2
+  LAYER_ACROSS = 0
+  LAYER_DOWN = 0
+END SUB
+
+' Puts picture PICTURE in the map at COLUMN, 0 to 63, and ROW, 0 to 31. FLIP is 4 to turn it over
+' across, 8 to turn it over down, 12 for both.
+SUB PUT_TILE(COLUMN AS UBYTE, ROW AS UBYTE, PICTURE AS UBYTE, FLIP AS UBYTE)
+  DIM PLACE AS UWORD
+  PLACE = ROW
+  PLACE = ((PLACE << 6) + COLUMN) << 1
+  VERA.ADDRESS_LOW = PLACE
+  VERA.ADDRESS_MIDDLE = (PLACE >> 8) + MAP_HIGH
+  VERA.ADDRESS_HIGH = $10                       ' 1 byte on after each write
+  VERA.DATA0 = PICTURE
+  VERA.DATA0 = FLIP OR TILE_COLORS
+END SUB
+
+' Writes row ROW, 0 to 7, of picture PICTURE from PIXELS$, 8 pixels: "." is color 0, and "1" to
+' "9" are colors 1 to 9. A byte holds 2 pixels, the left one in the high 4 bits.
+SUB PIXELS(PICTURE AS UBYTE, ROW AS UBYTE, PIXELS$ AS CONST)
+  DIM PLACE AS UWORD, TEXT_AT AS UWORD
+  DIM PAIR AS UBYTE, LEFT_PIXEL AS UBYTE, RIGHT_PIXEL AS UBYTE
+  PLACE = PICTURE
+  PLACE = (PLACE << 5) + (ROW << 2)
+  TEXT_AT = @PIXELS$ + 2                        ' past the size and the length
+  FOR PAIR = 0 TO 3
+    LEFT_PIXEL = ContentsAt(TEXT_AT)
+    RIGHT_PIXEL = ContentsAt(TEXT_AT + 1)
+    IF LEFT_PIXEL = 46 THEN LEFT_PIXEL = 0      ' "."
+    IF RIGHT_PIXEL = 46 THEN RIGHT_PIXEL = 0
+    VERA.VPOKE(PICTURES + PLACE, (LEFT_PIXEL << 4) OR (RIGHT_PIXEL AND 15))
+    PLACE = PLACE + 1
+    TEXT_AT = TEXT_AT + 2
+  NEXT
+END SUB
+
+' Writes the pictures, each the top left corner of a cell, and their colors.
+SUB MAKE_PICTURES()
+  DIM ROW AS UBYTE
+  VERA.VMEMSET(PICTURES, 0, 288)                ' 9 pictures; EMPTY stays so
+
+  FOR ROW = 0 TO 7
+    PIXELS(FULL, ROW, "33333333")
+    PIXELS(EDGE_BESIDE, ROW, "..123333")
+    PIXELS(INNER, ROW, "33333333")
+    PIXELS(EDGE_ABOVE, ROW, "33333333")
+  NEXT
+
+  PIXELS(EDGE_ABOVE, 0, "........")
+  PIXELS(EDGE_ABOVE, 1, "........")
+  PIXELS(EDGE_ABOVE, 2, "11111111")
+  PIXELS(EDGE_ABOVE, 3, "22222222")
+
+  PIXELS(INNER, 0, "..123333")
+  PIXELS(INNER, 1, ".1223333")
+  PIXELS(INNER, 2, "11223333")
+  PIXELS(INNER, 3, "22233333")
+
+  PIXELS(OUTER, 2, "....1111")
+  PIXELS(OUTER, 3, "...12222")
+  PIXELS(OUTER, 4, "..122333")
+  PIXELS(OUTER, 5, "..123333")
+  PIXELS(OUTER, 6, "..123333")
+  PIXELS(OUTER, 7, "..123333")
+
+  PIXELS(DOT, 6, ".......4")
+  PIXELS(DOT, 7, "......44")
+
+  PIXELS(PELLET, 2, "......55")
+  PIXELS(PELLET, 3, "....5555")
+  PIXELS(PELLET, 4, "...55555")
+  PIXELS(PELLET, 5, "...55555")
+  PIXELS(PELLET, 6, "..555555")
+  PIXELS(PELLET, 7, "..555555")
+
+  PIXELS(DOOR, 7, "66666666")
+
+  VERA.PALETTE(FIRST_COLOR + 1, $047F)          ' a wall's edge
+  VERA.PALETTE(FIRST_COLOR + 2, $0027)          ' inside the edge
+  VERA.PALETTE(FIRST_COLOR + 3, $0013)          ' the wall
+  VERA.PALETTE(FIRST_COLOR + 4, $0FCA)          ' a dot
+  VERA.PALETTE(FIRST_COLOR + 5, $0FE8)          ' a pellet
+  VERA.PALETTE(FIRST_COLOR + 6, $0F8C)          ' the door
+END SUB
+
+' ---- The maze ----
+
+' Fills row ROW of CELLS from CELLS$, 20 cells: "#" is a wall, "." a dot, "o" a pellet, "-" the
+' door, and a space is empty. Counts the dots and the pellets in DOTS_LEFT.
+SUB MAZE_ROW(ROW AS UBYTE, CELLS$ AS CONST)
+  DIM COLUMN AS UBYTE, KIND AS UBYTE
+  DIM TEXT_AT AS UWORD, PLACE AS UWORD
+  TEXT_AT = @CELLS$ + 1                         ' column 1 is the character at 2
+  PLACE = ROW
+  PLACE = PLACE << 5
+  FOR COLUMN = 1 TO MAZE_WIDTH
+    KIND = EMPTY
+    SELECT CASE ContentsAt(TEXT_AT + COLUMN)
+      CASE 35                                   ' "#"
+        KIND = WALL
+      CASE 46                                   ' "."
+        KIND = DOT
+        DOTS_LEFT = DOTS_LEFT + 1
+      CASE 111                                  ' "o"
+        KIND = PELLET
+        DOTS_LEFT = DOTS_LEFT + 1
+      CASE 45                                   ' "-"
+        KIND = DOOR
+    END SELECT
+    CELLS(PLACE + COLUMN) = KIND
+  NEXT
+END SUB
+
+' Fills CELLS with the maze.
+SUB MAKE_MAZE()
+  DOTS_LEFT = 0
+  MAZE_ROW(1,  "####################")
+  MAZE_ROW(2,  "#..................#")
+  MAZE_ROW(3,  "#o#####.####.#####o#")
+  MAZE_ROW(4,  "#..................#")
+  MAZE_ROW(5,  "#.###.###--###.###.#")
+  MAZE_ROW(6,  " .....##    ##..... ")
+  MAZE_ROW(7,  "###.#.########.#.###")
+  MAZE_ROW(8,  "#..................#")
+  MAZE_ROW(9,  "#.#####.####.#####.#")
+  MAZE_ROW(10, "#o#..............#o#")
+  MAZE_ROW(11, "#.#.###.####.###.#.#")
+  MAZE_ROW(12, "#..................#")
+  MAZE_ROW(13, "####################")
+END SUB
+
+' Returns the picture of a wall's corner. BESIDE, ABOVE and ACROSS are the cells that touch the
+' corner: across, down and on the slant.
+FUNCTION WALL_PICTURE(BESIDE AS UBYTE, ABOVE AS UBYTE, ACROSS AS UBYTE) AS UBYTE
+  IF BESIDE = WALL THEN
+    IF ABOVE <> WALL THEN RETURN EDGE_ABOVE
+    IF ACROSS = WALL THEN RETURN FULL
+    RETURN INNER
+  ENDIF
+  IF ABOVE = WALL THEN RETURN EDGE_BESIDE
+  RETURN OUTER
+END FUNCTION
+
+' Draws cell COLUMN, ROW from CELLS: its four corners.
+SUB DRAW_CELL(COLUMN AS UBYTE, ROW AS UBYTE)
+  DIM CORNER AS UBYTE, PICTURE AS UBYTE, TILE_COLUMN AS UBYTE, TILE_ROW AS UBYTE
+  DIM HERE AS UWORD, BESIDE AS UWORD, ABOVE AS UWORD
+  HERE = ROW
+  HERE = (HERE << 5) + COLUMN
+  TILE_COLUMN = (COLUMN - 1) << 1
+  TILE_ROW = ROW << 1                           ' row 1 is below the 2 rows of text
+  ' Bit 0 of CORNER is the right half and bit 1 the lower half. Bits 2 and 3 of a flip turn the
+  ' picture over the same way.
+  FOR CORNER = 0 TO 3
+    PICTURE = CELLS(HERE)
+    IF PICTURE = WALL THEN
+      BESIDE = HERE - 1
+      IF CORNER AND 1 THEN BESIDE = HERE + 1
+      ABOVE = HERE - ONE_ROW
+      IF CORNER AND 2 THEN ABOVE = HERE + ONE_ROW
+      PICTURE = WALL_PICTURE(CELLS(BESIDE), CELLS(ABOVE), CELLS(ABOVE + BESIDE - HERE))
+    ENDIF
+    PUT_TILE(TILE_COLUMN + (CORNER AND 1), TILE_ROW + (CORNER >> 1), PICTURE, CORNER << 2)
+  NEXT
+END SUB
+
+' Draws the whole maze.
+SUB DRAW_MAZE()
+  DIM COLUMN AS UBYTE, ROW AS UBYTE
+  FOR ROW = 1 TO MAZE_HEIGHT
+    FOR COLUMN = 1 TO MAZE_WIDTH
+      DRAW_CELL(COLUMN, ROW)
+    NEXT
+  NEXT
+END SUB
+
+' ---- The player ----
+
+' Returns the color of a pixel of the player, 0 where the maze shows. ALONG is 0 to 15 from the
+' back to the front, and ACROSS 0 to 15 from the side of the eye. MOUTH is 0 closed, 1 half open,
+' 2 open.
+FUNCTION PLAYER_COLOR(ALONG AS UBYTE, ACROSS AS UBYTE, MOUTH AS UBYTE) AS UBYTE
+  DIM FRONT AS WORD, SIDE AS WORD, DISTANCE AS WORD
+  FRONT = ALONG                                 ' both in half pixels from the middle
+  FRONT = FRONT * 2 - 15
+  SIDE = ACROSS
+  SIDE = SIDE * 2 - 15
+  DISTANCE = FRONT * FRONT + SIDE * SIDE        ' squared
+  IF DISTANCE > 196 THEN RETURN 0
+  IF ALONG >= 7 AND ALONG <= 8 AND ACROSS >= 3 AND ACROSS <= 4 THEN RETURN EYE
+  IF MOUTH <> 0 THEN
+    IF SIDE < 0 THEN SIDE = -SIDE
+    IF SIDE * (3 - MOUTH) < FRONT + 3 THEN RETURN 0
+  ENDIF
+  IF DISTANCE > 130 THEN RETURN BODY_EDGE
+  RETURN BODY
+END FUNCTION
+
+' Writes the player's shapes and colors: the 3 mouths to the right, then the 3 down. Left and up
+' are the same shapes turned over.
+SUB MAKE_PLAYER()
+  DIM DOWNWARD AS UBYTE, MOUTH AS UBYTE, ROW AS UBYTE, COLUMN AS UBYTE
+  DIM LEFT_PIXEL AS UBYTE, RIGHT_PIXEL AS UBYTE
+  VERA.ADDRESS_LOW = 0
+  VERA.ADDRESS_MIDDLE = SHAPES_HIGH
+  VERA.ADDRESS_HIGH = $10                       ' 1 byte on after each write
+  FOR DOWNWARD = 0 TO 1
+    FOR MOUTH = 0 TO 2
+      FOR ROW = 0 TO 15
+        FOR COLUMN = 0 TO 14 STEP 2
+          IF DOWNWARD THEN
+            LEFT_PIXEL = PLAYER_COLOR(ROW, COLUMN, MOUTH)
+            RIGHT_PIXEL = PLAYER_COLOR(ROW, COLUMN + 1, MOUTH)
+          ELSE
+            LEFT_PIXEL = PLAYER_COLOR(COLUMN, ROW, MOUTH)
+            RIGHT_PIXEL = PLAYER_COLOR(COLUMN + 1, ROW, MOUTH)
+          ENDIF
+          VERA.DATA0 = (LEFT_PIXEL << 4) OR RIGHT_PIXEL
+        NEXT
+      NEXT
+    NEXT
+  NEXT
+
+  VERA.PALETTE(FIRST_COLOR + BODY, $08E4)
+  VERA.PALETTE(FIRST_COLOR + BODY_EDGE, $0493)
+  VERA.PALETTE(FIRST_COLOR + EYE, $0012)
+END SUB
+
+' Returns 1 when the player can go into the cell at PLACE in CELLS.
+FUNCTION IS_OPEN(PLACE AS UWORD) AS UBYTE
+  DIM KIND AS UBYTE
+  KIND = CELLS(PLACE)
+  RETURN KIND <> WALL AND KIND <> DOOR
+END FUNCTION
+
+' Eats what is in the cell at PLACE in CELLS. The cell is open.
+SUB EAT(PLACE AS UWORD)
+  IF CELLS(PLACE) = EMPTY THEN RETURN
+  CELLS(PLACE) = EMPTY
+  DOTS_LEFT = DOTS_LEFT - 1
+  DRAW_CELL(PLACE AND 31, PLACE >> 5)
+END SUB
+
+' Puts the player at its start, on its way to the left.
+SUB START_PLAYER()
+  CELL_STEP(WAY.RIGHT) = 1
+  CELL_STEP(WAY.LEFT) = $FFFF
+  CELL_STEP(WAY.DOWN) = ONE_ROW
+  CELL_STEP(WAY.UP) = $10000 - ONE_ROW
+  PLAYER_PLACE = PLAYER_START
+  PLAYER_PIXEL = 0
+  PLAYER_PART = 0
+  FACING = WAY.LEFT
+  WANTED = WAY.LEFT
+  EAT(PLAYER_START)
+  VERA.SPRITE_SET(PLAYER, WIDTH, 1)             ' 16 pixels
+  VERA.SPRITE_SET(PLAYER, HEIGHT, 1)
+  VERA.SPRITE_SET(PLAYER, PALETTE, 2)           ' the colors of the tiles
+  VERA.SPRITE_SET(PLAYER, DEPTH, 2)             ' over the maze and under the text
+END SUB
+
+' Reads the keys into HELD, and the arrow key that went down since the last call into WANTED.
+SUB READ_KEYS()
+  DIM PRESSED AS UBYTE
+  PRESSED = HELD XOR $FF
+  HELD = KEYS.HELD_KEYS()
+  PRESSED = PRESSED AND HELD
+  IF PRESSED AND KEYS.HELD_KEY.RIGHT THEN WANTED = WAY.RIGHT
+  IF PRESSED AND KEYS.HELD_KEY.LEFT THEN WANTED = WAY.LEFT
+  IF PRESSED AND KEYS.HELD_KEY.DOWN THEN WANTED = WAY.DOWN
+  IF PRESSED AND KEYS.HELD_KEY.UP THEN WANTED = WAY.UP
+END SUB
+
+' Moves the player one pixel. It turns in the middle of a cell, and turns back anywhere. A wall
+' stops it. Columns 0 and 21, past the two ends of the tunnel, are one place.
+SUB STEP_PLAYER()
+  DIM COLUMN AS UBYTE
+  IF PLAYER_PIXEL = 0 THEN
+    ' Trap: the cells past the tunnel are EMPTY all around. A turn there leaves the maze.
+    COLUMN = PLAYER_PLACE AND 31
+    IF COLUMN <> 0 AND COLUMN <= MAZE_WIDTH THEN
+      IF IS_OPEN(PLAYER_PLACE + CELL_STEP(WANTED)) THEN FACING = WANTED
+    ENDIF
+    IF IS_OPEN(PLAYER_PLACE + CELL_STEP(FACING)) = 0 THEN RETURN
+  ELSEIF WANTED = (FACING XOR 1) THEN
+    PLAYER_PLACE = PLAYER_PLACE + CELL_STEP(FACING)
+    PLAYER_PIXEL = CELL_PIXELS - PLAYER_PIXEL
+    FACING = WANTED
+  ENDIF
+
+  PLAYER_PIXEL = PLAYER_PIXEL + 1
+  IF PLAYER_PIXEL = EAT_PIXEL THEN EAT(PLAYER_PLACE + CELL_STEP(FACING))
+  IF PLAYER_PIXEL = CELL_PIXELS THEN
+    PLAYER_PIXEL = 0
+    PLAYER_PLACE = PLAYER_PLACE + CELL_STEP(FACING)
+    COLUMN = PLAYER_PLACE AND 31
+    IF COLUMN = 0 THEN PLAYER_PLACE = PLAYER_PLACE + (MAZE_WIDTH + 1)
+    IF COLUMN > MAZE_WIDTH THEN PLAYER_PLACE = PLAYER_PLACE - (MAZE_WIDTH + 1)
+  ENDIF
+END SUB
+
+' Moves the player for one frame.
+SUB MOVE_PLAYER()
+  PLAYER_PART = PLAYER_PART + PLAYER_SPEED
+  DO WHILE PLAYER_PART >= 16
+    PLAYER_PART = PLAYER_PART - 16
+    STEP_PLAYER()
+  LOOP
+END SUB
+
+' Shows the player where it is. The mouth goes half open, open, half open and closed in each cell.
+SUB SHOW_PLAYER()
+  DIM LEFT AS UWORD, TOP AS UWORD, SHAPE AS UWORD, FLIP_BITS AS UBYTE
+  LEFT = ((PLAYER_PLACE AND 31) << 4) - CELL_PIXELS
+  TOP = (PLAYER_PLACE >> 5) << 4
+  SHAPE = (PLAYER_PIXEL >> 2) + 1
+  IF SHAPE > 2 THEN SHAPE = 4 - SHAPE
+  FLIP_BITS = 0
+  SELECT CASE FACING
+    CASE WAY.RIGHT
+      LEFT = LEFT + PLAYER_PIXEL
+    CASE WAY.LEFT
+      LEFT = LEFT - PLAYER_PIXEL
+      FLIP_BITS = 1
+    CASE WAY.DOWN
+      TOP = TOP + PLAYER_PIXEL
+      SHAPE = SHAPE + 3
+    CASE WAY.UP
+      TOP = TOP - PLAYER_PIXEL
+      SHAPE = SHAPE + 3
+      FLIP_BITS = 2
+  END SELECT
+  VERA.SPRITE_SHAPE(PLAYER, PLAYER_SHAPES + (SHAPE << 2))
+  VERA.SPRITE_SET(PLAYER, FLIP, FLIP_BITS)
+  VERA.SPRITE_MOVE(PLAYER, LEFT, TOP)
+END SUB
+
+' ---- The frame meter ----
+
+' Waits for the VSYNC after the frame in work. It does not wait when that VSYNC is past.
+SUB NEXT_FRAME()
+  DIM TICK AS UWORD
+  DO
+    TICK = DOS.TICKS()
+  LOOP UNTIL TICK <> LAST_TICK
+  LAST_TICK = TICK
+END SUB
+
+' Returns the line that VERA draws, 0 to 511. Lines 512 to 524 give 511.
+FUNCTION DRAWN_LINE() AS UWORD
+  DIM HIGH AS UBYTE, LOW AS UBYTE
+  DO
+    HIGH = LINE_HIGH AND $40
+    LOW = LINE_LOW
+  LOOP UNTIL (LINE_HIGH AND $40) = HIGH
+  IF HIGH THEN RETURN 256 + LOW
+  RETURN LOW
+END FUNCTION
+
+' Ends the work of a frame: counts the lines since its VSYNC and the frames missed.
+SUB MEASURE()
+  DIM NOW AS UWORD, LINES AS UWORD, LATE AS UWORD
+  DO
+    NOW = DOS.TICKS()
+    LINES = DRAWN_LINE()
+  LOOP UNTIL DOS.TICKS() = NOW
+  IF LINES >= VSYNC_LINE THEN
+    LINES = LINES - VSYNC_LINE
+  ELSE
+    LINES = LINES + (FRAME_LINES - VSYNC_LINE)
+  ENDIF
+  LATE = NOW - LAST_TICK
+  LAST_TICK = NOW
+  MISSED = MISSED + LATE
+  IF LATE > 9 THEN LATE = 9                     ' the meter shows 999% at most
+  LINES = LATE * FRAME_LINES + LINES
+  IF LINES > LONGEST THEN LONGEST = LINES
+  IF LINES > PEAK THEN PEAK = LINES
+END SUB
+
+' Prints VALUE in 4 cells of the meter from COLUMN.
+SUB METER_NUMBER(COLUMN AS UBYTE, VALUE AS UWORD)
+  VERA.PRINTAT(METER_ROW, COLUMN, STR.PADL(STR$(VALUE), 4), TEXT_COLOR)
+END SUB
+
+' Prints the meter once in METER_FRAMES calls.
+SUB SHOW_METER()
+  METER_WAIT = METER_WAIT - 1
+  IF METER_WAIT <> 0 THEN RETURN
+  METER_WAIT = METER_FRAMES
+  METER_NUMBER(5, LONGEST * 4 / 21)             ' 100 / 525, in percent
+  METER_NUMBER(16, PEAK * 4 / 21)
+  METER_NUMBER(29, MISSED)
+  LONGEST = 0
+END SUB
+
+' ---- The program ----
+
+' Screen 2 has 320 by 240 pixels and text of 40 columns. TILES shows the maze in its bitmap's place.
+VERA.SCREEN(2)
+VERA.FILL(0, 0, 40, 30, 32, TEXT_COLOR)
+VERA.VMEMSET(MAP, 0, MAP_BYTES)
+MAKE_PICTURES()
+MAKE_PLAYER()
+TILES(MAP_64_BY_32, MAP, PICTURES)
+MAKE_MAZE()
+DRAW_MAZE()
+START_PLAYER()
+VERA.PRINTAT(0, 17, "CHOMP", TEXT_COLOR)
+VERA.PRINTAT(METER_ROW, 0, "Frame    %  Peak    %  Missed", TEXT_COLOR)
+
+METER_WAIT = METER_FRAMES
+LAST_TICK = DOS.TICKS()
+DO
+  NEXT_FRAME()
+  SHOW_PLAYER()                                 ' first, while VERA draws no line of the maze
+  READ_KEYS()
+  IF HELD AND KEYS.HELD_KEY.ESC THEN EXIT DO
+  MOVE_PLAYER()
+  MEASURE()
+  SHOW_METER()
+LOOP
+
+' HELD_KEYS leaves the run's first character key waiting for GETKEY. Reading the keys here keeps
+' it from the prompt.
+DO WHILE KEYS.GETEXTKEY() <> 0
+LOOP
+' Trap: with layer 1 off the DOS sets up the whole screen when the program ends, and that gives
+' the palette back. With layer 1 on, colors 33 to 41 stay changed.
+VIDEO = VIDEO AND $DF

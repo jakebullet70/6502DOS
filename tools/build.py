@@ -35,7 +35,8 @@ card/sys/xbase/HELPXBASE.IDX, the index that HELPXBASE -R writes, and
 card/sys/basic/HELPBAS.HLP gets card/sys/basic/HELPBAS.IDX, the index that HELPBAS -R writes.
 tools/sybhelp.py writes card/sys/sysbas/HELPSYSBAS.HLP from SYSBAS/help/SYSBAS-HELP.md, and it gets
 card/sys/sysbas/HELPSYSBAS.IDX, the index that HELPSYSBAS -R writes. Each
-src/utils/FOLDER/NAME.SYB, a utility, compiles to card/sys/NAME.COM, and the files of
+src/utils/FOLDER/NAME.SYB, a utility, compiles to card/sys/NAME.COM, one of GAME_PROGRAMS to
+card/games/NAME.COM, and the files of
 src/utils/FOLDER are copied to card/source/sysbas/FOLDER. Each test named in SHOWN_TESTS, tests/NAME.SYB,
 compiles to card/sys/NAME.COM as well. CMDSHELL.COM, ROMSHELL.COM and BASIC.COM are copied to card/sys.
 
@@ -115,6 +116,8 @@ CARD_FOLDERS = ("help", "sys/temp", "sys/themes", "sys/basic", "sys/xbase", "sys
 THEME_PROGRAMS = ("THEMED", "FONTEDIT")
 # The utilities of src/utils that go to card/sys/xbase, the cmdlets XBASE.COM looks up.
 XBASE_PROGRAMS = ("MODSTRU", "APPFROM")
+# The programs of src/utils that go to card/games.
+GAME_PROGRAMS = ("CHOMP",)
 # The programs still in test: each goes to card/source/sysbas/NAME, beside its source, and not to card/sys.
 # A name taken out goes back to card/sys, or to card/sys/themes for THEME_PROGRAMS.
 TRIAL_PROGRAMS = ("EDIT", "FONTEDIT")
@@ -154,8 +157,8 @@ def make_templates():
 def targets():
     """Each program the build makes, as (name, group, source, program), in build order. Groups:
     bas, src/bas/NAME.SYB to build/bas/NAME.COM; scom, src/scom/NAME.SYB to card/sys/NAME.SCOM;
-    dos, src/dos/NAME.SYB to card/sys/NAME.COM; sys, themes and xbase, src/utils/FOLDER/NAME.SYB
-    to card/sys, card/sys/themes or card/sys/xbase; trial, TRIAL_PROGRAMS of dos, sys and themes
+    dos, src/dos/NAME.SYB to card/sys/NAME.COM; sys, themes, xbase and games, src/utils/FOLDER/NAME.SYB
+    to card/sys, card/sys/themes, card/sys/xbase or card/games; trial, TRIAL_PROGRAMS of dos, sys and themes
     to card/source/sysbas/NAME; test, SHOWN_TESTS to card/sys; rom, the programs in ROM banks,
     made only by a full build, with their stubs in build/bas."""
     found = []
@@ -174,7 +177,10 @@ def targets():
     for source in sorted(glob.glob(os.path.join(UTILS, "*", "*.SYB"))):
         name = os.path.splitext(os.path.basename(source))[0].upper()
         group = "themes" if name in THEME_PROGRAMS else "xbase" if name in XBASE_PROGRAMS else "sys"
-        add(group, [source], os.path.join(SYS_OUT, group) if group != "sys" else SYS_OUT, ".COM")
+        folder = os.path.join(SYS_OUT, group) if group != "sys" else SYS_OUT
+        if name in GAME_PROGRAMS:
+            group, folder = "games", os.path.join(CARD, "games")
+        add(group, [source], folder, ".COM")
     add("test", [os.path.join(ROOT, "tests", name + ".SYB") for name in SHOWN_TESTS], SYS_OUT, ".COM")
     found.append(("BASIC", "rom", os.path.join(MSBASIC_SRC, "msbasic.s"), os.path.join(BAS_OUT, "BASIC.COM")))
     for first in (3, 6):
@@ -236,17 +242,19 @@ def write_help_index(source, target):
 
 def compile_utils():
     """Compile each src/utils/FOLDER/NAME.SYB to card/sys/NAME.COM, card/sys/themes/NAME.COM
-    for THEME_PROGRAMS, or card/sys/xbase/NAME.COM for XBASE_PROGRAMS, copy the files of
+    for THEME_PROGRAMS, card/sys/xbase/NAME.COM for XBASE_PROGRAMS, or card/games/NAME.COM for
+    GAME_PROGRAMS, copy the files of
     src/utils/FOLDER to card/source/sysbas/FOLDER, compile each of TRIAL_PROGRAMS to
     card/source/sysbas/NAME and copy its source there, and compile each test of SHOWN_TESTS to
     card/sys/NAME.COM. Return the folder card/source."""
     os.makedirs(os.path.join(SYS_OUT, "themes"), exist_ok=True)
     os.makedirs(os.path.join(SYS_OUT, "xbase"), exist_ok=True)
+    os.makedirs(os.path.join(CARD, "games"), exist_ok=True)
     for name, group, source, program in targets():
         if group == "trial":
             os.makedirs(os.path.dirname(program), exist_ok=True)
             shutil.copy2(source, os.path.dirname(program))
-    compile_group("sys", "themes", "xbase", "trial", "test")
+    compile_group("sys", "themes", "xbase", "games", "trial", "test")
     for folder in sorted(glob.glob(os.path.join(UTILS, "*", ""))):
         copy_source(os.path.dirname(folder))
     return SOURCE_OUT
@@ -296,7 +304,7 @@ def build_only(names, force):
                 write_help_index(os.path.join(UTILITIES, "HELP.HLP"), os.path.join(SYS_OUT, "HELP.IDX"))
             elif name == "HELPSYSBAS":
                 write_sysbas_help()
-        elif group in ("sys", "themes", "xbase"):
+        elif group in ("sys", "themes", "xbase", "games"):
             copy_source(os.path.dirname(source))
         elif group == "trial":
             shutil.copy2(source, os.path.dirname(program))
