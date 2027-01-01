@@ -19,6 +19,9 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-01, `card/games/GAMEKIT-README.TXT` tells what GAMEKIT is and how a game uses it. It is committed. Its examples in BASIC and
+in SysBAS ran in x16emu. No build.
+
 On 2027-01-01, BAD SECTOR, a game like Minesweeper in DOSBASIC, is made. It is committed:
 
 - `card/games/badsector` has the game, and `card/source/basic` the source `BADSECTOR.bas` and 3 PNG files. `docs/GAMES.md` tells how they
