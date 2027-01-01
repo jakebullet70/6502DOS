@@ -5,6 +5,7 @@
 ' --                  without a folder is in the current folder. Empty lines are skipped.
 ' --     -T N         ends the program after N seconds, 1 to 1092
 ' --     -K           ends the program at any key
+' --     -H, -?       as the first parameter runs HELP BMXVIEW
 ' -- With -T and -K the first of the two ends it. Esc always does.
 ' -- A picture is 320 or 640 pixels wide, at most 480 high, not compressed, with at most 76800
 ' -- bytes of pixels: 320 by 240 in 256 colors, 640 by 480 in 4.
@@ -14,10 +15,10 @@
 ' -- Exit code 0, 1 when FILE does not open, 4 when it is missing.
 ' --
 ' -- From a prompt:
-' --     BMXVIEW C:\games\MOONBASE-TITLE.BMX
+' --     BMXVIEW C:\games\moonbase\MOONBASE-TITLE.BMX
 ' --     BMXVIEW PICTURES.TXT
 ' -- From a program, a picture for 5 seconds or up to a key:
-' --     DOS.EXEC("C:\sys\BMXVIEW.COM", " -T 5 -K C:\games\MOONBASE-TITLE.BMX")
+' --     DOS.EXEC("C:\sys\BMXVIEW.COM", " -T 5 -K C:\games\moonbase\MOONBASE-TITLE.BMX")
 '=============================================================================================
 #INCLUDE "DOS.SYI"
 #INCLUDE "HEAP.SYI"
@@ -198,6 +199,7 @@ END SUB
 
 ' ---- The program ----
 
+ARGS.HELP_SWITCH("BMXVIEW")
 READ_PARAMETERS()
 OPEN_FIRST()
 SHOW_PICTURE()

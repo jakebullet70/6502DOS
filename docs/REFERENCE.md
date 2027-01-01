@@ -827,8 +827,8 @@ BMXVIEW [-T n] [-K] file        (Command line or Script)
   Its pixels take at most 76800 bytes: 320 by 240 in 256 colors, or 640 by 480
   in 4.
   Examples:
-    BMXVIEW C:\games\MOONBASE-TITLE.BMX
-    BMXVIEW -T 5 -K C:\games\MOONBASE-TITLE.BMX
+    BMXVIEW C:\games\moonbase\MOONBASE-TITLE.BMX
+    BMXVIEW -T 5 -K C:\games\moonbase\MOONBASE-TITLE.BMX
 ```
 
 ### DOS EDIT

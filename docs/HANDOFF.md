@@ -24,7 +24,6 @@ On 2027-01-01, MOONBASE has its own folder, `C:\games\moonbase`. It is built and
 - `GAMEKIT.COM` stays in `C:\games`. `targets()` in `tools/build.py` puts each other one of `GAME_PROGRAMS` in `card/games/NAME`, in
   lower case. The pictures, the texts and the saved options are in the new folder too.
 - No code of the two programs is changed, only the paths in their comments and in `docs/GAMES.md`.
-- The example of BMXVIEW in `HELP.HLP`, `docs/REFERENCE.md` and `BMXVIEW.SYB` still has the old path of `MOONBASE-TITLE.BMX`.
 - Seen in x16emu from the new folder: the title, the options saved, a game to its end, a high score saved, and the about text.
 - The build with `--card`: 4.00 s, outer 4.18 s. `MOONBASE.COM` stays at 24.0 KB.
 
@@ -92,6 +91,9 @@ On 2027-01-01, `BMXVIEW.COM` shows BMX pictures, and XT runs it. It is built and
 - `-T N` ends BMXVIEW after N seconds, and `-K` at any key, for other programs to run it. Seen by the user, and committed: 4970 bytes.
   The build with `--card`: 2.64 s, outer 2.82 s.
 - `HELP BMXVIEW` is a topic of `HELP.HLP`, and the XT topic, `XT.HLP`, `GUIDE.md` and `REFERENCE.md` name it. Committed.
+- `BMXVIEW -?` and `-H` run that topic: `ARGS.HELP_SWITCH`. 5254 bytes. Both seen in x16emu, and committed.
+- The examples in `HELP.HLP`, `REFERENCE.md` and `BMXVIEW.SYB` name the picture in `C:\games\moonbase`. Seen in x16emu, and committed.
+  The build with `--card`: 2.96 s, outer 3.19 s.
 
 On 2027-01-01, the maze of MOONBASE looks like the inside of a base. It is built and committed:
 
