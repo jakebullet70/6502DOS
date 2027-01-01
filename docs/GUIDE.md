@@ -1295,7 +1295,7 @@ COPY C:\startup.old C:\startup.cmd
 | Numbers | `ABS` `INT` `SGN` `SQR` `RND` `MOD` `EXP` `LOG` `SIN` `COS` `TAN` `ATN` `PI` `VAL` `HEX$` `BIN$` |
 | Bits | `AND` `OR` `XOR` `NOT` `SHL` `SHR` |
 | Texts | `LEFT$` `RIGHT$` `MID$` `LEN` `INSTR` `CHR$` `ASC` `STR$` `UCASE$` `LCASE$` `RPT$` |
-| Pictures | `SCREEN` `PSET` `POINT` `LINE` `FRAME` `RECT` `CIRCLE` `CHAR` |
+| Pictures | `SCREEN` `PALETTE` `PSET` `POINT` `LINE` `FRAME` `RECT` `CIRCLE` `CHAR` |
 | Sprites | `SPRITE` `SPRITEHIT` |
 | Sound | `SOUND` |
 | Memory | `PEEK` `POKE` `DEEK` `DOKE` `SYS` `FRE` `VPEEK` `VPOKE` `VLOAD` `VMEMSET` `MEMCPYMV` `MEMCPYVM` |

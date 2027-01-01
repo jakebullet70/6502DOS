@@ -446,6 +446,24 @@ COLOR:
         jmp     TA_INK
 .endif
 
+.ifdef CONFIG_PALETTE
+; ----------------------------------------------------------------------------
+; "PALETTE" STATEMENT: PALETTE N, RGB, 0 <= N <= 255, 0 <= RGB <= $FFF
+; SETS ENTRY N OF VERA'S PALETTE TO THE COLOR $RGB. CALL 61'S palette.
+; ----------------------------------------------------------------------------
+SETPALETTE:
+        jsr     GETBYT			; X = N
+        phx
+        jsr     CHKCOM
+        jsr     FRMNUM
+        jsr     GETADR			; A = high byte, Y = low byte
+        sty     r0
+        sta     r0+1
+        plx
+        ldy     #VERA_PALETTE
+        jmp     API_VERA
+.endif
+
 .ifdef CONFIG_KEYHELD
 ; ----------------------------------------------------------------------------
 ; "KEYHELD" FUNCTION: KEYHELD(N). N = 0 GIVES THE KEYS HELD DOWN: 1 RIGHT,

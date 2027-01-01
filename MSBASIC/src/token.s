@@ -282,6 +282,9 @@ TOKEN2_ADDRESS_TABLE:
 .ifdef CONFIG_SOUND
 		keyword_addr "SOUND", SOUND
 .endif
+.ifdef CONFIG_PALETTE
+		keyword_addr "PALETTE", SETPALETTE
+.endif
 
         .segment "DUMMY"
 KW2_COUNT := <(*-DUMMY_START-KW1_COUNT)

@@ -36,6 +36,7 @@ CONFIG_PAUSE := 1 ; PAUSE jiffies statement, like SLEEP on the X16 (pause.s)
 CONFIG_SCREEN := 1 ; CLS and LOCATE by ANSI codes, COLOR by con_colour (textat.s)
 CONFIG_VERA := 1 ; VPEEK function and VPOKE statement (vera.s)
 CONFIG_SOUND := 1 ; SOUND statement on VERA's voices 0 to 3, from the IRQ hook (sound.s); needs CONFIG_VERA and CONFIG_TOKEN2
+CONFIG_PALETTE := 1 ; PALETTE statement, by call 61's palette (6502dos_extra.s); needs CONFIG_TOKEN2
 CONFIG_KEYHELD := 1 ; KEYHELD(n) function, the keys held down, by con_keys (6502dos_extra.s)
 CONFIG_JOY := 1 ; JOY(n) function, the buttons held on a game pad, by joyget (6502dos_extra.s)
 CONFIG_MOUSE := 1 ; MOUSE n statement and MOUSE(n) function, by mouse and mouseget (6502dos_extra.s)

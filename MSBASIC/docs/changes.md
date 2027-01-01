@@ -1235,3 +1235,14 @@ are allowed in this target only.
 - `HELPBAS.HLP` tells about the tune in the topic `SOUND`.
 - `sim` is byte for byte as before.
 - Bank 2 holds 14499 bytes, and 1885 bytes are free.
+
+## PALETTE (+32 bytes in 6502dos)
+
+- `PALETTE n,rgb`, under `CONFIG_PALETTE` (`6502dos_extra.s`), in `6502dos` only. It is the second keyword of the
+  second list. It sets color n, 0 to 255, to rgb, $000 to $FFF, through call 61's `palette`.
+- The contract ends at $FFF: bits 12 to 15 of rgb go to VERA, which does not use them.
+- The colors stay changed after `QUIT`.
+- No RAM.
+- `HELPBAS.HLP` has the topic `PALETTE`.
+- `sim` is byte for byte as before.
+- Bank 2 holds 14531 bytes, and 1853 bytes are free.

@@ -309,6 +309,12 @@ OPEN lf,"name"[,mode]
 :OR
 a OR b
   Bitwise OR of two numbers from -32768 to 32767. True is -1, false 0.
+:PALETTE
+PALETTE n,rgb
+  Sets color n, 0 to 255, to rgb: $000 to $FFF, one hex digit each for red,
+  green and blue. What has color n on the screen changes at once. Text and
+  COLOR use the colors 0 to 15. The colors stay changed after QUIT.
+  PALETTE 1,$F80
 :PAUSE
 PAUSE n
   Waits n+1 jiffies, 1/60 s each. PAUSE 60 waits about a second.
