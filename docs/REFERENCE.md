@@ -3376,8 +3376,9 @@ ALL | NEXT n | RECORD n  [FOR condition]
   A scope picks the records a command works on. It has at most one of ALL,
   NEXT n and RECORD n, and a FOR condition, in any order.
   ALL is every record, in the order. NEXT n is n records along the order,
-  from the current one. RECORD n is record n alone. FOR keeps the records
-  where condition, a logical, is true.
+  from the current one. RECORD n is record n alone. n is a number
+  expression, rounded down. FOR keeps the records where condition, a
+  logical, is true.
   FOR with none of ALL, NEXT and RECORD is every record.
   With no scope, LIST, LOCATE, COUNT and SUM take every record, and
   DISPLAY, REPLACE, DELETE and RECALL the current record.
@@ -3387,6 +3388,7 @@ ALL | NEXT n | RECORD n  [FOR condition]
   RECORD n with n not a record gives Record out of range.
   A field named ALL, NEXT, RECORD, FOR or TO is read as the scope word.
   LIST NEXT 10 FOR PAID
+  LIST NEXT N
 ```
 
 ### XBASE SCREENS

@@ -19,12 +19,23 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-02, `NEXT n` and `RECORD n` of a scope in XBASE take a number expression, on the branch `xbase`. It is built, tested and committed:
+
+- `LIST NEXT N`, `DISPLAY RECORD N * 2` and `REPLACE NEXT N ...` work. n is rounded down.
+- `WHOLE_AT` in `src/bank6/XBASE.SYB` reads the number at `CURSOR`. `WHOLE_REST` calls it for `GO` and `SKIP`. `MORE_SCOPE` in
+  `src/bank6/DB_SCOPE.SYI` calls it for a scope.
+- `NEXT` with a negative n gives Number out of range, and with no n an error. `NEXT 0` is still no record.
+- 13 bytes of ROM less. Free: bank 6 132, bank 7 5521, bank 8 6. No asm.
+- `SCOPE` in `HELPXBASE.HLP` has it, and `docs/REFERENCE.md` is made anew.
+- The build: 5.57 s, outer 5.75 s, with XBASE compiled.
+- Tests in x16emu: `DBSCOPE`, `DBLOCATE`, `DBCHANGE`, `DBREPLACE`, `DBTOTAL`, `DBIXDOT` and `DBDOT` pass, 0.9 to 1.5 s. A scratch
+  test of the new forms, deleted after, gives the expected lines.
+
 On 2027-01-02, `GO n`, `GOTO n` and `SKIP n` in XBASE take a number expression, on the branch `xbase`. It is built, tested and committed:
 
 - `SKIP N`, `GO RECNO() + N` and `SKIP -N` work. n is rounded down. Text after the number is a syntax error.
 - `WHOLE_REST` in `src/bank6/XBASE.SYB` reads n without its sign, and `BACKWARD` is 1 for a negative one. 65536 or more gives
   Number out of range. `GO` alone gives Syntax error.
-- `NEXT n` and `RECORD n` of a scope still take digits only.
 - 256 bytes of ROM. Free: bank 6 157, bank 7 51, bank 8 5438. No asm.
 - `HELPXBASE.HLP` has `LOOP`, the new `EXIT`, `GO` and `SKIP`. `docs/REFERENCE.md` is made anew from it.
 - The build: 5.57 s, outer 5.73 s, with XBASE compiled.

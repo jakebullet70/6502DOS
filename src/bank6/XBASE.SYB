@@ -61,7 +61,7 @@ DIM LIST_RIGHT AS UBYTE             ' a POPUP's box ends before this column
 DIM LIST_SHOWN AS UBYTE             ' set when a POPUP shows its box, 2 for an item picked, else 1; BROWSE clears and reads it
 DIM LIST_FIELD AS UBYTE             ' the field whose POPUP shows its box whatever its value, or 0 for each POPUP on a miss
 DIM SKIP_DELETED AS UBYTE           ' 1 after SET DELETED ON
-DIM BACKWARD AS UBYTE               ' 1 when the number WHOLE_REST read is negative
+DIM BACKWARD AS UBYTE               ' 1 when the number WHOLE_AT read is negative
 DIM KEY_PRESSED AS UWORD            ' the last key WAIT_FOR_KEY read, 0 for none
 ' The field lists, 32 places each: SET FIELDS TO's from AREA * 32, and a BROWSE's own from 64.
 DIM SET_FIELD(96) AS UBYTE          ' field numbers, 0 for RECNO()
@@ -576,17 +576,12 @@ SUB EVALUATE()
   IF OPERATOR_COUNT > 0 THEN SYNTAX_ERROR()
 END SUB
 
-' The number expression that is all of REST, rounded down, without its sign: BACKWARD is 1 for
-' a negative one. Sets FAILED on an error, and for a value of 65536 or more either way.
-FUNCT WHOLE_REST() AS UWORD
+' The number expression in REST at CURSOR, rounded down, without its sign: BACKWARD is 1 for a
+' negative one. Sets FAILED on an error, and for a value of 65536 or more either way.
+FUNCT WHOLE_AT() AS UWORD
   DIM VALUE AS UWORD, NUMBER AS UWORD
-  CURSOR = 1
   EVALUATE()
   IF FAILED THEN RETURN 0
-  IF CURRENT_CHAR() <> 0
-    SYNTAX_ERROR()
-    RETURN 0
-  ENDIF
   IF VALUE_TYPE(0) <> VALUE_KIND.NUMBER
     TYPE_MISMATCH()
     RETURN 0
@@ -600,6 +595,15 @@ FUNCT WHOLE_REST() AS UWORD
   BACKWARD = ContentsAt(VALUE + 1) > 127
   NUMBER = FP.TO_LONG(VALUE)
   IF BACKWARD THEN NUMBER = 0 - NUMBER
+  RETURN NUMBER
+END FUNCT
+
+' WHOLE_AT for the expression that is all of REST. Text after it is a syntax error.
+FUNCT WHOLE_REST() AS UWORD
+  DIM NUMBER AS UWORD
+  CURSOR = 1
+  NUMBER = WHOLE_AT()
+  IF FAILED = 0 AND CURRENT_CHAR() <> 0 THEN SYNTAX_ERROR()
   RETURN NUMBER
 END FUNCT
 

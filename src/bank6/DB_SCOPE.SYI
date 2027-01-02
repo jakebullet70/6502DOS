@@ -21,8 +21,9 @@ END ENUM
 DIM SCOPE_EVERY AS ENUM.SCOPE_KIND  ' the scope's kind so far
 
 ' Reads a scope in REST from CURSOR: at most one of ALL, NEXT n and RECORD n, and a FOR
-' condition, in any order. With no ALL, NEXT or RECORD, the scope is every record when EVERY is
-' ALL_RECORDS or a FOR is given, else the current record. ALL and NEXT n follow the order. Once
+' condition, in any order. n is a number expression. With no ALL, NEXT or RECORD, the scope is
+' every record when EVERY is ALL_RECORDS or a FOR is given, else the current record. ALL and
+' NEXT n follow the order. Once
 ' done, ALL leaves the table past its last record, NEXT n at the scope's last record, or past
 ' the last when the order ends first. A FOR condition is a logical expression. A TO ends the
 ' scope, and TARGET is the character after it. Any other word ends it too, with CURSOR at the
@@ -62,11 +63,16 @@ SUB MORE_SCOPE()
       SCOPE_EVERY = SCOPE_KIND.ALL_RECORDS
     ELSEIF IS("NEXT") OR IS("RECORD")
       SCOPE_EVERY = SCOPE_KIND.RANGE
-      NUMBER = VAL(NAME_AT())
+      NUMBER = WHOLE_AT()
+      IF FAILED THEN RETURN
       IF IS("NEXT")
+        IF BACKWARD
+          OUT_OF_RANGE()
+          RETURN
+        ENDIF
         SCOPE_LEFT = NUMBER
       ELSE
-        IF NUMBER = 0 OR NUMBER > DB.RECORD_COUNT()
+        IF NUMBER = 0 OR BACKWARD OR NUMBER > DB.RECORD_COUNT()
           RECORD_ERROR()
           RETURN
         ENDIF
