@@ -19,6 +19,20 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-02, CABLE, a game like Net and Pipes in DOSBASIC, is made. It is committed:
+
+- `card/games/cable` has the game, and `card/source/basic` the source `CABLE.bas` and 3 PNG files. `docs/GAMES.md` tells how they are
+  made. GAMEKIT has its title, scores, options and about text. No asm and no ROM change, so no build.
+- The left button or Space turns a piece to the right, the right button or Enter to the left. The options are Network size, Spare turns and
+  Sound.
+- From `LOAD` to the first text 2.6 s, then 1.8 s. A new network takes 1.0, 1.9 or 3.8 s by size. A turn takes 2 frames on average, and one
+  that darkens 33 pieces 18. The light goes 4 pieces in 3 frames.
+- Seen in x16emu: 437 turns on the 3 sizes, each board, its light and its count of PCs checked by a script, and the turns given for 9
+  networks. A copy playing itself to game over, and one to a score in GAMEKIT. The mouse code with positions from a script. With key messages
+  to the window: the title, the options, turns both ways, Esc, and the shell.
+- Not seen: the mouse by hand, the sound by ear, a network solved by a person, so whether the spare turns are too many or too few, real
+  hardware.
+
 On 2027-01-02, DEFRAG, a game like SameGame in DOSBASIC, is made. It is committed:
 
 - `card/games/defrag` has the game, and `card/source/basic` the source `DEFRAG.bas` and 3 PNG files. `docs/GAMES.md` tells how they are

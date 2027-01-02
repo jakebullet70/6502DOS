@@ -1,0 +1,66 @@
+# CABLE
+
+Monday, 8 in the morning. Over the
+weekend the cleaners moved every
+desk, and every cable with it.
+
+The server hums. Nobody hears it.
+In the whole office each screen
+shows the same small red bar.
+
+They all look at you. You have a
+screwdriver, and no plan of the
+wiring. There never was one.
+
+
+# HOW TO PLAY
+
+Left button    turn right
+Right button   turn left
+
+Arrows         move the frame
+Space          turn right
+Enter          turn left
+Esc            leave the game
+
+Turn the pieces of cable until each
+PC has a way to the orange server.
+A cable with a way to it lights up,
+and a PC that is online smiles.
+
+Each turn counts. Half a turn is two
+of them. With all PCs online you get
+the next network, and there you have
+fewer spare turns. With no turn left
+the game is over.
+
+
+# HINTS
+
+Begin at the edge: no cable leads
+out of the board. Two PCs side by
+side never belong to each other.
+
+The server turns too.
+
+
+# POINTS
+
+Each PC online         10
+Each turn left         25
+
+
+# OPTIONS
+
+Size    30, 64 or 120 pieces
+Spare   turns beyond those needed
+Sound   on or off
+
+
+# ABOUT
+
+Made for the Commander X16.
+Runs on 6502DOS.
+Written in BASIC. The title, the
+scores and the options are those of
+GAMEKIT, which any game can use.

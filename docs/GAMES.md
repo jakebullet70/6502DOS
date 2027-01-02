@@ -58,6 +58,22 @@ few enough blocks left leads to the next one, where fewer may stay.
   with 5. Each disk after it allows 15% less.
 - The name has not been looked up.
 
+CABLE, in DOSBASIC, is a game like Net and Pipes: each click turns a piece of cable, and the pieces with a way to the server light up. With
+all PCs online the next network comes, with fewer spare turns. With no turn left the game is over.
+
+- `C:\games\cable` has the starter `CABLE.BAS` and the game `CABLE-GAME.BAS`. The source is `card/source/basic/CABLE.bas`, and
+  `tools/bascut.py` makes the game from it.
+- The screen is a layer of tiles with a copy in RAM, as in DEFRAG. To make the art from its PNG:
+  `python tools/png2bmx.py card/source/basic/CABLE-GAME.PNG card/games/cable/CABLE-ART.BIN --tiles`.
+- The pieces in the PNG have one drawing each. The program has two sets of 14 colors for them, one dark and one lit, and a piece changes its
+  set when it lights up. A color added to the PNG or taken out changes the order of both sets, and the white of the pointer, color 31.
+- The tiles from 304 are the pieces and those from 320 the server, each plus its exits: 1 up, 2 right, 4 down, 8 left.
+- Each lit piece keeps which piece it has its light from, in the columns of the copy that the screen does not show. A turn darkens only the
+  pieces that had their light through it. This needs a board of at most 12 columns, an even number, and at most 10 rows.
+- A network is a tree without loops, and no piece has 4 exits. `DN` in `OPTIONS` is the spare turns of the first network, as a part of the
+  turns needed: 1, 0.6 or 0.3. Each network after it has 30% fewer.
+- The name has not been looked up.
+
 ## The shared program
 
 `C:\games\GAMEKIT.COM`, source `src/utils/gamekit/GAMEKIT.SYB`, has the screens that all games share. It shows

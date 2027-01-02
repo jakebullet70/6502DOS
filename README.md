@@ -186,6 +186,7 @@ XBASE, and `HELPSYSBAS` covers SysBAS.
 | `C:\games\chompjr` | CHOMP JR, a maze game in BASIC, and the demo of how a BASIC program calls `GAMEKIT`. See below |
 | `C:\games\badsector` | BAD SECTOR, a game like Minesweeper in BASIC, with mouse or keys |
 | `C:\games\defrag` | DEFRAG, a game like SameGame in BASIC, with mouse or keys |
+| `C:\games\cable` | CABLE, a game like Net and Pipes in BASIC, with mouse or keys |
 | `C:\apps` | Empty, for your programs |
 
 ### A BASIC game with GAMEKIT
