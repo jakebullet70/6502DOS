@@ -19,6 +19,19 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-02, XBASE has `LOOP`, and `EXIT` leaves a loop, on the branch `xbase`. It is built, tested and committed:
+
+- `LOOP` goes back to the `DO WHILE` of the innermost loop running in the file, as `ENDDO` does. Without one it does nothing.
+- `EXIT` in a loop goes on after its `ENDDO`. At the prompt, and in a file or a `PROC` with no loop of its own, it is still `QUIT`.
+- `POP_LOOP`, `SKIP_LOOP`, `DO_EXIT` and `DO_QUIT` in `src/bank6/DB_DO.SYI` have it. Tab completes `LOOP`. No asm.
+- **Trap.** `LOOP` is a command word now, so `LOOP = 1` no longer stores a variable. `STORE 1 TO LOOP` does.
+- 21 bytes of ROM. Free: bank 6 59, bank 7 456, bank 8 5387. The ROM and `card/sys/xbase/XBASE.STR` go together.
+- The build: 7.84 s, outer 8.03 s, with XBASE compiled.
+- Tests in x16emu: `DBDO` passes, 1.6 s. A scratch test, deleted after, gives the expected lines: `LOOP` and `EXIT` in nested loops,
+  20 loops left by `EXIT`, a loop in a `PROC`, a file with loops called from a loop, and `EXIT` at the prompt and in a `PROC` with no loop.
+  The other XBASE tests were not run.
+- `HELPXBASE.HLP`, `docs/DB.PLAN.md`, `docs/GUIDE.md` and F26 of `docs/TODO.md` do not have it yet.
+
 On 2027-01-02, Alt-X in XT runs `.SCOM` and `.CMD` files as well as `.COM`. It is built and committed:
 
 - `RUN_PROGRAM_KEY` in `src/utils/xt/XTRUN.SYI` has it. A `.CMD` file runs as `C:\sys\ROMSHELL.COM -C RUN "NAME.CMD" parameters`, from its

@@ -1,5 +1,5 @@
 ' DB_DO.SYI -- the command files of XBASE.SYB: DO, RETURN, CANCEL, IF, ELSE, ENDIF, DO WHILE,
-' ENDDO, PROC, ENDPROC, GOSUB, ON KEY, ACCEPT, INPUT, WAIT and MODIFY COMMAND. XBASE.SYB includes it after DB_INDEX.SYI. A command file is under 64 KB.
+' ENDDO, LOOP, EXIT, PROC, ENDPROC, GOSUB, ON KEY, ACCEPT, INPUT, WAIT and MODIFY COMMAND. XBASE.SYB includes it after DB_INDEX.SYI. A command file is under 64 KB.
 
 CONST DO_LIMIT AS UBYTE = 8
 DIM DO_DEPTH AS UBYTE               ' the command files running, 0 at the prompt
@@ -213,8 +213,7 @@ END FUNCT
 SUB DO_WHILE()
   IF AT_PROMPT() THEN RETURN
   IF TEST_CONDITION() = 0
-    SKIP_DEPTH = 1
-    SKIP_MODE = SKIP_KIND.LOOP_LINES
+    SKIP_LOOP()
     RETURN
   ENDIF
   IF FAILED THEN RETURN
@@ -252,14 +251,42 @@ SUB GO_TO_LINE(SPOT AS UWORD, LINE_NUMBER AS UWORD)
   DO_LINE = LINE_NUMBER
 END SUB
 
-' ENDDO: goes back to the DO WHILE of the innermost loop running in this file. Without one it does
-' nothing.
-SUB END_LOOP()
-  IF DO_DEPTH = 0 THEN RETURN
-  IF LOOP_DEPTH = CALLER_LOOPS(DO_DEPTH - 1) THEN RETURN
-  IF LOOP_IS_GOSUB(LOOP_DEPTH - 1) THEN RETURN
+' Skips the lines from the next one up to the ENDDO of the loop they are in.
+SUB SKIP_LOOP()
+  SKIP_DEPTH = 1
+  SKIP_MODE = SKIP_KIND.LOOP_LINES
+END SUB
+
+' Drops the innermost loop running in this file, and returns 1. Returns 0 at the prompt, and with
+' no loop since the file's start or its innermost GOSUB. The loop's place stays at LOOP_DEPTH.
+FUNCT POP_LOOP() AS UBYTE
+  IF DO_DEPTH = 0 THEN RETURN 0
+  IF LOOP_DEPTH = CALLER_LOOPS(DO_DEPTH - 1) THEN RETURN 0
+  IF LOOP_IS_GOSUB(LOOP_DEPTH - 1) THEN RETURN 0
   LOOP_DEPTH = LOOP_DEPTH - 1
-  GO_TO_LINE(LOOP_SPOT(LOOP_DEPTH), LOOP_LINE(LOOP_DEPTH) - 1)
+  RETURN 1
+END FUNCT
+
+' ENDDO or LOOP: goes back to the DO WHILE of the innermost loop running in this file. Without one
+' it does nothing.
+SUB END_LOOP()
+  IF POP_LOOP() THEN GO_TO_LINE(LOOP_SPOT(LOOP_DEPTH), LOOP_LINE(LOOP_DEPTH) - 1)
+END SUB
+
+' QUIT: ends XBASE.
+SUB DO_QUIT()
+  SAVE_HISTORY()
+  RUNNING = 0
+END SUB
+
+' EXIT: leaves the innermost loop running in this file, and the lines after its ENDDO run. Without
+' one it is QUIT.
+SUB DO_EXIT()
+  IF POP_LOOP()
+    SKIP_LOOP()
+  ELSE
+    DO_QUIT()
+  ENDIF
 END SUB
 
 ' PROC name: a line that runs skips to its ENDPROC, so a PROC runs only by GOSUB. A PROC is not
