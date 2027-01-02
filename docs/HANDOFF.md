@@ -19,6 +19,15 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-02, Tab on the first word of the prompt gives runnable files first. The user tested it. It is committed:
+
+- The order is the built-in statements, the `.SCOM`, `.COM` and `.CMD` files of the directory, its other files and directories, then the
+  programs on `PATH$`. It holds for a word with a directory part and for an empty line too. Later words are as before.
+- `RUN_RANK`, `TAKE_FILES`, `FIND_MATCH` and `COMPLETE_WORD` in `src/bas/CMDSHELL.SYI` have it. No asm.
+- 19 bytes of bank 3, 5 bytes free, and 105 of bank 4, 13703 free. 2 bytes of the shell's RAM.
+- The build: 4.37 s, outer 4.54 s, with the shell compiled.
+- "Tab completion" in `docs/PLAN.md` and the Tab text in `src/dos/HELP.HLP` have the old order.
+
 On 2027-01-02, CABLE, a game like Net and Pipes in DOSBASIC, is made. It is committed:
 
 - `card/games/cable` has the game, and `card/source/basic` the source `CABLE.bas` and 3 PNG files. `docs/GAMES.md` tells how they are

@@ -107,11 +107,14 @@ DIM SKIP_DEPTH AS UBYTE
 ' Tab at the prompt. COMPLETE_TEXT is the line as the last Tab left it. COMPLETE_STEM is the word Tab completes, from position
 ' COMPLETE_START of the line; COMPLETE_START is 0 before the first Tab of a line.
 ' COMPLETE_COMMAND is 1 when the word is a first word with no directory part and no dot.
+' COMPLETE_FIRST is 1 when the word is a first word of any kind.
 ' COMPLETE_FOLDERS is 1 when the first word is CD, CHDIR, RD or RMDIR.
 ' COMPLETE_INDEX is the match on show, from 0, or 255 for none.
 DIM COMPLETE_TEXT AS STRING * 128, COMPLETE_STEM AS STRING * 128
 DIM COMPLETE_START AS UBYTE, COMPLETE_COMMAND AS UBYTE, COMPLETE_FOLDERS AS UBYTE
-DIM COMPLETE_INDEX AS UBYTE
+DIM COMPLETE_INDEX AS UBYTE, COMPLETE_FIRST AS UBYTE
+' The RUN_RANK of the names TAKE_FILES takes, or 0 for every name.
+DIM MATCH_RANK AS UBYTE
 ' The last HISTORY_SIZE lines typed at the prompt, for CON_PROMPT: records of 128 bytes, oldest
 ' first. LINE_SHOWN is 1 when the line CON_PROMPT returned is still on screen.
 CONST HISTORY_SIZE AS UBYTE = 8
@@ -1853,10 +1856,22 @@ FUNCT TAKE_MATCH() AS UBYTE
   RETURN 0
 END FUNCT
 
+' The place of MATCH_NAME in the order of a first word: 1 for a .SCOM file, 2 for .COM, 3 for .CMD,
+' in any case, and 4 for any other name. A directory has a \ on its end, so it is 4. Changes
+' NAME_TEXT.
+FUNCT RUN_RANK() AS UBYTE
+  NAME_TEXT = UCASE$(RIGHT$(MATCH_NAME, 5))
+  IF NAME_TEXT = ".SCOM" THEN RETURN 1
+  NAME_TEXT = RIGHT$(NAME_TEXT, 4)
+  IF NAME_TEXT = ".COM" THEN RETURN 2
+  IF NAME_TEXT = ".CMD" THEN RETURN 3
+  RETURN 4
+END FUNCT
+
 ' Takes each name that matches PROGRAM_PATH to TAKE_MATCH, and returns 1 when one is the match
 ' wanted. ATTRIBUTES is DOS.ATTR_DIRECTORY for files and directories, each directory with a \ on
 ' its end, or 0 for programs, each without its extension. A name that starts with . is left out,
-' and so is a file when COMPLETE_FOLDERS is 1.
+' and so is a file when COMPLETE_FOLDERS is 1, and a name of another rank when MATCH_RANK is not 0.
 FUNCT TAKE_FILES(ATTRIBUTES AS UBYTE) AS UBYTE
   DOS.FINDFIRST(PROGRAM_PATH, ATTRIBUTES)
   DO WHILE DOS.ERROR = 0
@@ -1867,6 +1882,9 @@ FUNCT TAKE_FILES(ATTRIBUTES AS UBYTE) AS UBYTE
     ELSEIF COMPLETE_FOLDERS
       ' A file: the . makes the test below leave it out.
       MATCH_NAME = "."
+    ENDIF
+    IF MATCH_RANK
+      IF RUN_RANK() <> MATCH_RANK THEN MATCH_NAME = "."
     ENDIF
     IF ASC(MATCH_NAME) <> 46
       IF TAKE_MATCH() THEN RETURN 1
@@ -1879,7 +1897,8 @@ END FUNCT
 ' Puts match MATCH_WANTED of COMPLETE_STEM in MATCH_NAME, and returns 1. The matches are the
 ' built-in statements when COMPLETE_COMMAND is 1, then the files and directories, or only the
 ' directories when COMPLETE_FOLDERS is 1, then the .SCOM,
-' .COM and .CMD programs on PATH$ when COMPLETE_COMMAND is 1. Returns 0 when there are not that
+' .COM and .CMD programs on PATH$ when COMPLETE_COMMAND is 1. When COMPLETE_FIRST is 1, the .SCOM,
+' .COM and .CMD files come before the other files and directories. Returns 0 when there are not that
 ' many, with their count in MATCH_SEEN.
 FUNCT FIND_MATCH() AS UBYTE
   DIM POSITION AS UBYTE, FINISH AS UBYTE
@@ -1900,7 +1919,14 @@ FUNCT FIND_MATCH() AS UBYTE
   IF INSTR(COMPLETE_STEM, ".", DIRECTORY_LENGTH(COMPLETE_STEM) + 1) = 0
     PROGRAM_PATH = PROGRAM_PATH + ".*"
   ENDIF
-  IF TAKE_FILES(DOS.ATTR_DIRECTORY) THEN RETURN 1
+  ' A first word takes ranks 1 to 4 in turn, any other word every name at once.
+  MATCH_RANK = COMPLETE_FIRST
+  DO
+    IF TAKE_FILES(DOS.ATTR_DIRECTORY) THEN RETURN 1
+    IF MATCH_RANK = 0 OR MATCH_RANK = 4 THEN EXIT DO
+    MATCH_RANK = MATCH_RANK + 1
+  LOOP
+  MATCH_RANK = 0
   IF COMPLETE_COMMAND
     START_PATH()
     DO WHILE NEXT_DIRECTORY()
@@ -1938,10 +1964,12 @@ SUB COMPLETE_WORD()
     IF CURRENT_CHAR() = 34 THEN CURSOR = CURSOR + 1
     COMPLETE_STEM = MID$(LINE_TEXT, CURSOR)
     COMPLETE_COMMAND = 0
+    COMPLETE_FIRST = 0
     COMPLETE_FOLDERS = 0
     CURSOR = 1
     SKIP_SPACES()
     IF CURSOR = COMPLETE_START
+      COMPLETE_FIRST = 1
       IF COMPLETE_STEM <> "" AND INSTR(COMPLETE_STEM, ".") = 0
         IF DIRECTORY_LENGTH(COMPLETE_STEM) = 0 THEN COMPLETE_COMMAND = 1
       ENDIF
