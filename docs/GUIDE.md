@@ -927,7 +927,8 @@ DO REPORT
 | `IF`, `ELSE`, `ENDIF` | Decide |
 | `DO WHILE`, `ENDDO` | Repeat |
 | `DO CASE`, `CASE`, `OTHERWISE`, `ENDCASE` | Run the lines of the first `CASE` that is true |
-| `DO NAME` | Runs another command file |
+| `DO NAME` | Runs another command file, or the `PROCEDURE` of that name in this one |
+| `DO NAME WITH 5, "Ann"` | Runs it with values. `PARAMETERS N, WHO` as its first line names them. |
 | `RETURN` | Ends this one |
 
 An error stops the file, and shows the line and its number.
@@ -1316,7 +1317,7 @@ COPY C:\startup.old C:\startup.cmd
 | Settings | `SET` with `FILTER`, `DELETED`, `FIELDS`, `VALID`, `INDEX`, `PATH` or `REVERSE`; `REG` |
 | Values | `STORE` `ACCEPT` `INPUT` `RELEASE` |
 | Forms and menus | `@` `SAY` `GET` `READ` `PICTURE` `PROMPT` `MENU` `BOX` `CLEAR` `CLS` `SAVE` `RESTORE` `ON` |
-| Command files | `DO` `IF` `ELSE` `ENDIF` `ENDDO` `DOCASE` `CASE` `OTHERWISE` `ENDCASE` `PROC` `ENDPROC` `GOSUB` `RETURN` `CANCEL` `WAIT` `MODIFY` |
+| Command files | `DO` `IF` `ELSE` `ENDIF` `ENDDO` `DOCASE` `CASE` `OTHERWISE` `ENDCASE` `PROC` `PROCEDURE` `PARAMETERS` `ENDPROC` `GOSUB` `RETURN` `CANCEL` `WAIT` `MODIFY` |
 | Out of XBASE | `QUIT` `EXIT` `!` `RUN` `SHELL` `HELP` |
 
 The functions are `RECNO()` `EOF()` `BOF()` `DELETED()` `DATE()` `LASTKEY()` `LEN()` `UPPER()` `TRIM()` `VAL()` `INT()` `FILE()` `REG()`

@@ -19,6 +19,23 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-02, XBASE has `PROCEDURE`, `DO name WITH a, b` and `PARAMETERS`, on the branch `xbase`. It is built, tested and committed:
+
+- `PROCEDURE` is `PROC`. `ENDPROC` may be left out: the next `PROC` line or the file's end is a `RETURN` in a PROC that runs.
+- `DO name` runs the file `name.PRG`. In a command file, with no such file, it runs `PROC name` of that file. With neither it prints
+  `Proc not found: NAME`, without the line number, where it printed `File not found` with it.
+- `READ_ARGUMENTS` in `src/bank6/DB_DO.SYI` keeps value n of `WITH` as a memory variable named `CHR$(n)`, which `DISPLAY MEMORY` leaves out,
+  and `DO_PARAMETERS` renames it. `DROP_ARGUMENTS` in `DB_MEM.SYI` drops those not named, at the next `DO` or `GOSUB` and at the last file's end.
+- The parameters are values, not references, and are ordinary memory variables. There are no locals.
+- `PARAMETERS` is typed in full, so a variable may be named `PARAM`.
+- `DB_MEM.SYI` is included before `DB_FUNC.SYI` now. With the old order the compiler stopped with `PROGRAM TOO BIG FOR THREE ROM BANKS`,
+  though the program fits: `rb_choose` in `SYSBAS/pysyb/syb_rombank.py` first splits the SUBs in source order, and that split must fit.
+- 743 bytes of ROM. Free: bank 6 290, bank 7 2251, bank 8 152. No asm. The ROM and `card/sys/xbase/XBASE.STR` go together.
+- `HELPXBASE.HLP` has `PARAMETERS` and `PROCEDURE`. `docs/REFERENCE.md` is made anew. F26 is gone from `docs/TODO.md`.
+- The build: 5.58 s, outer 5.83 s, with XBASE compiled.
+- Tests in x16emu: `DBDO`, `DBMEM` and `DBFUNC` pass, 1.6, 1.3 and 1.1 s. `DBMOD.OUT` has the new topics in its list. A scratch test, deleted
+  after, gives the expected lines. `ON KEY` has no test and was not run.
+
 On 2027-01-02, XBASE has `DO CASE`, `CASE`, `OTHERWISE` and `ENDCASE`, on the branch `xbase`. It is built, tested and committed:
 
 - The lines after the first true `CASE` run, else those after `OTHERWISE`. DO CASEs nest, with no limit of their own.

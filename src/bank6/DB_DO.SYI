@@ -1,5 +1,5 @@
 ' DB_DO.SYI -- the command files of XBASE.SYB: DO, RETURN, CANCEL, IF, ELSE, ENDIF, DO WHILE,
-' ENDDO, LOOP, EXIT, DO CASE, CASE, OTHERWISE, ENDCASE, PROC, ENDPROC, GOSUB, ON KEY, ACCEPT, INPUT, WAIT and MODIFY COMMAND. XBASE.SYB includes it after DB_INDEX.SYI. A command file is under 64 KB.
+' ENDDO, LOOP, EXIT, DO CASE, CASE, OTHERWISE, ENDCASE, PROC, ENDPROC, GOSUB, PARAMETERS, ON KEY, ACCEPT, INPUT, WAIT and MODIFY COMMAND. XBASE.SYB includes it after DB_INDEX.SYI. A command file is under 64 KB.
 
 CONST DO_LIMIT AS UBYTE = 8
 DIM DO_DEPTH AS UBYTE               ' the command files running, 0 at the prompt
@@ -50,6 +50,7 @@ SUB END_DO()
   AHEAD_COUNT = 0
   AHEAD_INDEX = 0
   IF DO_DEPTH = 0
+    DROP_ARGUMENTS()
     BROWSE_BACK = 0
     FOR SLOT = 0 TO 9
       ContentsAt(@KEY_PROCS + SLOT * KEY_PROC_SIZE) = 0
@@ -68,7 +69,7 @@ END SUB
 ' A line ends in LF; a CR is dropped. A tab reads as a space, in quoted text too. A line that ends in a space and _ joins the next, which loses
 ' its leading spaces. A line is cut at 240 characters, joined lines counted together; a DO WHILE
 ' line is under 256 bytes, joined lines counted together. Returns 1, or 0 at the
-' end of the file, which ends the file as RETURN does. A read error is reported, and ends every
+' end of the file, which is a RETURN: in a PROC run by GOSUB or DO it goes back to the caller's line. A read error is reported, and ends every
 ' file.
 ' Trap: a comment that ends in a space and _ joins the next line to the comment.
 FUNCT READ_DO_LINE() AS UBYTE
@@ -100,7 +101,8 @@ FUNCT READ_DO_LINE() AS UBYTE
           CANCEL_DO()
           RETURN 0
         ENDIF
-        END_DO()
+        END_SKIP()
+        DO_RETURN()
         RETURN 0
       ENDIF
     ENDIF
@@ -126,9 +128,12 @@ FUNCT READ_DO_LINE() AS UBYTE
   RETURN 1
 END FUNCT
 
-' DO name: runs the command file name, with .PRG added when it has no extension. Its lines run
-' as if typed at the prompt. The file stays open while it runs. Files nest DO_LIMIT deep.
+' DO name [WITH expression, ...]: runs the command file name, with .PRG added when it has no extension. Its lines run
+' as if typed at the prompt. The file stays open while it runs. Files nest DO_LIMIT deep. In a
+' command file, a name with no file runs PROC name of that file, as GOSUB does. PARAMETERS names the
+' values of WITH.
 SUB DO_DO()
+  DIM SPLIT AS UBYTE
   IF REST = ""
     SYNTAX_ERROR()
     RETURN
@@ -143,11 +148,72 @@ SUB DO_DO()
     RETURN
   ENDIF
   REST = TRIM$(MID$(TRIM$(COMMAND_LINE), 3))
+  DROP_ARGUMENTS()
+  SPLIT = INSTR(UCASE$(REST) + " ", " WITH ")
+  IF SPLIT
+    CURSOR = SPLIT + 6
+    READ_ARGUMENTS()
+    IF FAILED THEN RETURN
+    REST = TRIM$(LEFT$(REST, SPLIT - 1))
+  ENDIF
+  WANTED_PROC = UCASE$(LEFT$(REST, 43))
   RUN_COMMAND_FILE()
 END SUB
 
+' Keeps the value of each expression of the list in REST at CURSOR, as IS_ARGUMENT tells. The
+' memory variables and these values are 64 together at most.
+SUB READ_ARGUMENTS()
+  DIM NUMBER AS UBYTE, ENDING AS UBYTE
+  NUMBER = 0
+  DO
+    EVALUATE()
+    IF FAILED THEN RETURN
+    SKIP_SPACES()
+    ENDING = CURRENT_CHAR()
+    IF ENDING <> 44 THEN ENDING = 0
+    NUMBER = NUMBER + 1
+    ASSIGN(CHR$(NUMBER), ENDING)
+    IF FAILED OR ENDING = 0 THEN RETURN
+    CURSOR = CURSOR + 1
+  LOOP
+END SUB
+
+' PARAMETERS name, name ...: gives each value of the DO ... WITH that ran this file or PROC to the
+' memory variable name, in order. It comes before any other DO or GOSUB there. Another count of
+' names than of values is an error. The variables are as any other: they stay after the RETURN,
+' and a change to one does not reach the caller's. At the prompt PARAMETERS is an error.
+SUB DO_PARAMETERS()
+  DIM COUNT AS UBYTE, NUMBER AS UBYTE, SLOT AS UWORD, NAME AS STRING * 10
+  IF AT_PROMPT() THEN RETURN
+  CURSOR = 1
+  COUNT = 1
+  DO
+    SKIP_SPACES()
+    NAME = VARIABLE_NAME()
+    SKIP_SPACES()
+    IF NAME = "" OR (CURRENT_CHAR() <> 0 AND CURRENT_CHAR() <> 44)
+      SYNTAX_ERROR()
+      RETURN
+    ENDIF
+    NUMBER = FIND_VARIABLE(CHR$(COUNT))
+    IF NUMBER = VARIABLE_LIMIT THEN EXIT DO
+    FREE_VARIABLE(FIND_VARIABLE(NAME))
+    SLOT = SLOT_AT(NUMBER)
+    ContentsAt(SLOT + 1) = LEN(NAME)
+    COPY_BYTES(SLOT + 2, @NAME + 2, LEN(NAME))
+    COUNT = COUNT + 1
+    IF CURRENT_CHAR() = 0
+      IF FIND_VARIABLE(CHR$(COUNT)) = VARIABLE_LIMIT THEN RETURN
+      EXIT DO
+    ENDIF
+    CURSOR = CURSOR + 1
+  LOOP
+  REPORT_ERROR("Wrong number of parameters")
+END SUB
+
 ' Runs the command file named in REST, with .PRG added when it has no extension. Its caller goes
-' on when it ends. An error is reported, and nothing runs.
+' on when it ends. In a command file, when REST is WANTED_PROC and has no file, it runs that PROC.
+' An error is reported, and nothing runs.
 SUB RUN_COMMAND_FILE()
   DIM HANDLE AS UBYTE, BACK AS UWORD
   IF DO_DEPTH = DO_LIMIT
@@ -160,7 +226,12 @@ SUB RUN_COMMAND_FILE()
   SYS DOS.API_OPEN
   DOS.READ_ERR_STATUS()
   IF DOS.ERROR
-    FILE_ERROR()
+    ' A name typed with an extension or a \ is a file only.
+    IF DOS.ERROR = DOS.ERR_NOT_FOUND AND DO_DEPTH <> 0 AND REST = WANTED_PROC + ".PRG" AND INSTR(REST, "\") = 0
+      CALL_PROC(0, DO_LINE + 1)
+    ELSE
+      FILE_ERROR()
+    ENDIF
     RETURN
   ENDIF
   HANDLE = DOS.REG_X
@@ -303,10 +374,15 @@ SUB DO_EXIT()
   ENDIF
 END SUB
 
-' PROC name: a line that runs skips to its ENDPROC, so a PROC runs only by GOSUB. A PROC is not
-' inside an IF, a DO WHILE or a PROC. At the prompt PROC is an error.
+' PROC name or PROCEDURE name: a line that runs skips to the next ENDPROC, or to the file's end without
+' one, so a PROC runs only by GOSUB or DO. In a PROC that runs, it is a RETURN, so the ENDPROC may be
+' left out. A PROC is not inside an IF or a DO WHILE. At the prompt PROC is an error.
 SUB DO_PROC()
   IF AT_PROMPT() THEN RETURN
+  IF PROC_FRAME() <> 255
+    DO_RETURN()
+    RETURN
+  ENDIF
   SKIP_DEPTH = 1
   SKIP_MODE = SKIP_KIND.PROC_BODY
 END SUB
@@ -316,6 +392,7 @@ END SUB
 ' every file. GOSUBs and DO WHILEs nest DO_LIMIT deep. At the prompt GOSUB is an error.
 SUB DO_GOSUB()
   IF AT_PROMPT() THEN RETURN
+  DROP_ARGUMENTS()
   NEXT_WORD()
   WANTED_PROC = TOKEN
   CALL_PROC(0, DO_LINE + 1)
@@ -370,27 +447,37 @@ END FUNCT
 ' Runs the PROC bound to PRESSED, and its ENDPROC runs the line just read again. The line is under
 ' 256 bytes, joined lines counted together.
 SUB GOSUB_KEY(PRESSED AS UWORD)
+  DROP_ARGUMENTS()
   COPY_BYTES(@WANTED_PROC + 1, BOUND_PROC(PRESSED), KEY_PROC_SIZE)
   BROWSE_BACK = DO_LINE + 1
   CALL_PROC(LINE_BYTES, DO_LINE - LINES_JOINED)
 END SUB
 
-' RETURN or ENDPROC: goes back after the innermost GOSUB running in this file, and ends the DO
-' WHILEs since it. With no GOSUB it ends the innermost command file, and its caller goes on. At
+' The place in LOOP_SPOT of the innermost GOSUB, or DO of a PROC, running in this file, or 255 for none.
+' Not for the prompt.
+FUNCT PROC_FRAME() AS UBYTE
+  DIM FRAME AS UBYTE
+  FRAME = LOOP_DEPTH
+  DO WHILE FRAME > CALLER_LOOPS(DO_DEPTH - 1)
+    FRAME = FRAME - 1
+    IF LOOP_IS_GOSUB(FRAME) THEN RETURN FRAME
+  LOOP
+  RETURN 255
+END FUNCT
+
+' RETURN or ENDPROC: goes back after the innermost GOSUB, or DO of a PROC, running in this file, and ends the DO
+' WHILEs since it. With none it ends the innermost command file, and its caller goes on. At
 ' the prompt it does nothing.
 SUB DO_RETURN()
   DIM FRAME AS UBYTE
   IF DO_DEPTH = 0 THEN RETURN
-  FRAME = LOOP_DEPTH
-  DO WHILE FRAME > CALLER_LOOPS(DO_DEPTH - 1)
-    FRAME = FRAME - 1
-    IF LOOP_IS_GOSUB(FRAME)
-      LOOP_DEPTH = FRAME
-      GO_TO_LINE(LOOP_SPOT(FRAME), LOOP_LINE(FRAME) - 1)
-      RETURN
-    ENDIF
-  LOOP
-  END_DO()
+  FRAME = PROC_FRAME()
+  IF FRAME = 255
+    END_DO()
+    RETURN
+  ENDIF
+  LOOP_DEPTH = FRAME
+  GO_TO_LINE(LOOP_SPOT(FRAME), LOOP_LINE(FRAME) - 1)
 END SUB
 
 ' Takes the line in TOKEN that SKIP_DEPTH skips, by SKIP_MODE: IF_LINES counts IF, ELSE and ENDIF,
@@ -399,7 +486,7 @@ SUB SKIP_LINE()
   IF SKIP_MODE = SKIP_KIND.PROC_BODY
     IF IS("ENDPROC") THEN END_SKIP()
   ELSEIF SKIP_MODE = SKIP_KIND.PROC_SEARCH
-    IF IS("PROC")
+    IF IS("PROCEDURE")
       NEXT_WORD()
       IF TOKEN = WANTED_PROC THEN END_SKIP()
     ENDIF

@@ -1,5 +1,5 @@
 ' DB_FUNC.SYI -- the functions of XBASE.SYB's expressions: RECNO(), DATE(), LEN(), SUBSTR() and
-' the rest. XBASE.SYB includes it after DB_EXPR.SYI, before DB_MEM.SYI.
+' the rest. XBASE.SYB includes it after DB_MEM.SYI, before READ_NAME.
 
 ' The functions. The codes start at 64, above the operators' characters.
 ' Checklist: the names of EARLY_NAMES$, then LATE_NAMES$, are in this order. COLOR_FRONT and COLOR_BACK

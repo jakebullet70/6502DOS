@@ -1,5 +1,5 @@
 ' DB_MEM.SYI -- the memory variables of XBASE.SYB: their slots and pool, ASSIGN, RELEASE and
-' DISPLAY MEMORY. XBASE.SYB includes it after DB_FUNC.SYI, before READ_NAME.
+' DISPLAY MEMORY. XBASE.SYB includes it after DB_EXPR.SYI, before DB_FUNC.SYI.
 
 ' The memory variables live in a RAM bank of their own, selected at $A000 while DB runs; the
 ' DB library and the DOS calls keep $00. Variable N, 0 to 63, is 16 bytes at VARIABLE_SLOTS +
@@ -57,6 +57,30 @@ SUB DROP_VALUE(NUMBER AS UBYTE)
     OTHER = SLOT_AT(NUMBER) + 12
     MOVED = ContentsAtW(OTHER)
     IF MOVED > VALUE THEN ContentsAtW(OTHER) = MOVED - SIZE
+  NEXT
+END SUB
+
+' Drops variable NUMBER, its value and its name. VARIABLE_LIMIT does nothing.
+SUB FREE_VARIABLE(NUMBER AS UBYTE)
+  IF NUMBER = VARIABLE_LIMIT THEN RETURN
+  DROP_VALUE(NUMBER)
+  ContentsAt(SLOT_AT(NUMBER) + 1) = 0
+END SUB
+
+' 1 when slot NUMBER holds a value of DO ... WITH that no PARAMETERS has named. Value n has the
+' 1-character name CHR$(n), which no typed name can be: names start with a letter.
+FUNCT IS_ARGUMENT(NUMBER AS UBYTE) AS UBYTE
+  DIM SLOT AS UWORD
+  SLOT = SLOT_AT(NUMBER)
+  IF ContentsAt(SLOT + 1) = 0 THEN RETURN 0
+  RETURN ContentsAt(SLOT + 2) < 65
+END FUNCT
+
+' Drops the values of DO ... WITH that no PARAMETERS has named.
+SUB DROP_ARGUMENTS()
+  DIM NUMBER AS UBYTE
+  FOR NUMBER = 0 TO VARIABLE_LIMIT - 1
+    IF IS_ARGUMENT(NUMBER) THEN FREE_VARIABLE(NUMBER)
   NEXT
 END SUB
 
@@ -135,8 +159,7 @@ SUB DO_RELEASE()
       REPORT_ERROR("Variable not found")
       RETURN
     ENDIF
-    DROP_VALUE(NUMBER)
-    ContentsAt(SLOT_AT(NUMBER) + 1) = 0
+    FREE_VARIABLE(NUMBER)
     SKIP_SPACES()
     IF CURRENT_CHAR() = 0 THEN RETURN
     IF CURRENT_CHAR() <> 44
@@ -155,7 +178,7 @@ SUB SHOW_MEMORY()
   COUNT = 0
   FOR NUMBER = 0 TO VARIABLE_LIMIT - 1
     SLOT = SLOT_AT(NUMBER)
-    IF ContentsAt(SLOT + 1) <> 0
+    IF ContentsAt(SLOT + 1) <> 0 AND IS_ARGUMENT(NUMBER) = 0
       PRINT STR.PADR(StringAt(SLOT), 11); MID$("NCL", ContentsAt(SLOT) + 1, 1); " ";
       VALUE_COUNT = 0
       TEXT_BUFFER = ""
