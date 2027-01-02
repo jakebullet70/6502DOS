@@ -19,6 +19,13 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-02, Alt-X in XT runs `.SCOM` and `.CMD` files as well as `.COM`. It is built and committed:
+
+- `RUN_PROGRAM_KEY` in `src/utils/xt/XTRUN.SYI` has it. A `.CMD` file runs as `C:\sys\ROMSHELL.COM -C RUN "NAME.CMD" parameters`, from its
+  folder. **Trap.** The shell gives a syntax error for a line that starts with a quote, so a quoted name needs `RUN`.
+- `XT.HLP` and the comment in `XT.SYB` name the three. `XT.COM` is 242 bytes longer. No asm and no ROM change.
+- The build: 4.98 s, outer 5.18 s, with XT compiled.
+
 On 2027-01-02, Tab on the first word of the prompt gives runnable files first. The user tested it. It is committed:
 
 - The order is the built-in statements, the `.SCOM`, `.COM` and `.CMD` files of the directory, its other files and directories, then the

@@ -28,7 +28,7 @@
 ' --     M                     moves the file to a folder
 ' --     V                     runs VIEW on the file
 ' --     E                     runs TED on the file
-' --     Alt-X                 asks for parameters and runs the .COM file from its folder
+' --     Alt-X                 asks for parameters and runs the .COM, .SCOM or .CMD file from its folder
 ' --   Anywhere:
 ' --     F1      runs VIEW on XT.HLP, beside XT.COM
 ' --     A       shows the DOS version, the free RAM banks and the free space of C:

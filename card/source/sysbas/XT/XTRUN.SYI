@@ -109,18 +109,26 @@ SUB GO_TO_SELECTED()
   DOS.SETDRIVE(DOS.DRIVE_C)
 END SUB
 
-' Acts on Alt-X: asks for the parameters, runs the highlighted .COM file from its folder, and waits
-' for a key so that what it printed can be read. The file window holds a row.
+' Acts on Alt-X: asks for the parameters, runs the highlighted .COM, .SCOM or .CMD file from its
+' folder, and waits for a key so that what it printed can be read. The file window holds a row. The
+' shell runs a .CMD file, with its RUN statement, which takes a name in quotes.
 SUB RUN_PROGRAM_KEY()
+  DIM EXTENSION AS STRING * 5
   LOAD_ROW_NAME(FILE_CURSOR)
-  IF UCASE$(RIGHT$(ROW_NAME, 4)) <> ".COM" THEN
-    TELL("RUN:", "Only a .COM file runs")
+  EXTENSION = UCASE$(RIGHT$(ROW_NAME, 5))
+  IF EXTENSION <> ".SCOM" THEN EXTENSION = RIGHT$(EXTENSION, 4)
+  IF EXTENSION <> ".COM" AND EXTENSION <> ".SCOM" AND EXTENSION <> ".CMD" THEN
+    TELL("RUN:", "Only .COM, .SCOM and .CMD run")
     RETURN
   END IF
   RUN_TEXT = ""
   IF ASK_TEXT("RUN:", "Parameters for " + ROW_NAME, RUN_TEXT, RUN_WIDTH, "RUN") = 0 THEN RETURN
   GO_TO_SELECTED()
-  RUN_CHILD(FOLDER_PATH + ROW_NAME, " " + RUN_TEXT)
+  IF EXTENSION = ".CMD" THEN
+    RUN_CHILD("C:\sys\ROMSHELL.COM", " -C RUN " + CHR$(QUOTE_CODE) + ROW_NAME + CHR$(QUOTE_CODE) + " " + RUN_TEXT)
+  ELSE
+    RUN_CHILD(FOLDER_PATH + ROW_NAME, " " + RUN_TEXT)
+  END IF
   IF CHILD_ERROR = 0 THEN WAIT_UNDER_CHILD()
   SHOW_CHILD_END("RUN:")
 END SUB

@@ -45,7 +45,8 @@
    R           Rename the file. * and ? in the new name take from the old one.
    D           Delete the file, after a prompt
    Enter, Esc  Move to the tree
-   Alt-X       Ask for parameters, and run the .COM file from its folder.
+   Alt-X       Ask for parameters, and run the .COM, .SCOM or .CMD file from its
+               folder.
                A key returns to XT.
 
 ------------------------------------------------------------------------------
