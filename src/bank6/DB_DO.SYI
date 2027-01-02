@@ -1,5 +1,5 @@
 ' DB_DO.SYI -- the command files of XBASE.SYB: DO, RETURN, CANCEL, IF, ELSE, ENDIF, DO WHILE,
-' ENDDO, LOOP, EXIT, PROC, ENDPROC, GOSUB, ON KEY, ACCEPT, INPUT, WAIT and MODIFY COMMAND. XBASE.SYB includes it after DB_INDEX.SYI. A command file is under 64 KB.
+' ENDDO, LOOP, EXIT, DO CASE, CASE, OTHERWISE, ENDCASE, PROC, ENDPROC, GOSUB, ON KEY, ACCEPT, INPUT, WAIT and MODIFY COMMAND. XBASE.SYB includes it after DB_INDEX.SYI. A command file is under 64 KB.
 
 CONST DO_LIMIT AS UBYTE = 8
 DIM DO_DEPTH AS UBYTE               ' the command files running, 0 at the prompt
@@ -13,11 +13,13 @@ DIM AHEAD_COUNT AS UBYTE
 DIM AHEAD_INDEX AS UBYTE
 DIM LINE_BYTES AS UBYTE            ' the bytes of the line READ_DO_LINE read, with its CR and LF
 DIM LINES_JOINED AS UBYTE          ' the lines READ_DO_LINE joined to its first
-' The IFs open in the lines being skipped, 0 when lines run. An IF has at most one ELSE.
+' The IFs, loops or DO CASEs open in the lines being skipped, 0 when lines run. An IF has at most one
+' ELSE.
 DIM SKIP_DEPTH AS UBYTE
-' What the lines being skipped look for. IF_LINES and LOOP_LINES count in SKIP_DEPTH.
+' What the lines being skipped look for. All but the PROC ones count in SKIP_DEPTH. CASE_SEARCH looks
+' for the CASE to run, and CASE_REST for the ENDCASE.
 ENUM SKIP_KIND
-  IF_LINES, LOOP_LINES, PROC_BODY, PROC_SEARCH
+  IF_LINES, LOOP_LINES, PROC_BODY, PROC_SEARCH, CASE_SEARCH, CASE_REST
 END ENUM
 DIM SKIP_MODE AS UBYTE             ' a SKIP_KIND
 DIM WANTED_PROC AS STRING * 43     ' the name PROC_SEARCH looks for, as TOKEN holds it
@@ -134,6 +136,10 @@ SUB DO_DO()
   NEXT_WORD()
   IF IS("WHILE")
     DO_WHILE()
+    RETURN
+  ENDIF
+  IF TOKEN = "CASE"
+    IF AT_PROMPT() = 0 THEN SKIP_CASES(SKIP_KIND.CASE_SEARCH)
     RETURN
   ENDIF
   REST = TRIM$(MID$(TRIM$(COMMAND_LINE), 3))
@@ -255,6 +261,14 @@ END SUB
 SUB SKIP_LOOP()
   SKIP_DEPTH = 1
   SKIP_MODE = SKIP_KIND.LOOP_LINES
+END SUB
+
+' Skips the lines from the next one. DO CASE takes CASE_SEARCH, to run the lines after the first CASE
+' that is true, or after OTHERWISE. A CASE or OTHERWISE that runs ends the lines before it, and
+' takes CASE_REST, to go on after the ENDCASE.
+SUB SKIP_CASES(KIND AS UBYTE)
+  SKIP_DEPTH = 1
+  SKIP_MODE = KIND
 END SUB
 
 ' Drops the innermost loop running in this file, and returns 1. Returns 0 at the prompt, and with
@@ -380,7 +394,7 @@ SUB DO_RETURN()
 END SUB
 
 ' Takes the line in TOKEN that SKIP_DEPTH skips, by SKIP_MODE: IF_LINES counts IF, ELSE and ENDIF,
-' LOOP_LINES counts DO WHILE and ENDDO, PROC_BODY ends at ENDPROC and PROC_SEARCH at PROC WANTED_PROC.
+' LOOP_LINES counts DO WHILE and ENDDO, CASE_SEARCH and CASE_REST count DO CASE and ENDCASE, PROC_BODY ends at ENDPROC and PROC_SEARCH at PROC WANTED_PROC.
 SUB SKIP_LINE()
   IF SKIP_MODE = SKIP_KIND.PROC_BODY
     IF IS("ENDPROC") THEN END_SKIP()
@@ -396,6 +410,23 @@ SUB SKIP_LINE()
     ELSEIF IS("ENDDO")
       SKIP_DEPTH = SKIP_DEPTH - 1
       IF SKIP_DEPTH = 0 THEN SKIP_MODE = SKIP_KIND.IF_LINES
+    ENDIF
+  ELSEIF SKIP_MODE >= SKIP_KIND.CASE_SEARCH
+    IF TOKEN = "DO"
+      NEXT_WORD()
+      IF TOKEN = "CASE" THEN SKIP_DEPTH = SKIP_DEPTH + 1
+    ELSEIF IS("ENDCASE")
+      SKIP_DEPTH = SKIP_DEPTH - 1
+      IF SKIP_DEPTH = 0 THEN SKIP_MODE = SKIP_KIND.IF_LINES
+    ELSEIF SKIP_MODE = SKIP_KIND.CASE_SEARCH AND SKIP_DEPTH = 1
+      IF TOKEN = "OTHERWISE"
+        END_SKIP()
+      ELSEIF TOKEN = "CASE"
+        ' A line skipped keeps its &name, and this condition is evaluated.
+        IF INSTR(REST, "&") <> 0 THEN EXPAND_MACROS()
+        IF FAILED THEN RETURN
+        IF TEST_CONDITION() THEN END_SKIP()
+      ENDIF
     ENDIF
   ELSEIF TOKEN = "IF"
     SKIP_DEPTH = SKIP_DEPTH + 1

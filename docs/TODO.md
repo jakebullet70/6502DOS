@@ -376,7 +376,7 @@ EDIT, from `docs/EDIT.PLAN.md`; only E1 is built.
 
 XBASE.
 
-- F26. First to be met: no `PROCEDURE` spelling, no `DO CASE`, no `DO ... WITH`.
+- F26. First to be met: no `PROCEDURE` spelling, no `DO ... WITH`.
 - F27. Dates: no check on a `D` field, no `CTOD`, `DTOC`, `YEAR`, `MONTH`, `DAY`, no date
   arithmetic.
 - F28. Commands: `REPORT`, `SORT`, `AVERAGE`, `TOTAL`, `SET RELATION`, `SET TALK`,

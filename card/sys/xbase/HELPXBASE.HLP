@@ -147,6 +147,10 @@ BROWSE [FIELDS list] [@ row, column TO row, column] [DOUBLE]
 CANCEL
   Ends every command file running. DB goes back to the dot prompt. At the
   prompt CANCEL does nothing.
+:CASE
+CASE condition
+  Starts the lines of a DO CASE that run when condition is the first true
+  one. HELPXBASE DOCASE gives DO CASE.
 :CENTER
 CENTER(text, width)
   text with spaces each side, width characters in all. An odd space goes
@@ -285,7 +289,7 @@ DISPLAY [scope] | DISPLAY STRUCTURE | DISPLAY MEMORY
   and the bytes free.
   DISP STRU
 :DO
-DO file | DO WHILE condition
+DO file | DO WHILE condition | DO CASE
   DO file runs the command file, with .PRG added when it has no extension.
   Its lines run as if typed at the prompt. The end of the file, or RETURN,
   goes back to the caller. Command files nest 8 deep.
@@ -308,6 +312,26 @@ DO file | DO WHILE condition
     ? N
   ENDDO
   This prints 1, 3 and 4.
+  HELPXBASE DOCASE gives DO CASE.
+:DOCASE
+DO CASE
+  In a command file, runs the lines after the first CASE whose condition is
+  true, up to the next CASE, OTHERWISE or ENDCASE, and goes on after the
+  ENDCASE. When none is true the lines after OTHERWISE run, or none without
+  an OTHERWISE. The conditions after the true one are not evaluated.
+  OTHERWISE comes after every CASE, and is typed whole. DO CASEs nest. Lines
+  between DO CASE and the first CASE do not run.
+  condition is a logical; any other value gives Type mismatch.
+  At the prompt DO CASE gives Only in a command file, and CASE, OTHERWISE
+  and ENDCASE do nothing.
+  DO CASE
+  CASE AGE < 13
+    ? "Child"
+  CASE AGE < 20
+    ? "Teen"
+  OTHERWISE
+    ? "Adult"
+  ENDCASE
 :EDIT
 EDIT
   Prints "Record n", then each field of the current record by name with its
@@ -321,6 +345,9 @@ EDIT
 ELSE
   Starts the lines of an IF that run when its condition is false. HELPXBASE IF
   gives IF.
+:ENDCASE
+ENDCASE
+  Ends the lines of a DO CASE. HELPXBASE DOCASE gives DO CASE.
 :ENDDO
 ENDDO
   Ends the lines of a DO WHILE, and goes back to the innermost DO WHILE
@@ -536,8 +563,9 @@ LTRIM(text)
   too. The text put in is not expanded again.
   An error shows the line expanded. The history keeps it as typed. A line
   past 240 characters gives Text too long and runs nothing.
-  Lines an IF or a DO WHILE skips are not expanded, so a macro there that
-  gives IF, ENDIF, DO WHILE or ENDDO is not counted.
+  Lines an IF, a DO WHILE or a DO CASE skips are not expanded, so a macro
+  there that gives IF, ENDIF, DO WHILE, ENDDO, DO CASE or ENDCASE is not
+  counted. The condition of a CASE that is tested is expanded.
   STORE "PEOPLE" TO F
   USE &F
   ? "&F..DB"
@@ -624,6 +652,10 @@ ON KEY Fn GOSUB name | ON KEY Fn
   A division by 0 gives Division by zero. A number too large gives Number
   out of range.
   ? INSTR(NAME, "SMI") > 0 .AND. AGE >= 21
+:OTHERWISE
+OTHERWISE
+  Starts the lines of a DO CASE that run when no CASE is true. HELPXBASE
+  DOCASE gives DO CASE.
 :PACK
 PACK
   Removes the deleted records and prints "n records left". The first record
@@ -674,8 +706,8 @@ PROC name
     USE PEOPLE
   ENDPROC
 :PROGRAMS
-DO IF ELSE ENDIF DO WHILE ENDDO LOOP EXIT RETURN CANCEL ACCEPT INPUT WAIT
-MODIFY ! PROC ENDPROC GOSUB ON
+DO IF ELSE ENDIF DO WHILE ENDDO LOOP EXIT DO CASE CASE OTHERWISE ENDCASE
+RETURN CANCEL ACCEPT INPUT WAIT MODIFY ! PROC ENDPROC GOSUB ON
   A command file is a text file with the extension .PRG, under 64 KB. DO
   runs it, and MODIFY COMMAND edits it. Its lines run as if typed at the
   prompt.

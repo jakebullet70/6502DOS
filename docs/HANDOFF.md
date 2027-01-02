@@ -19,6 +19,20 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-02, XBASE has `DO CASE`, `CASE`, `OTHERWISE` and `ENDCASE`, on the branch `xbase`. It is built, tested and committed:
+
+- The lines after the first true `CASE` run, else those after `OTHERWISE`. DO CASEs nest, with no limit of their own.
+- `SKIP_CASES` in `src/bank6/DB_DO.SYI` starts the skipping, and `SKIP_LINE` does it, by `CASE_SEARCH` and `CASE_REST`. The
+  condition of a `CASE` that is tested has its `&name` expanded.
+- `OTHERWISE` is typed in full, so a variable may be named `OTHER`. `CASE` is a command word now: a variable of that name needs `STORE`.
+- `LONG_LIST$` in `src/bank6/XBASE.SYB` is `LONGER$` now. Its line has 251 characters, and the compiler refuses 254, so one more word
+  there needs a second list.
+- 528 bytes of ROM. Free: bank 6 4, bank 7 3220, bank 8 212. No asm. The ROM and `card/sys/xbase/XBASE.STR` go together.
+- `HELPXBASE.HLP` has `DOCASE`, `CASE`, `OTHERWISE` and `ENDCASE`. Tab at the prompt gives the three words. `docs/REFERENCE.md` is made anew.
+- The build: 5.64 s, outer 5.83 s, with XBASE compiled.
+- Tests in x16emu: `DBDO` and `DBDOT` pass, 1.6 and 0.9 s. `DBMOD.OUT` has the new topics in its list. A scratch test, deleted after,
+  gives the expected lines: nesting, `LOOP`, `EXIT`, `GOSUB` and `RETURN` in a CASE, macros and the errors.
+
 On 2027-01-02, XBASE has `<>`, `??`, 17 more functions, and `COLORFG` and `COLORBG`, on the branch `xbase`. It is built, tested and committed:
 
 - `<>` is `#`. `??` prints as `?` does, with no line end.

@@ -926,6 +926,7 @@ DO REPORT
 | `ACCEPT "Name? " TO WHO` | Asks for a text. `INPUT` asks for a number. |
 | `IF`, `ELSE`, `ENDIF` | Decide |
 | `DO WHILE`, `ENDDO` | Repeat |
+| `DO CASE`, `CASE`, `OTHERWISE`, `ENDCASE` | Run the lines of the first `CASE` that is true |
 | `DO NAME` | Runs another command file |
 | `RETURN` | Ends this one |
 
@@ -1315,7 +1316,7 @@ COPY C:\startup.old C:\startup.cmd
 | Settings | `SET` with `FILTER`, `DELETED`, `FIELDS`, `VALID`, `INDEX`, `PATH` or `REVERSE`; `REG` |
 | Values | `STORE` `ACCEPT` `INPUT` `RELEASE` |
 | Forms and menus | `@` `SAY` `GET` `READ` `PICTURE` `PROMPT` `MENU` `BOX` `CLEAR` `CLS` `SAVE` `RESTORE` `ON` |
-| Command files | `DO` `IF` `ELSE` `ENDIF` `ENDDO` `PROC` `ENDPROC` `GOSUB` `RETURN` `CANCEL` `WAIT` `MODIFY` |
+| Command files | `DO` `IF` `ELSE` `ENDIF` `ENDDO` `DOCASE` `CASE` `OTHERWISE` `ENDCASE` `PROC` `ENDPROC` `GOSUB` `RETURN` `CANCEL` `WAIT` `MODIFY` |
 | Out of XBASE | `QUIT` `EXIT` `!` `RUN` `SHELL` `HELP` |
 
 The functions are `RECNO()` `EOF()` `BOF()` `DELETED()` `DATE()` `LASTKEY()` `LEN()` `UPPER()` `TRIM()` `VAL()` `INT()` `FILE()` `REG()`

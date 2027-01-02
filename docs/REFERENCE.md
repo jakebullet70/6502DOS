@@ -8,7 +8,7 @@ The help text of every command. [GUIDE.md](GUIDE.md) shows how to use them, step
 
 **BASIC:** [`ABS`](#basic-abs) [`AND`](#basic-and) [`ASC`](#basic-asc) [`ATN`](#basic-atn) [`BIN$`](#basic-bin) [`CHAIN`](#basic-chain) [`CHAR`](#basic-char) [`CHR$`](#basic-chr) [`CIRCLE`](#basic-circle) [`CLEAR`](#basic-clear) [`CLOSE`](#basic-close) [`CLS`](#basic-cls) [`CMD`](#basic-cmd) [`COLOR`](#basic-color) [`COMMAND$`](#basic-command) [`CONT`](#basic-cont) [`CONTINUE`](#basic-continue) [`COS`](#basic-cos) [`DATA`](#basic-data) [`DEEK`](#basic-deek) [`DEF`](#basic-def) [`DIM`](#basic-dim) [`DO`](#basic-do) [`DOKE`](#basic-doke) [`ELSE`](#basic-else) [`END`](#basic-end) [`EXIT`](#basic-exit) [`EXP`](#basic-exp) [`FILES`](#basic-files) [`FN`](#basic-fn) [`FOR`](#basic-for) [`FRAME`](#basic-frame) [`FRE`](#basic-fre) [`GET`](#basic-get) [`GOSUB`](#basic-gosub) [`GOTO`](#basic-goto) [`HELP`](#basic-help) [`HEX$`](#basic-hex) [`IF`](#basic-if) [`INPUT`](#basic-input) [`INPUT#`](#basic-input-1) [`INSTR`](#basic-instr) [`INT`](#basic-int) [`JOY`](#basic-joy) [`KEYHELD`](#basic-keyheld) [`KILL`](#basic-kill) [`LABELS`](#basic-labels) [`LCASE$`](#basic-lcase) [`LEFT$`](#basic-left) [`LEN`](#basic-len) [`LINE`](#basic-line) [`LIST`](#basic-list) [`LOAD`](#basic-load) [`LOCATE`](#basic-locate) [`LOG`](#basic-log) [`LOOP`](#basic-loop) [`MEMCPYMV`](#basic-memcpymv) [`MEMCPYVM`](#basic-memcpyvm) [`MID$`](#basic-mid) [`MOD`](#basic-mod) [`MOUSE`](#basic-mouse) [`NAME`](#basic-name) [`NEW`](#basic-new) [`NEXT`](#basic-next) [`NOT`](#basic-not) [`ON`](#basic-on) [`OPEN`](#basic-open) [`OR`](#basic-or) [`PALETTE`](#basic-palette) [`PAUSE`](#basic-pause) [`PEEK`](#basic-peek) [`PI`](#basic-pi) [`POINT`](#basic-point) [`POKE`](#basic-poke) [`POS`](#basic-pos) [`PRINT`](#basic-print) [`PRINT#`](#basic-print-1) [`PSET`](#basic-pset) [`QUIT`](#basic-quit) [`READ`](#basic-read) [`RECT`](#basic-rect) [`REM`](#basic-rem) [`RESTORE`](#basic-restore) [`RETURN`](#basic-return) [`RIGHT$`](#basic-right) [`RND`](#basic-rnd) [`RPT$`](#basic-rpt) [`RUN`](#basic-run) [`SAVE`](#basic-save) [`SCREEN`](#basic-screen) [`SGN`](#basic-sgn) [`SHL`](#basic-shl) [`SHR`](#basic-shr) [`SIN`](#basic-sin) [`SOUND`](#basic-sound) [`SPRITE`](#basic-sprite) [`SPRITEHIT`](#basic-spritehit) [`SQR`](#basic-sqr) [`ST`](#basic-st) [`STEP`](#basic-step) [`STOP`](#basic-stop) [`STR$`](#basic-str) [`SYS`](#basic-sys) [`TAB`](#basic-tab) [`TAN`](#basic-tan) [`TEXTAT`](#basic-textat) [`THEN`](#basic-then) [`TO`](#basic-to) [`UCASE$`](#basic-ucase) [`VAL`](#basic-val) [`VLOAD`](#basic-vload) [`VMEMSET`](#basic-vmemset) [`VPEEK`](#basic-vpeek) [`VPOKE`](#basic-vpoke) [`WAIT`](#basic-wait) [`XOR`](#basic-xor)
 
-**XBASE:** [`!`](#xbase-) [`?`](#xbase--1) [`@`](#xbase--2) [`ABS`](#xbase-abs) [`ACCEPT`](#xbase-accept) [`APPEND`](#xbase-append) [`APPFROM`](#xbase-appfrom) [`ASC`](#xbase-asc) [`AT`](#xbase-at) [`BOF`](#xbase-bof) [`BOX`](#xbase-box) [`BROWSE`](#xbase-browse) [`CANCEL`](#xbase-cancel) [`CENTER`](#xbase-center) [`CHANGING`](#xbase-changing) [`CHR`](#xbase-chr) [`CLEAR`](#xbase-clear) [`CLOSE`](#xbase-close) [`CLS`](#xbase-cls) [`COLORBG`](#xbase-colorbg) [`COLORFG`](#xbase-colorfg) [`CONTINUE`](#xbase-continue) [`COPY`](#xbase-copy) [`COUNT`](#xbase-count) [`CREATE`](#xbase-create) [`DATE`](#xbase-date) [`DB`](#xbase-db) [`DELETE`](#xbase-delete) [`DELETED`](#xbase-deleted) [`DISPLAY`](#xbase-display) [`DO`](#xbase-do) [`EDIT`](#xbase-edit) [`ELSE`](#xbase-else) [`ENDDO`](#xbase-enddo) [`ENDIF`](#xbase-endif) [`ENDPROC`](#xbase-endproc) [`EOF`](#xbase-eof) [`EXPRESSIONS`](#xbase-expressions) [`FILE`](#xbase-file) [`FIND`](#xbase-find) [`FOUND`](#xbase-found) [`FUNCTIONS`](#xbase-functions) [`GET`](#xbase-get) [`GO`](#xbase-go) [`GOSUB`](#xbase-gosub) [`GOTO`](#xbase-goto) [`HELP`](#xbase-help) [`IF`](#xbase-if) [`IIF`](#xbase-iif) [`INDEX`](#xbase-index) [`INDEXES`](#xbase-indexes) [`INKEY`](#xbase-inkey) [`INLIST`](#xbase-inlist) [`INPUT`](#xbase-input) [`INSTR`](#xbase-instr) [`INT`](#xbase-int) [`KEYS`](#xbase-keys) [`LASTKEY`](#xbase-lastkey) [`LEFT`](#xbase-left) [`LEN`](#xbase-len) [`LIST`](#xbase-list) [`LOCATE`](#xbase-locate) [`LOOP`](#xbase-loop) [`LOWER`](#xbase-lower) [`LTRIM`](#xbase-ltrim) [`MACROS`](#xbase-macros) [`MENU`](#xbase-menu) [`MOD`](#xbase-mod) [`MODIFY`](#xbase-modify) [`MODSTRU`](#xbase-modstru) [`MOVING`](#xbase-moving) [`ON`](#xbase-on) [`OPERATORS`](#xbase-operators) [`PACK`](#xbase-pack) [`PICTURE`](#xbase-picture) [`POP`](#xbase-pop) [`POPUP`](#xbase-popup) [`PROC`](#xbase-proc) [`PROGRAMS`](#xbase-programs) [`PROMPT`](#xbase-prompt) [`PUSH`](#xbase-push) [`QUIT`](#xbase-quit) [`EXIT`](#xbase-exit) [`READ`](#xbase-read) [`RECALL`](#xbase-recall) [`RECCOUNT`](#xbase-reccount) [`RECNO`](#xbase-recno) [`REG`](#xbase-reg) [`REINDEX`](#xbase-reindex) [`RELEASE`](#xbase-release) [`REPLACE`](#xbase-replace) [`REPLICATE`](#xbase-replicate) [`RESTORE`](#xbase-restore) [`RETURN`](#xbase-return) [`RIGHT`](#xbase-right) [`ROUND`](#xbase-round) [`RUN`](#xbase-run) [`SAVE`](#xbase-save) [`SAY`](#xbase-say) [`SCOPE`](#xbase-scope) [`SCREENS`](#xbase-screens) [`SELECT`](#xbase-select) [`SET`](#xbase-set) [`SHELL`](#xbase-shell) [`SHOWING`](#xbase-showing) [`SKIP`](#xbase-skip) [`SPACE`](#xbase-space) [`STORE`](#xbase-store) [`STR`](#xbase-str) [`SUBSTR`](#xbase-substr) [`SUM`](#xbase-sum) [`TABLES`](#xbase-tables) [`TIME`](#xbase-time) [`TRIM`](#xbase-trim) [`UPPER`](#xbase-upper) [`USE`](#xbase-use) [`VAL`](#xbase-val) [`VARIABLES`](#xbase-variables) [`WAIT`](#xbase-wait) [`ZAP`](#xbase-zap)
+**XBASE:** [`!`](#xbase-) [`?`](#xbase--1) [`@`](#xbase--2) [`ABS`](#xbase-abs) [`ACCEPT`](#xbase-accept) [`APPEND`](#xbase-append) [`APPFROM`](#xbase-appfrom) [`ASC`](#xbase-asc) [`AT`](#xbase-at) [`BOF`](#xbase-bof) [`BOX`](#xbase-box) [`BROWSE`](#xbase-browse) [`CANCEL`](#xbase-cancel) [`CASE`](#xbase-case) [`CENTER`](#xbase-center) [`CHANGING`](#xbase-changing) [`CHR`](#xbase-chr) [`CLEAR`](#xbase-clear) [`CLOSE`](#xbase-close) [`CLS`](#xbase-cls) [`COLORBG`](#xbase-colorbg) [`COLORFG`](#xbase-colorfg) [`CONTINUE`](#xbase-continue) [`COPY`](#xbase-copy) [`COUNT`](#xbase-count) [`CREATE`](#xbase-create) [`DATE`](#xbase-date) [`DB`](#xbase-db) [`DELETE`](#xbase-delete) [`DELETED`](#xbase-deleted) [`DISPLAY`](#xbase-display) [`DO`](#xbase-do) [`DOCASE`](#xbase-docase) [`EDIT`](#xbase-edit) [`ELSE`](#xbase-else) [`ENDCASE`](#xbase-endcase) [`ENDDO`](#xbase-enddo) [`ENDIF`](#xbase-endif) [`ENDPROC`](#xbase-endproc) [`EOF`](#xbase-eof) [`EXPRESSIONS`](#xbase-expressions) [`FILE`](#xbase-file) [`FIND`](#xbase-find) [`FOUND`](#xbase-found) [`FUNCTIONS`](#xbase-functions) [`GET`](#xbase-get) [`GO`](#xbase-go) [`GOSUB`](#xbase-gosub) [`GOTO`](#xbase-goto) [`HELP`](#xbase-help) [`IF`](#xbase-if) [`IIF`](#xbase-iif) [`INDEX`](#xbase-index) [`INDEXES`](#xbase-indexes) [`INKEY`](#xbase-inkey) [`INLIST`](#xbase-inlist) [`INPUT`](#xbase-input) [`INSTR`](#xbase-instr) [`INT`](#xbase-int) [`KEYS`](#xbase-keys) [`LASTKEY`](#xbase-lastkey) [`LEFT`](#xbase-left) [`LEN`](#xbase-len) [`LIST`](#xbase-list) [`LOCATE`](#xbase-locate) [`LOOP`](#xbase-loop) [`LOWER`](#xbase-lower) [`LTRIM`](#xbase-ltrim) [`MACROS`](#xbase-macros) [`MENU`](#xbase-menu) [`MOD`](#xbase-mod) [`MODIFY`](#xbase-modify) [`MODSTRU`](#xbase-modstru) [`MOVING`](#xbase-moving) [`ON`](#xbase-on) [`OPERATORS`](#xbase-operators) [`OTHERWISE`](#xbase-otherwise) [`PACK`](#xbase-pack) [`PICTURE`](#xbase-picture) [`POP`](#xbase-pop) [`POPUP`](#xbase-popup) [`PROC`](#xbase-proc) [`PROGRAMS`](#xbase-programs) [`PROMPT`](#xbase-prompt) [`PUSH`](#xbase-push) [`QUIT`](#xbase-quit) [`EXIT`](#xbase-exit) [`READ`](#xbase-read) [`RECALL`](#xbase-recall) [`RECCOUNT`](#xbase-reccount) [`RECNO`](#xbase-recno) [`REG`](#xbase-reg) [`REINDEX`](#xbase-reindex) [`RELEASE`](#xbase-release) [`REPLACE`](#xbase-replace) [`REPLICATE`](#xbase-replicate) [`RESTORE`](#xbase-restore) [`RETURN`](#xbase-return) [`RIGHT`](#xbase-right) [`ROUND`](#xbase-round) [`RUN`](#xbase-run) [`SAVE`](#xbase-save) [`SAY`](#xbase-say) [`SCOPE`](#xbase-scope) [`SCREENS`](#xbase-screens) [`SELECT`](#xbase-select) [`SET`](#xbase-set) [`SHELL`](#xbase-shell) [`SHOWING`](#xbase-showing) [`SKIP`](#xbase-skip) [`SPACE`](#xbase-space) [`STORE`](#xbase-store) [`STR`](#xbase-str) [`SUBSTR`](#xbase-substr) [`SUM`](#xbase-sum) [`TABLES`](#xbase-tables) [`TIME`](#xbase-time) [`TRIM`](#xbase-trim) [`UPPER`](#xbase-upper) [`USE`](#xbase-use) [`VAL`](#xbase-val) [`VARIABLES`](#xbase-variables) [`WAIT`](#xbase-wait) [`ZAP`](#xbase-zap)
 
 ## DOS
 
@@ -2528,6 +2528,14 @@ CANCEL
   prompt CANCEL does nothing.
 ```
 
+### XBASE CASE
+
+```text
+CASE condition
+  Starts the lines of a DO CASE that run when condition is the first true
+  one. HELPXBASE DOCASE gives DO CASE.
+```
+
 ### XBASE CENTER
 
 ```text
@@ -2736,7 +2744,7 @@ DISPLAY [scope] | DISPLAY STRUCTURE | DISPLAY MEMORY
 ### XBASE DO
 
 ```text
-DO file | DO WHILE condition
+DO file | DO WHILE condition | DO CASE
   DO file runs the command file, with .PRG added when it has no extension.
   Its lines run as if typed at the prompt. The end of the file, or RETURN,
   goes back to the caller. Command files nest 8 deep.
@@ -2759,6 +2767,30 @@ DO file | DO WHILE condition
     ? N
   ENDDO
   This prints 1, 3 and 4.
+  HELPXBASE DOCASE gives DO CASE.
+```
+
+### XBASE DOCASE
+
+```text
+DO CASE
+  In a command file, runs the lines after the first CASE whose condition is
+  true, up to the next CASE, OTHERWISE or ENDCASE, and goes on after the
+  ENDCASE. When none is true the lines after OTHERWISE run, or none without
+  an OTHERWISE. The conditions after the true one are not evaluated.
+  OTHERWISE comes after every CASE, and is typed whole. DO CASEs nest. Lines
+  between DO CASE and the first CASE do not run.
+  condition is a logical; any other value gives Type mismatch.
+  At the prompt DO CASE gives Only in a command file, and CASE, OTHERWISE
+  and ENDCASE do nothing.
+  DO CASE
+  CASE AGE < 13
+    ? "Child"
+  CASE AGE < 20
+    ? "Teen"
+  OTHERWISE
+    ? "Adult"
+  ENDCASE
 ```
 
 ### XBASE EDIT
@@ -2780,6 +2812,13 @@ EDIT
 ELSE
   Starts the lines of an IF that run when its condition is false. HELPXBASE IF
   gives IF.
+```
+
+### XBASE ENDCASE
+
+```text
+ENDCASE
+  Ends the lines of a DO CASE. HELPXBASE DOCASE gives DO CASE.
 ```
 
 ### XBASE ENDDO
@@ -3127,8 +3166,9 @@ LTRIM(text)
   too. The text put in is not expanded again.
   An error shows the line expanded. The history keeps it as typed. A line
   past 240 characters gives Text too long and runs nothing.
-  Lines an IF or a DO WHILE skips are not expanded, so a macro there that
-  gives IF, ENDIF, DO WHILE or ENDDO is not counted.
+  Lines an IF, a DO WHILE or a DO CASE skips are not expanded, so a macro
+  there that gives IF, ENDIF, DO WHILE, ENDDO, DO CASE or ENDCASE is not
+  counted. The condition of a CASE that is tested is expanded.
   STORE "PEOPLE" TO F
   USE &F
   ? "&F..DB"
@@ -3245,6 +3285,14 @@ ON KEY Fn GOSUB name | ON KEY Fn
   ? INSTR(NAME, "SMI") > 0 .AND. AGE >= 21
 ```
 
+### XBASE OTHERWISE
+
+```text
+OTHERWISE
+  Starts the lines of a DO CASE that run when no CASE is true. HELPXBASE
+  DOCASE gives DO CASE.
+```
+
 ### XBASE PACK
 
 ```text
@@ -3317,8 +3365,8 @@ PROC name
 ### XBASE PROGRAMS
 
 ```text
-DO IF ELSE ENDIF DO WHILE ENDDO LOOP EXIT RETURN CANCEL ACCEPT INPUT WAIT
-MODIFY ! PROC ENDPROC GOSUB ON
+DO IF ELSE ENDIF DO WHILE ENDDO LOOP EXIT DO CASE CASE OTHERWISE ENDCASE
+RETURN CANCEL ACCEPT INPUT WAIT MODIFY ! PROC ENDPROC GOSUB ON
   A command file is a text file with the extension .PRG, under 64 KB. DO
   runs it, and MODIFY COMMAND edits it. Its lines run as if typed at the
   prompt.
