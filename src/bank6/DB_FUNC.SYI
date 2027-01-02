@@ -1,16 +1,27 @@
 ' DB_FUNC.SYI -- the functions of XBASE.SYB's expressions: RECNO(), DATE(), LEN(), SUBSTR() and
 ' the rest. XBASE.SYB includes it after DB_EXPR.SYI, before DB_MEM.SYI.
 
-' The functions. The codes start at 7, above OPERATION's, and stay below 32.
-' Checklist: FUNCTION_NUMBER's names are in this order. TEXT_LENGTH is the first that takes
-' arguments. NUMBER_TEXT is the first that takes more than one. PART_TEXT is the first that needs
-' more than one. TEXT_CENTER is the first that takes at most two.
+' The functions. The codes start at 64, above the operators' characters.
+' Checklist: the names of EARLY_NAMES$, then LATE_NAMES$, are in this order. COLOR_FRONT and COLOR_BACK
+' take no argument or one, and those before them none. TEXT_LENGTH is the first whose argument is a
+' text. NUMBER_TEXT is the first that takes more than one. PART_TEXT is the first that needs more
+' than one. TEXT_LEFT is the first that takes two only, and MENU_PICK three. IN_LIST to PART_PLACE
+' take two texts.
 ENUM BUILT_IN
   NONE = 0
-  RECORD_NUMBER = 7, END_OF_FILE, START_OF_FILE, IS_DELETED, TODAY, LAST_KEY, TEXT_LENGTH
-  UPPER_CASE, TRIM_END, TEXT_VALUE, WHOLE_PART, FILE_EXISTS, REGISTRY_VALUE, NUMBER_TEXT, PART_TEXT, MENU_PICK
-  TEXT_CENTER, TEXT_PLACE, IN_LIST, LIST_POPUP
+  RECORD_NUMBER = 64, END_OF_FILE, START_OF_FILE, IS_DELETED, TODAY, LAST_KEY, RECORD_TOTAL, FIND_RESULT
+  TIME_NOW, KEY_NOW
+  COLOR_FRONT, COLOR_BACK, ABSOLUTE, CODE_CHAR, SPACES, WHOLE_PART
+  TEXT_LENGTH, UPPER_CASE, LOWER_CASE, TRIM_END, TRIM_START, TEXT_VALUE, CHAR_CODE, FILE_EXISTS, REGISTRY_VALUE
+  NUMBER_TEXT, PART_TEXT
+  TEXT_LEFT, TEXT_RIGHT, TEXT_REPEAT, TEXT_CENTER, REMAINDER, ROUNDED, IN_LIST, LIST_POPUP, TEXT_PLACE, PART_PLACE
+  MENU_PICK, VALUE_PICK
 END ENUM
+
+' 9 characters a name, up to REG, then from STR. Trap: the compiler's limit is 254 characters a line.
+CONST EARLY_NAMES$ = "RECNO    EOF      BOF      DELETED  DATE     LASTKEY  RECCOUNT FOUND    TIME     INKEY    COLORFG  COLORBG  ABS      CHR      SPACE    INT      LEN      UPPER    LOWER    TRIM     LTRIM    VAL      ASC      FILE     REG      "
+CONST LATE_NAMES$ = "STR      SUBSTR   LEFT     RIGHT    REPLICATECENTER   MOD      ROUND    INLIST   POPUP    INSTR    AT       MENU     IIF      "
+DIM QUOTIENT(5) AS UBYTE            ' MOD's work value
 
 ' The last two digits of NUMBER.
 FUNCT TWO_DIGITS(NUMBER AS UWORD) AS STRING
@@ -20,37 +31,60 @@ END FUNCT
 ' The function named NAME, in capitals; NONE for an unknown name.
 FUNCT FUNCTION_NUMBER(NAME AS STRING) AS ENUM.BUILT_IN
   DIM PLACE AS UBYTE
-  IF LEN(NAME) > 8 THEN RETURN BUILT_IN.NONE
-  ' 8 characters a name. A name padded with spaces can only match at the start of one.
-  PLACE = INSTR("RECNO   EOF     BOF     DELETED DATE    LASTKEY LEN     UPPER   TRIM    VAL     INT     FILE    REG     STR     SUBSTR  MENU    CENTER  INSTR   INLIST  POPUP   ",LEFT$(NAME + "        ", 8))
-  IF PLACE = 0 THEN RETURN BUILT_IN.NONE
-  RETURN PLACE / 8 + BUILT_IN.RECORD_NUMBER
+  IF LEN(NAME) > 9 THEN RETURN BUILT_IN.NONE
+  ' A name padded with spaces can only match at the start of one.
+  NAME = LEFT$(NAME + "         ", 9)
+  PLACE = INSTR(EARLY_NAMES$, NAME)
+  IF PLACE THEN RETURN PLACE / 9 + BUILT_IN.RECORD_NUMBER
+  PLACE = INSTR(LATE_NAMES$, NAME)
+  IF PLACE THEN RETURN PLACE / 9 + BUILT_IN.NUMBER_TEXT
+  RETURN BUILT_IN.NONE
 END FUNCT
 
-' Reads the brackets after the function ROUTINE, one with no arguments, with CURSOR on the (,
-' and pushes its value: RECNO(), EOF(), BOF(), DELETED(), DATE() or LASTKEY(). With no table in
-' use, RECNO() is 0 and EOF(), BOF() and DELETED() .F.. DATE() is the date of the RTC as text,
-' MM/DD/YY. LASTKEY() is the last key BROWSE, READ, MENU() or WAIT read, as WAITKEY() gives it,
-' and 0 before the first.
+' Reads the ) of the function ROUTINE, one with no arguments, at CURSOR and pushes its value:
+' RECNO(), EOF(), BOF(), DELETED(), DATE(), LASTKEY(), RECCOUNT(), FOUND(), TIME(), INKEY(), COLORFG()
+' or COLORBG(). With no table in use, RECNO() and RECCOUNT() are 0 and EOF(), BOF() and DELETED() .F..
+' DATE() is the date of the RTC as text, MM/DD/YY, and TIME() the time, HH:MM:SS. LASTKEY() is the
+' last key BROWSE, READ, MENU() or WAIT read, as WAITKEY() gives it, and 0 before the first. INKEY()
+' is the key waiting, as GETEXTKEY() gives it, or 0. FOUND() is .T. when the last FIND, LOCATE or
+' CONTINUE reached a record. COLORFG() and COLORBG() are the console's foreground and background.
 SUB READ_FUNCTION(ROUTINE AS ENUM.BUILT_IN)
   DIM RECORD AS UWORD, AT_END AS UBYTE, AT_START AS UBYTE, GONE AS UBYTE
-  CURSOR = CURSOR + 1
-  SKIP_SPACES()
   IF CURRENT_CHAR() <> 41
     SYNTAX_ERROR()
     RETURN
   ENDIF
   CURSOR = CURSOR + 1
-  IF ROUTINE = BUILT_IN.TODAY
-    DOS.GETDATE()
-    PUSH_TEXT(TWO_DIGITS(DOS.MONTH) + "/" + TWO_DIGITS(DOS.DAY) + "/" + TWO_DIGITS(DOS.YEAR))
-    RETURN
-  ENDIF
-  IF ROUTINE = BUILT_IN.LAST_KEY
-    PUSH_WHOLE(KEY_PRESSED)
-    RETURN
-  ENDIF
   RECORD = 0
+  SELECT CASE ROUTINE
+    CASE BUILT_IN.TODAY
+      DOS.GETDATE()
+      PUSH_TEXT(TWO_DIGITS(DOS.MONTH) + "/" + TWO_DIGITS(DOS.DAY) + "/" + TWO_DIGITS(DOS.YEAR))
+      RETURN
+    CASE BUILT_IN.TIME_NOW
+      DOS.GETTIME()
+      PUSH_TEXT(TWO_DIGITS(DOS.HOURS) + ":" + TWO_DIGITS(DOS.MINUTES) + ":" + TWO_DIGITS(DOS.SECONDS))
+      RETURN
+    CASE BUILT_IN.LAST_KEY
+      PUSH_WHOLE(KEY_PRESSED)
+      RETURN
+    CASE BUILT_IN.KEY_NOW
+      PUSH_WHOLE(GETEXTKEY())
+      RETURN
+    CASE BUILT_IN.FIND_RESULT
+      PUSH_LOGICAL(FIND_HIT)
+      RETURN
+    CASE BUILT_IN.RECORD_TOTAL
+      IF TABLE <> 0 THEN RECORD = DB.RECORD_COUNT()
+      PUSH_WHOLE(RECORD)
+      RETURN
+    CASE BUILT_IN.COLOR_FRONT
+      PUSH_WHOLE(DOS.GET_COLOR() AND 15)
+      RETURN
+    CASE BUILT_IN.COLOR_BACK
+      PUSH_WHOLE(DOS.GET_COLOR() >> 4)
+      RETURN
+  END SELECT
   AT_END = 0
   AT_START = 0
   GONE = 0
@@ -94,9 +128,21 @@ FUNCT SMALL_WHOLE(SLOT AS UBYTE) AS UBYTE
   RETURN FP.TO_LONG(VALUE)
 END FUNCT
 
+' Takes the text of value SLOT off the end of TEXT_BUFFER, when it is a text and the last one.
+SUB DROP_TEXT(SLOT AS UBYTE)
+  IF VALUE_TYPE(SLOT) = VALUE_KIND.TEXT THEN TEXT_BUFFER = LEFT$(TEXT_BUFFER, ContentsAt(VALUE_AT(SLOT)) - 1)
+END SUB
+
 ' Applies the function ROUTINE to the top ARGUMENTS values, which become its value: LEN(text),
-' UPPER(text), TRIM(text) without its trailing spaces, VAL(text) the number it starts with or
-' 0, INT(number) cut to a whole number toward 0. STR(number, length, decimals) is the number
+' UPPER(text), LOWER(text), TRIM(text) without its trailing spaces, LTRIM(text) without its leading
+' ones, VAL(text) the number it starts with or 0, ASC(text) the code of its first character, 0 for "".
+' CHR(code) is the character, SPACE(count) that many spaces, REPLICATE(text, count) text that many
+' times. LEFT(text, count) and RIGHT(text, count) are its first and last characters. ABS(number) has
+' no sign. MOD(a, b) is a less b times a / b rounded down, so it has the sign of b. ROUND(number,
+' decimals) takes 0 to 9 decimals. IIF(condition, a, b) is a when condition is .T., else b; a and b are
+' both evaluated. AT(part, text) is INSTR(text, part). COLORFG(color) and COLORBG(color) set the
+' console's foreground or background, 0 to 15, and give the one before.
+' INT(number) is cut to a whole number toward 0. STR(number, length, decimals) is the number
 ' right-aligned in length characters, 10 and 0 when left out; a longer one comes back whole.
 ' SUBSTR(text, start, count) is count characters from start, all the rest when count is left
 ' out. CENTER(text, width) is text centered in width characters, at most 82; a longer one comes
@@ -110,41 +156,83 @@ END FUNCT
 ' items) is MENU_FUNCTION's.
 SUB APPLY_FUNCTION(ROUTINE AS ENUM.BUILT_IN, ARGUMENTS AS UBYTE)
   DIM SLOT AS UBYTE, VALUE AS UWORD, START AS UBYTE, LENGTH AS UBYTE, KIND AS ENUM.VALUE_KIND
-  DIM NEGATIVE AS UBYTE, MOST AS UBYTE, SECOND AS UBYTE, THIRD AS UBYTE, TEXT AS STRING * 255
+  DIM NEGATIVE AS UBYTE, LEAST AS UBYTE, MOST AS UBYTE, SECOND AS UBYTE, THIRD AS UBYTE, TEXT AS STRING * 255
+  LEAST = 1
   MOST = 1
   IF ROUTINE >= BUILT_IN.NUMBER_TEXT THEN MOST = 3
-  IF ARGUMENTS = 0 OR ARGUMENTS > MOST OR (ROUTINE >= BUILT_IN.PART_TEXT AND ARGUMENTS = 1) OR (ROUTINE >= BUILT_IN.TEXT_CENTER AND ARGUMENTS = 3)
+  IF ROUTINE >= BUILT_IN.PART_TEXT THEN LEAST = 2
+  IF ROUTINE >= BUILT_IN.TEXT_LEFT THEN MOST = 2
+  IF ROUTINE >= BUILT_IN.MENU_PICK
+    LEAST = 3
+    MOST = 3
+  ENDIF
+  IF ARGUMENTS < LEAST OR ARGUMENTS > MOST
     SYNTAX_ERROR()
     RETURN
   ENDIF
   SLOT = VALUE_COUNT - ARGUMENTS
+  VALUE = VALUE_AT(SLOT)
   IF ROUTINE = BUILT_IN.MENU_PICK
-    IF ARGUMENTS = 3
-      MENU_FUNCTION(SLOT)
-    ELSE
-      SYNTAX_ERROR()
-    ENDIF
+    MENU_FUNCTION(SLOT)
     RETURN
   ENDIF
-  IF ROUTINE >= BUILT_IN.TEXT_PLACE
+  IF ROUTINE = BUILT_IN.VALUE_PICK
+    IF VALUE_TYPE(SLOT) <> VALUE_KIND.LOGICAL
+      TYPE_MISMATCH()
+      RETURN
+    ENDIF
+    START = SLOT + 2
+    IF ContentsAt(VALUE) THEN START = SLOT + 1
+    KIND = VALUE_TYPE(START)
+    IF KIND = VALUE_KIND.TEXT THEN TEXT = TEXT_OF(START)
+    DROP_TEXT(SLOT + 2)
+    DROP_TEXT(SLOT + 1)
+    VALUE_COUNT = SLOT
+    IF KIND = VALUE_KIND.TEXT
+      PUSH_TEXT(TEXT)
+      RETURN
+    ENDIF
+    COPY_BYTES(VALUE, VALUE_AT(START), FP.SIZE)
+    VALUE_TYPE(SLOT) = KIND
+    VALUE_COUNT = SLOT + 1
+    RETURN
+  ENDIF
+  IF ROUTINE >= BUILT_IN.IN_LIST
     IF VALUE_TYPE(SLOT) <> VALUE_KIND.TEXT OR VALUE_TYPE(SLOT + 1) <> VALUE_KIND.TEXT
       TYPE_MISMATCH()
       RETURN
     ENDIF
     IF ROUTINE = BUILT_IN.TEXT_PLACE
       START = INSTR(TEXT_OF(SLOT), TEXT_OF(SLOT + 1))
+    ELSEIF ROUTINE = BUILT_IN.PART_PLACE
+      START = INSTR(TEXT_OF(SLOT + 1), TEXT_OF(SLOT))
     ELSE
       START = INSTR(UCASE$(";" + TEXT_OF(SLOT) + ";"), UCASE$(";" + RTRIM$(TEXT_OF(SLOT + 1)) + ";"))
       IF ROUTINE = BUILT_IN.LIST_POPUP AND LIST_BOTTOM <> 0 AND RULE_FIELD <> 0 AND (RULE_FIELD = LIST_FIELD OR (START = 0 AND LIST_FIELD = 0)) THEN START = POPUP_LIST(SLOT)
     ENDIF
     ' The two texts are the last of TEXT_BUFFER, and are spent.
-    TEXT_BUFFER = LEFT$(TEXT_BUFFER, ContentsAt(VALUE_AT(SLOT)) - 1)
+    DROP_TEXT(SLOT)
     VALUE_COUNT = SLOT
-    IF ROUTINE = BUILT_IN.TEXT_PLACE
+    IF ROUTINE >= BUILT_IN.TEXT_PLACE
       PUSH_WHOLE(START)
     ELSE
       PUSH_LOGICAL(START <> 0)
     ENDIF
+    RETURN
+  ENDIF
+  IF ROUTINE = BUILT_IN.REMAINDER
+    IF VALUE_TYPE(SLOT) <> VALUE_KIND.NUMBER OR VALUE_TYPE(SLOT + 1) <> VALUE_KIND.NUMBER
+      TYPE_MISMATCH()
+      RETURN
+    ENDIF
+    COPY_BYTES(AddrOf(QUOTIENT), VALUE, FP.SIZE)
+    ' The divisor is the top value.
+    DIVIDE_BY(AddrOf(QUOTIENT), VALUE_AT(SLOT + 1))
+    IF FAILED THEN RETURN
+    FP.FLOOR(AddrOf(QUOTIENT))
+    FP.MULTIPLY(AddrOf(QUOTIENT), VALUE_AT(SLOT + 1))
+    FP.SUBTRACT(VALUE, AddrOf(QUOTIENT))
+    VALUE_COUNT = SLOT + 1
     RETURN
   ENDIF
   SECOND = 10
@@ -155,9 +243,8 @@ SUB APPLY_FUNCTION(ROUTINE AS ENUM.BUILT_IN, ARGUMENTS AS UBYTE)
   IF FAILED THEN RETURN
   ' The other arguments are numbers, with no text in TEXT_BUFFER.
   VALUE_COUNT = SLOT + 1
-  VALUE = VALUE_AT(SLOT)
   KIND = VALUE_KIND.TEXT
-  IF ROUTINE = BUILT_IN.WHOLE_PART OR ROUTINE = BUILT_IN.NUMBER_TEXT THEN KIND = VALUE_KIND.NUMBER
+  IF ROUTINE < BUILT_IN.TEXT_LENGTH OR ROUTINE = BUILT_IN.NUMBER_TEXT OR ROUTINE = BUILT_IN.ROUNDED THEN KIND = VALUE_KIND.NUMBER
   IF VALUE_TYPE(SLOT) <> KIND
     TYPE_MISMATCH()
     RETURN
@@ -173,6 +260,16 @@ SUB APPLY_FUNCTION(ROUTINE AS ENUM.BUILT_IN, ARGUMENTS AS UBYTE)
     IF DOS.ERROR <> 0 THEN OUT_OF_RANGE()
     RETURN
   ENDIF
+  IF ROUTINE = BUILT_IN.ROUNDED
+    ' FIXED gives "" past 9 decimals or a LONG, which is no number.
+    LENGTH = FP.FROM_TEXT(VALUE, FP.FIXED(VALUE, SECOND))
+    IF DOS.ERROR <> 0 THEN OUT_OF_RANGE()
+    RETURN
+  ENDIF
+  IF ROUTINE = BUILT_IN.ABSOLUTE
+    IF ContentsAt(VALUE + 1) AND 128 THEN FLIP_SIGN(VALUE)
+    RETURN
+  ENDIF
   IF ROUTINE = BUILT_IN.WHOLE_PART
     ' FLOOR rounds down, so a negative value is rounded as a positive one.
     NEGATIVE = ContentsAt(VALUE + 1) AND 128
@@ -181,12 +278,54 @@ SUB APPLY_FUNCTION(ROUTINE AS ENUM.BUILT_IN, ARGUMENTS AS UBYTE)
     IF NEGATIVE THEN FLIP_SIGN(VALUE)
     RETURN
   ENDIF
-  ' The text argument is the end of TEXT_BUFFER. It comes off, and the result is pushed.
-  START = ContentsAt(VALUE)
-  TEXT = MID$(TEXT_BUFFER, START)
-  TEXT_BUFFER = LEFT$(TEXT_BUFFER, START - 1)
   VALUE_COUNT = SLOT
+  IF KIND = VALUE_KIND.NUMBER
+    ' CHR, SPACE, COLORFG and COLORBG.
+    SECOND = SMALL_WHOLE(SLOT)
+    IF FAILED THEN RETURN
+    TEXT = " "
+  ELSE
+    ' The text argument is the end of TEXT_BUFFER. It comes off, and the result is pushed.
+    TEXT = TEXT_OF(SLOT)
+    DROP_TEXT(SLOT)
+  ENDIF
   SELECT CASE ROUTINE
+    CASE BUILT_IN.COLOR_FRONT, BUILT_IN.COLOR_BACK
+      IF SECOND > 15
+        OUT_OF_RANGE()
+        RETURN
+      ENDIF
+      START = DOS.GET_COLOR()
+      IF ROUTINE = BUILT_IN.COLOR_FRONT
+        DOS.SET_COLOR((START AND 240) OR SECOND)
+        PUSH_WHOLE(START AND 15)
+      ELSE
+        DOS.SET_COLOR((START AND 15) OR (SECOND << 4))
+        PUSH_WHOLE(START >> 4)
+      ENDIF
+    CASE BUILT_IN.CODE_CHAR
+      PUSH_TEXT(CHR$(SECOND))
+    CASE BUILT_IN.SPACES, BUILT_IN.TEXT_REPEAT
+      PUSH_TEXT("")
+      DO WHILE SECOND > 0
+        IF LEN(TEXT) > 254 - LEN(TEXT_BUFFER)
+          REPORT_ERROR("Text too long")
+          RETURN
+        ENDIF
+        TEXT_BUFFER = TEXT_BUFFER + TEXT
+        ContentsAt(VALUE + 1) = ContentsAt(VALUE + 1) + LEN(TEXT)
+        SECOND = SECOND - 1
+      LOOP
+    CASE BUILT_IN.LOWER_CASE
+      PUSH_TEXT(LCASE$(TEXT))
+    CASE BUILT_IN.TRIM_START
+      PUSH_TEXT(LTRIM$(TEXT))
+    CASE BUILT_IN.CHAR_CODE
+      PUSH_WHOLE(ASC(TEXT))
+    CASE BUILT_IN.TEXT_LEFT
+      PUSH_TEXT(LEFT$(TEXT, SECOND))
+    CASE BUILT_IN.TEXT_RIGHT
+      PUSH_TEXT(RIGHT$(TEXT, SECOND))
     CASE BUILT_IN.TEXT_LENGTH
       PUSH_WHOLE(LEN(TEXT))
     CASE BUILT_IN.UPPER_CASE

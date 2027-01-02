@@ -61,6 +61,7 @@ DIM LIST_RIGHT AS UBYTE             ' a POPUP's box ends before this column
 DIM LIST_SHOWN AS UBYTE             ' set when a POPUP shows its box, 2 for an item picked, else 1; BROWSE clears and reads it
 DIM LIST_FIELD AS UBYTE             ' the field whose POPUP shows its box whatever its value, or 0 for each POPUP on a miss
 DIM SKIP_DELETED AS UBYTE           ' 1 after SET DELETED ON
+DIM FIND_HIT AS UBYTE               ' 1 when the last FIND, LOCATE or CONTINUE reached a record
 DIM BACKWARD AS UBYTE               ' 1 when the number WHOLE_AT read is negative
 DIM KEY_PRESSED AS UWORD            ' the last key WAIT_FOR_KEY read, 0 for none
 ' The field lists, 32 places each: SET FIELDS TO's from AREA * 32, and a BROWSE's own from 64.
@@ -375,7 +376,7 @@ SUB SWAP_AREA()
 END SUB
 
 ' Reads the name at CURSOR. A name with ( right after it is a function. One with no
-' arguments pushes its value, as READ_FUNCTION. One with arguments goes on the operator stack,
+' arguments pushes its value, as READ_FUNCTION, and so do COLORFG() and COLORBG(). One with arguments goes on the operator stack,
 ' CURSOR moves past the (, and the result is 1. Else it pushes the field of the current
 ' record: a number for an N field, a logical for an L field, else text. Past the last record
 ' a field is blank. A name that is no field pushes the memory variable of that name.
@@ -390,7 +391,9 @@ FUNCT READ_NAME() AS UBYTE
       REPORT_ERROR("Unknown function")
       RETURN 0
     ENDIF
-    IF ROUTINE < BUILT_IN.TEXT_LENGTH
+    CURSOR = CURSOR + 1
+    SKIP_SPACES()
+    IF ROUTINE < BUILT_IN.COLOR_FRONT OR (ROUTINE <= BUILT_IN.COLOR_BACK AND CURRENT_CHAR() = 41)
       READ_FUNCTION(ROUTINE)
       RETURN 0
     ENDIF
@@ -398,7 +401,6 @@ FUNCT READ_NAME() AS UBYTE
     IF FAILED THEN RETURN 0
     RULE_FIELD = 0
     CALL_BASE(OPERATOR_COUNT - 1) = VALUE_COUNT
-    CURSOR = CURSOR + 1
     RETURN 1
   ENDIF
   FIELD = 0
@@ -463,7 +465,7 @@ END FUNCT
 
 ' Reads an expression in REST at CURSOR into value 0 of the value stack: numbers, text,
 ' logicals, fields and functions, with brackets and, first to last, a unary minus, * /, + -,
-' the compares = # < > <= >=, .NOT., .AND., .OR.. Text takes + and the compares. It stops at the
+' the compares = # <> < > <= >=, .NOT., .AND., .OR.. Text takes + and the compares. It stops at the
 ' first character that cannot go on the expression. SysBAS has no recursion, so the brackets,
 ' the function calls and the order of the operators are worked with the two stacks.
 SUB EVALUATE()
@@ -551,6 +553,10 @@ SUB EVALUATE()
         OPERATOR = OPERATION.GREATER_EQUAL
         IF CODE = 60 THEN OPERATOR = OPERATION.LESS_EQUAL
         LENGTH = 2
+      ELSEIF CODE = 60 AND CHAR_AT(CURSOR + 1) = 62
+        ' <> is #.
+        OPERATOR = 35
+        LENGTH = 2
       ENDIF
     ELSEIF CODE = 46
       DOTTED = DOT_WORD()
@@ -607,12 +613,16 @@ FUNCT WHOLE_REST() AS UWORD
   RETURN NUMBER
 END FUNCT
 
-' ? a, b: prints the values with a space between. ? alone prints an empty line.
+' ? a, b: prints the values with a space between. ? alone prints an empty line. ?? prints no line
+' end, so REST starts with a ?.
 SUB DO_PRINT()
+  DIM STAYING AS UBYTE
   CURSOR = 1
+  STAYING = CURRENT_CHAR() = 63
+  IF STAYING THEN CURSOR = 2
   SKIP_SPACES()
   IF CURRENT_CHAR() = 0
-    PRINT
+    IF STAYING = 0 THEN PRINT
     RETURN
   ENDIF
   DO
@@ -629,7 +639,7 @@ SUB DO_PRINT()
     CURSOR = CURSOR + 1
     PRINT " ";
   LOOP
-  PRINT
+  IF STAYING = 0 THEN PRINT
   PART_LINE = 0
 END SUB
 
@@ -855,6 +865,7 @@ SEARCH_PATH = ""
 FILTER = ""
 OTHER_FILTER = ""
 SKIP_DELETED = 0
+FIND_HIT = 0
 KEY_PRESSED = 0
 SET_FIELD_COUNT(0) = 0
 SET_FIELD_COUNT(1) = 0
@@ -1046,6 +1057,11 @@ DO WHILE RUNNING
           CURSOR = CURSOR + 1
           EVALUATE()
           IF FAILED = 0 THEN ASSIGN(TOKEN, 0)
+        ELSEIF TOKEN <> "" AND CHAR_AT(LEN(TOKEN) + 1) = 40
+          ' function(...) alone, as COLORFG(7), drops its value.
+          CURSOR = 1
+          EVALUATE()
+          IF FAILED = 0 AND CURRENT_CHAR() <> 0 THEN SYNTAX_ERROR()
         ELSE
           ' name [tail] runs name.COM, else name.CMD through the shell, else name.PRG with the tail in
           ' ARGS, in CMDLET_FOLDER$.

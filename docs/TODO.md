@@ -376,15 +376,11 @@ EDIT, from `docs/EDIT.PLAN.md`; only E1 is built.
 
 XBASE.
 
-- F26. First to be met: `EXIT` quits XBASE, where dBASE leaves a loop, and there is no `LOOP`.
-  `GO`, `SKIP`, `NEXT n` and `RECORD n` take digits only, not a variable. `<>` is not an
-  operator. No `??`, no `PROCEDURE` spelling, no `DO CASE`, no `DO ... WITH`.
+- F26. First to be met: no `PROCEDURE` spelling, no `DO CASE`, no `DO ... WITH`.
 - F27. Dates: no check on a `D` field, no `CTOD`, `DTOC`, `YEAR`, `MONTH`, `DAY`, no date
   arithmetic.
-- F28. Commands: `REPORT`, `SORT`, `AVERAGE`, `TOTAL`, `SET RELATION`, `SET TALK`, `COLOR`,
+- F28. Commands: `REPORT`, `SORT`, `AVERAGE`, `TOTAL`, `SET RELATION`, `SET TALK`,
   `SAVE TO` and `RESTORE FROM`, `TEXT`, `ON ERROR`, `LIST` with a field list, `PICTURE`.
-- F29. Functions: `LOWER`, `LTRIM`, `SPACE`, `REPLICATE`, `CHR`, `ASC`, `AT`, `LEFT`, `RIGHT`,
-  `IIF`, `ROUND`, `ABS`, `MOD`, `FOUND()`, `RECCOUNT()`, `INKEY()`, `TIME()`.
 - F30. `MODIFY STRUCTURE` and `APPEND FROM` do not forward to their cmdlets. Cmdlet names are
   not in Tab completion.
 

@@ -19,6 +19,23 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-02, XBASE has `<>`, `??`, 17 more functions, and `COLORFG` and `COLORBG`, on the branch `xbase`. It is built, tested and committed:
+
+- `<>` is `#`. `??` prints as `?` does, with no line end.
+- The functions: `RECCOUNT()` `FOUND()` `TIME()` `INKEY()` `LOWER` `LTRIM` `LEFT` `RIGHT` `SPACE` `REPLICATE` `CHR` `ASC` `AT` `ABS` `MOD` `ROUND` `IIF`.
+- `COLORFG(x)` and `COLORBG(x)` set the console's foreground or background, 0 to 15, and give the one before. With no x they set
+  nothing and give the color in use. The color stays after `QUIT`.
+- A function alone on a line, its ( right after the name, runs and its value is dropped. So `FOO(1)` gives Unknown function, where it gave Unknown
+  command.
+- `IIF` evaluates both its values. `FIND_HIT` holds what `FOUND()` gives, one for both work areas.
+- `BUILT_IN` in `src/bank6/DB_FUNC.SYI` starts at 64 now, and its names are in two lists of 9 characters a name.
+- 1695 bytes of ROM. Free: bank 6 82, bank 7 418, bank 8 3464. No asm. The ROM and `card/sys/xbase/XBASE.STR` go together.
+- `HELPXBASE.HLP` has a topic for each. `docs/REFERENCE.md` is made anew. F26 of `docs/TODO.md` is cut down, and F29 is gone.
+- The build: 5.82 s, outer 6.05 s, with XBASE compiled.
+- Tests in x16emu: `DBFUNC`, `DBEXPR`, `DBDOT`, `DBLOGIC`, `DBLOCATE`, `DBIXDOT`, `DBDO`, `DBMENU`, `DBMENUF`, `DBREG` and `DBTOTAL` pass, 0.9 to
+  1.5 s. `DBMOD.OUT` has the new topics in its list now; nothing else in it changed. A scratch test of the new forms, deleted after, gives the
+  expected lines. The colors were read back with the functions, not seen on a screen.
+
 On 2027-01-02, `NEXT n` and `RECORD n` of a scope in XBASE take a number expression, on the branch `xbase`. It is built, tested and committed:
 
 - `LIST NEXT N`, `DISPLAY RECORD N * 2` and `REPLACE NEXT N ...` work. n is rounded down.

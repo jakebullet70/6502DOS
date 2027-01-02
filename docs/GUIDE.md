@@ -780,7 +780,7 @@ COUNT FOR AGE > 30
 SUM AGE
 ```
 
-`FOR` picks the records. The signs are `=`, `<`, `>`, `<=`, `>=` and `#` for "not equal". `.AND.`, `.OR.` and `.NOT.` have a dot on each
+`FOR` picks the records. The signs are `=`, `<`, `>`, `<=`, `>=` and `<>` or `#` for "not equal". `.AND.`, `.OR.` and `.NOT.` have a dot on each
 side.
 
 Capital and small letters are different in a text, so `CITY = "boston"` finds none. `UPPER()` makes capitals first. The texts compare
@@ -1319,4 +1319,6 @@ COPY C:\startup.old C:\startup.cmd
 | Out of XBASE | `QUIT` `EXIT` `!` `RUN` `SHELL` `HELP` |
 
 The functions are `RECNO()` `EOF()` `BOF()` `DELETED()` `DATE()` `LASTKEY()` `LEN()` `UPPER()` `TRIM()` `VAL()` `INT()` `FILE()` `REG()`
-`STR()` `SUBSTR()` `CENTER()` `INSTR()` `INLIST()` `POPUP()` and `MENU()`.
+`STR()` `SUBSTR()` `CENTER()` `INSTR()` `INLIST()` `POPUP()` `MENU()` `RECCOUNT()` `FOUND()` `TIME()` `INKEY()` `LOWER()` `LTRIM()` `LEFT()`
+`RIGHT()` `SPACE()` `REPLICATE()` `CHR()` `ASC()` `AT()` `ABS()` `MOD()` `ROUND()` `IIF()` `COLORFG()` and `COLORBG()`.
+`COLORFG(7)` on a line of its own prints in yellow from then on, and `COLORBG(6)` sets a blue background. `HELP COLORFG` lists the colors.

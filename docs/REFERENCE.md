@@ -8,7 +8,7 @@ The help text of every command. [GUIDE.md](GUIDE.md) shows how to use them, step
 
 **BASIC:** [`ABS`](#basic-abs) [`AND`](#basic-and) [`ASC`](#basic-asc) [`ATN`](#basic-atn) [`BIN$`](#basic-bin) [`CHAIN`](#basic-chain) [`CHAR`](#basic-char) [`CHR$`](#basic-chr) [`CIRCLE`](#basic-circle) [`CLEAR`](#basic-clear) [`CLOSE`](#basic-close) [`CLS`](#basic-cls) [`CMD`](#basic-cmd) [`COLOR`](#basic-color) [`COMMAND$`](#basic-command) [`CONT`](#basic-cont) [`CONTINUE`](#basic-continue) [`COS`](#basic-cos) [`DATA`](#basic-data) [`DEEK`](#basic-deek) [`DEF`](#basic-def) [`DIM`](#basic-dim) [`DO`](#basic-do) [`DOKE`](#basic-doke) [`ELSE`](#basic-else) [`END`](#basic-end) [`EXIT`](#basic-exit) [`EXP`](#basic-exp) [`FILES`](#basic-files) [`FN`](#basic-fn) [`FOR`](#basic-for) [`FRAME`](#basic-frame) [`FRE`](#basic-fre) [`GET`](#basic-get) [`GOSUB`](#basic-gosub) [`GOTO`](#basic-goto) [`HELP`](#basic-help) [`HEX$`](#basic-hex) [`IF`](#basic-if) [`INPUT`](#basic-input) [`INPUT#`](#basic-input-1) [`INSTR`](#basic-instr) [`INT`](#basic-int) [`JOY`](#basic-joy) [`KEYHELD`](#basic-keyheld) [`KILL`](#basic-kill) [`LABELS`](#basic-labels) [`LCASE$`](#basic-lcase) [`LEFT$`](#basic-left) [`LEN`](#basic-len) [`LINE`](#basic-line) [`LIST`](#basic-list) [`LOAD`](#basic-load) [`LOCATE`](#basic-locate) [`LOG`](#basic-log) [`LOOP`](#basic-loop) [`MEMCPYMV`](#basic-memcpymv) [`MEMCPYVM`](#basic-memcpyvm) [`MID$`](#basic-mid) [`MOD`](#basic-mod) [`MOUSE`](#basic-mouse) [`NAME`](#basic-name) [`NEW`](#basic-new) [`NEXT`](#basic-next) [`NOT`](#basic-not) [`ON`](#basic-on) [`OPEN`](#basic-open) [`OR`](#basic-or) [`PALETTE`](#basic-palette) [`PAUSE`](#basic-pause) [`PEEK`](#basic-peek) [`PI`](#basic-pi) [`POINT`](#basic-point) [`POKE`](#basic-poke) [`POS`](#basic-pos) [`PRINT`](#basic-print) [`PRINT#`](#basic-print-1) [`PSET`](#basic-pset) [`QUIT`](#basic-quit) [`READ`](#basic-read) [`RECT`](#basic-rect) [`REM`](#basic-rem) [`RESTORE`](#basic-restore) [`RETURN`](#basic-return) [`RIGHT$`](#basic-right) [`RND`](#basic-rnd) [`RPT$`](#basic-rpt) [`RUN`](#basic-run) [`SAVE`](#basic-save) [`SCREEN`](#basic-screen) [`SGN`](#basic-sgn) [`SHL`](#basic-shl) [`SHR`](#basic-shr) [`SIN`](#basic-sin) [`SOUND`](#basic-sound) [`SPRITE`](#basic-sprite) [`SPRITEHIT`](#basic-spritehit) [`SQR`](#basic-sqr) [`ST`](#basic-st) [`STEP`](#basic-step) [`STOP`](#basic-stop) [`STR$`](#basic-str) [`SYS`](#basic-sys) [`TAB`](#basic-tab) [`TAN`](#basic-tan) [`TEXTAT`](#basic-textat) [`THEN`](#basic-then) [`TO`](#basic-to) [`UCASE$`](#basic-ucase) [`VAL`](#basic-val) [`VLOAD`](#basic-vload) [`VMEMSET`](#basic-vmemset) [`VPEEK`](#basic-vpeek) [`VPOKE`](#basic-vpoke) [`WAIT`](#basic-wait) [`XOR`](#basic-xor)
 
-**XBASE:** [`!`](#xbase-) [`?`](#xbase--1) [`@`](#xbase--2) [`ACCEPT`](#xbase-accept) [`APPEND`](#xbase-append) [`APPFROM`](#xbase-appfrom) [`BOF`](#xbase-bof) [`BOX`](#xbase-box) [`BROWSE`](#xbase-browse) [`CANCEL`](#xbase-cancel) [`CENTER`](#xbase-center) [`CHANGING`](#xbase-changing) [`CLEAR`](#xbase-clear) [`CLOSE`](#xbase-close) [`CLS`](#xbase-cls) [`CONTINUE`](#xbase-continue) [`COPY`](#xbase-copy) [`COUNT`](#xbase-count) [`CREATE`](#xbase-create) [`DATE`](#xbase-date) [`DB`](#xbase-db) [`DELETE`](#xbase-delete) [`DELETED`](#xbase-deleted) [`DISPLAY`](#xbase-display) [`DO`](#xbase-do) [`EDIT`](#xbase-edit) [`ELSE`](#xbase-else) [`ENDDO`](#xbase-enddo) [`ENDIF`](#xbase-endif) [`ENDPROC`](#xbase-endproc) [`EOF`](#xbase-eof) [`EXPRESSIONS`](#xbase-expressions) [`FILE`](#xbase-file) [`FIND`](#xbase-find) [`FUNCTIONS`](#xbase-functions) [`GET`](#xbase-get) [`GO`](#xbase-go) [`GOSUB`](#xbase-gosub) [`GOTO`](#xbase-goto) [`HELP`](#xbase-help) [`IF`](#xbase-if) [`INDEX`](#xbase-index) [`INDEXES`](#xbase-indexes) [`INLIST`](#xbase-inlist) [`INPUT`](#xbase-input) [`INSTR`](#xbase-instr) [`INT`](#xbase-int) [`KEYS`](#xbase-keys) [`LASTKEY`](#xbase-lastkey) [`LEN`](#xbase-len) [`LIST`](#xbase-list) [`LOCATE`](#xbase-locate) [`LOOP`](#xbase-loop) [`MACROS`](#xbase-macros) [`MENU`](#xbase-menu) [`MODIFY`](#xbase-modify) [`MODSTRU`](#xbase-modstru) [`MOVING`](#xbase-moving) [`ON`](#xbase-on) [`OPERATORS`](#xbase-operators) [`PACK`](#xbase-pack) [`PICTURE`](#xbase-picture) [`POP`](#xbase-pop) [`POPUP`](#xbase-popup) [`PROC`](#xbase-proc) [`PROGRAMS`](#xbase-programs) [`PROMPT`](#xbase-prompt) [`PUSH`](#xbase-push) [`QUIT`](#xbase-quit) [`EXIT`](#xbase-exit) [`READ`](#xbase-read) [`RECALL`](#xbase-recall) [`RECNO`](#xbase-recno) [`REG`](#xbase-reg) [`REINDEX`](#xbase-reindex) [`RELEASE`](#xbase-release) [`REPLACE`](#xbase-replace) [`RESTORE`](#xbase-restore) [`RETURN`](#xbase-return) [`RUN`](#xbase-run) [`SAVE`](#xbase-save) [`SAY`](#xbase-say) [`SCOPE`](#xbase-scope) [`SCREENS`](#xbase-screens) [`SELECT`](#xbase-select) [`SET`](#xbase-set) [`SHELL`](#xbase-shell) [`SHOWING`](#xbase-showing) [`SKIP`](#xbase-skip) [`STORE`](#xbase-store) [`STR`](#xbase-str) [`SUBSTR`](#xbase-substr) [`SUM`](#xbase-sum) [`TABLES`](#xbase-tables) [`TRIM`](#xbase-trim) [`UPPER`](#xbase-upper) [`USE`](#xbase-use) [`VAL`](#xbase-val) [`VARIABLES`](#xbase-variables) [`WAIT`](#xbase-wait) [`ZAP`](#xbase-zap)
+**XBASE:** [`!`](#xbase-) [`?`](#xbase--1) [`@`](#xbase--2) [`ABS`](#xbase-abs) [`ACCEPT`](#xbase-accept) [`APPEND`](#xbase-append) [`APPFROM`](#xbase-appfrom) [`ASC`](#xbase-asc) [`AT`](#xbase-at) [`BOF`](#xbase-bof) [`BOX`](#xbase-box) [`BROWSE`](#xbase-browse) [`CANCEL`](#xbase-cancel) [`CENTER`](#xbase-center) [`CHANGING`](#xbase-changing) [`CHR`](#xbase-chr) [`CLEAR`](#xbase-clear) [`CLOSE`](#xbase-close) [`CLS`](#xbase-cls) [`COLORBG`](#xbase-colorbg) [`COLORFG`](#xbase-colorfg) [`CONTINUE`](#xbase-continue) [`COPY`](#xbase-copy) [`COUNT`](#xbase-count) [`CREATE`](#xbase-create) [`DATE`](#xbase-date) [`DB`](#xbase-db) [`DELETE`](#xbase-delete) [`DELETED`](#xbase-deleted) [`DISPLAY`](#xbase-display) [`DO`](#xbase-do) [`EDIT`](#xbase-edit) [`ELSE`](#xbase-else) [`ENDDO`](#xbase-enddo) [`ENDIF`](#xbase-endif) [`ENDPROC`](#xbase-endproc) [`EOF`](#xbase-eof) [`EXPRESSIONS`](#xbase-expressions) [`FILE`](#xbase-file) [`FIND`](#xbase-find) [`FOUND`](#xbase-found) [`FUNCTIONS`](#xbase-functions) [`GET`](#xbase-get) [`GO`](#xbase-go) [`GOSUB`](#xbase-gosub) [`GOTO`](#xbase-goto) [`HELP`](#xbase-help) [`IF`](#xbase-if) [`IIF`](#xbase-iif) [`INDEX`](#xbase-index) [`INDEXES`](#xbase-indexes) [`INKEY`](#xbase-inkey) [`INLIST`](#xbase-inlist) [`INPUT`](#xbase-input) [`INSTR`](#xbase-instr) [`INT`](#xbase-int) [`KEYS`](#xbase-keys) [`LASTKEY`](#xbase-lastkey) [`LEFT`](#xbase-left) [`LEN`](#xbase-len) [`LIST`](#xbase-list) [`LOCATE`](#xbase-locate) [`LOOP`](#xbase-loop) [`LOWER`](#xbase-lower) [`LTRIM`](#xbase-ltrim) [`MACROS`](#xbase-macros) [`MENU`](#xbase-menu) [`MOD`](#xbase-mod) [`MODIFY`](#xbase-modify) [`MODSTRU`](#xbase-modstru) [`MOVING`](#xbase-moving) [`ON`](#xbase-on) [`OPERATORS`](#xbase-operators) [`PACK`](#xbase-pack) [`PICTURE`](#xbase-picture) [`POP`](#xbase-pop) [`POPUP`](#xbase-popup) [`PROC`](#xbase-proc) [`PROGRAMS`](#xbase-programs) [`PROMPT`](#xbase-prompt) [`PUSH`](#xbase-push) [`QUIT`](#xbase-quit) [`EXIT`](#xbase-exit) [`READ`](#xbase-read) [`RECALL`](#xbase-recall) [`RECCOUNT`](#xbase-reccount) [`RECNO`](#xbase-recno) [`REG`](#xbase-reg) [`REINDEX`](#xbase-reindex) [`RELEASE`](#xbase-release) [`REPLACE`](#xbase-replace) [`REPLICATE`](#xbase-replicate) [`RESTORE`](#xbase-restore) [`RETURN`](#xbase-return) [`RIGHT`](#xbase-right) [`ROUND`](#xbase-round) [`RUN`](#xbase-run) [`SAVE`](#xbase-save) [`SAY`](#xbase-say) [`SCOPE`](#xbase-scope) [`SCREENS`](#xbase-screens) [`SELECT`](#xbase-select) [`SET`](#xbase-set) [`SHELL`](#xbase-shell) [`SHOWING`](#xbase-showing) [`SKIP`](#xbase-skip) [`SPACE`](#xbase-space) [`STORE`](#xbase-store) [`STR`](#xbase-str) [`SUBSTR`](#xbase-substr) [`SUM`](#xbase-sum) [`TABLES`](#xbase-tables) [`TIME`](#xbase-time) [`TRIM`](#xbase-trim) [`UPPER`](#xbase-upper) [`USE`](#xbase-use) [`VAL`](#xbase-val) [`VARIABLES`](#xbase-variables) [`WAIT`](#xbase-wait) [`ZAP`](#xbase-zap)
 
 ## DOS
 
@@ -2343,9 +2343,12 @@ XOR(a,b)
 
 ```text
 ? [expression [, expression ...]]
+?? [expression [, expression ...]]
   Prints the values with a space between them, then ends the line. ? alone
   prints an empty line. A logical prints as .T. or .F..
+  ?? prints the same with no line end, so what prints next goes on after it.
   ? NAME, AGE * 2
+  ?? "Total "
 ```
 
 ### XBASE @
@@ -2375,6 +2378,13 @@ XOR(a,b)
   HELPXBASE PICTURE gives the PICTURE characters, HELPXBASE READ the editing.
   @ 2, 0 SAY "Name" GET NAME PICTURE "!XXXXXXXXX"
   @ 1, 10 TO 5, 40 DOUBLE
+```
+
+### XBASE ABS
+
+```text
+ABS(number)
+  number without its sign. ABS(-3) is 3.
 ```
 
 ### XBASE ACCEPT
@@ -2414,6 +2424,23 @@ APPFROM target source
   The indexes of target are not changed. Open them and run REINDEX after.
   Trap: give each name in one form. C:\ORDERS and ORDERS are one table.
   APPFROM ORDERS OLDORDER
+```
+
+### XBASE ASC
+
+```text
+ASC(text)
+  The code of the first character of text, 0 for "".
+  ? ASC("A")
+```
+
+### XBASE AT
+
+```text
+AT(part, text)
+  The place in text where part starts, from 1. 0 when it is not there, or
+  when part is "". The same as INSTR(text, part).
+  ? AT("SMI", NAME)
 ```
 
 ### XBASE BOF
@@ -2521,6 +2548,14 @@ APPEND  EDIT  REPLACE  DELETE  RECALL  PACK  ZAP
   HELPXBASE name gives each command.
 ```
 
+### XBASE CHR
+
+```text
+CHR(code)
+  The character of code, 0 to 255.
+  ? CHR(65)
+```
+
 ### XBASE CLEAR
 
 ```text
@@ -2544,6 +2579,34 @@ CLOSE
 ```text
 CLS
   Blanks the screen as CLEAR does, and keeps the pending GETs.
+```
+
+### XBASE COLORBG
+
+```text
+COLORBG([color])
+  COLORBG(color) sets the background color of what prints from now on, 0 to
+  15, else Number out of range. It gives the color before. COLORBG() gives
+  the background color and sets nothing. HELPXBASE COLORFG gives the colors.
+  CLS fills the screen with the color.
+  COLORBG(6)
+  CLS
+```
+
+### XBASE COLORFG
+
+```text
+COLORFG([color])
+  COLORFG(color) sets the color of the characters printed from now on, 0 to
+  15, else Number out of range. It gives the color before. COLORFG() gives
+  the color and sets nothing. The color stays after QUIT.
+  0 black       4 purple    8 orange      12 gray
+  1 white       5 green     9 brown       13 light green
+  2 red         6 blue     10 light red   14 light blue
+  3 cyan        7 yellow   11 dark gray   15 light gray
+  OLD = COLORFG(2)
+  ? "Overdue"
+  COLORFG(OLD)
 ```
 
 ### XBASE CONTINUE
@@ -2796,16 +2859,28 @@ FIND key
   FIND Smith
 ```
 
+### XBASE FOUND
+
+```text
+FOUND()
+  .T. when the last FIND, LOCATE or CONTINUE reached a record, else .F..
+  FIND Smith
+  IF FOUND()
+```
+
 ### XBASE FUNCTIONS
 
 ```text
-RECNO EOF BOF DELETED DATE LASTKEY LEN UPPER TRIM VAL INT FILE REG STR SUBSTR
-CENTER INSTR INLIST POPUP MENU
+RECNO RECCOUNT EOF BOF DELETED FOUND DATE TIME LASTKEY INKEY
+LEN UPPER LOWER TRIM LTRIM LEFT RIGHT SUBSTR SPACE REPLICATE CENTER CHR ASC
+INSTR AT INLIST STR VAL INT ABS MOD ROUND IIF
+COLORFG COLORBG FILE REG POPUP MENU
   A function name is typed whole, with its ( right after it, no space
   between. An unknown name gives Unknown function. A wrong number of
   arguments gives Syntax error, and an argument of the wrong kind Type
   mismatch. A count or a place argument is 0 to 255, else Number out of
   range.
+  A function alone on a line runs, and its value is dropped: COLORFG(7).
   HELPXBASE name gives each function, without the brackets.
 ```
 
@@ -2873,6 +2948,15 @@ IF condition
   ENDIF
 ```
 
+### XBASE IIF
+
+```text
+IIF(condition, a, b)
+  a when condition, a logical, is .T., else b. Both are evaluated, so an
+  error in either one is an error.
+  ? NAME, IIF(AGE >= 18, "adult", "child")
+```
+
 ### XBASE INDEX
 
 ```text
@@ -2897,6 +2981,15 @@ INDEX  SET INDEX  USE ... INDEX  FIND  REINDEX
   GO TOP, GO BOTTOM, SKIP, FIND and the scopes ALL and NEXT follow the
   order. GO n and RECORD n take the record's number in the file.
   HELPXBASE name gives each of INDEX, SET, USE, FIND and REINDEX.
+```
+
+### XBASE INKEY
+
+```text
+INKEY()
+  The next key typed, as a number, 0 when none is waiting. It does not wait.
+  The numbers are those of LASTKEY. INKEY does not change LASTKEY().
+  DO WHILE INKEY() = 0
 ```
 
 ### XBASE INLIST
@@ -2963,6 +3056,14 @@ LASTKEY()
   Ctrl+C is 3.
 ```
 
+### XBASE LEFT
+
+```text
+LEFT(text, count)
+  The first count characters of text, all of it when it is shorter.
+  ? LEFT(NAME, 3)
+```
+
 ### XBASE LEN
 
 ```text
@@ -2999,6 +3100,21 @@ LOOP
   Goes back to the innermost DO WHILE running, as ENDDO does, and skips the
   lines between. Without one it does nothing. To store a variable of this
   name, use STORE. HELPXBASE DO gives DO WHILE.
+```
+
+### XBASE LOWER
+
+```text
+LOWER(text)
+  text with its capitals made small letters.
+```
+
+### XBASE LTRIM
+
+```text
+LTRIM(text)
+  text without its leading spaces.
+  ? LTRIM(STR(AGE))
 ```
 
 ### XBASE MACROS
@@ -3038,6 +3154,15 @@ MENU TO name | MENU(row, column, items)
   @ 6, 10 PROMPT "Quit"
   MENU TO PICK
   ? MENU(2, 30, "Red;Green;Blue")
+```
+
+### XBASE MOD
+
+```text
+MOD(number, divisor)
+  What is left of number after divisor goes into it a whole number of times.
+  It has the sign of divisor: MOD(7, 3) is 1 and MOD(-7, 3) is 2. A divisor
+  of 0 gives Division by zero.
 ```
 
 ### XBASE MODIFY
@@ -3106,12 +3231,12 @@ ON KEY Fn GOSUB name | ON KEY Fn
 ### XBASE OPERATORS
 
 ```text
-+ - * / ( ) = # < > <= >= .NOT. .AND. .OR.
++ - * / ( ) = # <> < > <= >= .NOT. .AND. .OR.
   + - * / work on numbers. + joins two texts. A - before a value changes
   its sign.
-  = # < > <= >= compare two numbers or two texts and give a logical. # is
-  not equal. Two texts compare over the length of the right one: "ABC" =
-  "AB" is .T., "AB" = "ABC" .F.. Logicals do not compare.
+  = # <> < > <= >= compare two numbers or two texts and give a logical. #
+  and <> are not equal. Two texts compare over the length of the right one:
+  "ABC" = "AB" is .T., "AB" = "ABC" .F.. Logicals do not compare.
   .NOT. .AND. .OR. work on logicals.
   The order, first to last: - before a value, * /, + -, the compares,
   .NOT., .AND., .OR.. Brackets go first.
@@ -3273,6 +3398,14 @@ RECALL [scope]
   RECALL ALL
 ```
 
+### XBASE RECCOUNT
+
+```text
+RECCOUNT()
+  The number of records in the table in use, deleted ones included. 0 with
+  no table in use.
+```
+
 ### XBASE RECNO
 
 ```text
@@ -3327,6 +3460,14 @@ REPLACE [scope] field WITH value [, field WITH value ...] [scope]
   REPLACE ALL PRICE WITH PRICE * 1.1
 ```
 
+### XBASE REPLICATE
+
+```text
+REPLICATE(text, count)
+  text count times over. A result past 254 characters gives Text too long.
+  ? REPLICATE("-", 40)
+```
+
 ### XBASE RESTORE
 
 ```text
@@ -3343,6 +3484,24 @@ RESTORE SCREEN FROM path
 RETURN
   Ends the innermost command file, and its caller goes on. In a PROC it goes
   back after the GOSUB. At the prompt RETURN does nothing.
+```
+
+### XBASE RIGHT
+
+```text
+RIGHT(text, count)
+  The last count characters of text, all of it when it is shorter.
+  ? RIGHT(TRIM(NAME), 2)
+```
+
+### XBASE ROUND
+
+```text
+ROUND(number, decimals)
+  number rounded to decimals places, 0 to 9. A number of 2147483648 or more,
+  with its decimal point moved decimals places right, gives Number out of
+  range.
+  ? ROUND(PRICE / 3, 2)
 ```
 
 ### XBASE RUN
@@ -3482,6 +3641,14 @@ SKIP [n]
   SKIP N * 2
 ```
 
+### XBASE SPACE
+
+```text
+SPACE(count)
+  A text of count spaces.
+  ? NAME + SPACE(4) + CITY
+```
+
 ### XBASE STORE
 
 ```text
@@ -3539,6 +3706,13 @@ USE  CLOSE  CREATE  DISPLAY STRUCTURE  SELECT  PUSH  POP  COPY  SET
   the area in use and its record.
   HELPXBASE name gives each of USE, CLOSE, CREATE, DISPLAY, SELECT, PUSH, POP,
   COPY and SET.
+```
+
+### XBASE TIME
+
+```text
+TIME()
+  The time of the clock as text, HH:MM:SS.
 ```
 
 ### XBASE TRIM

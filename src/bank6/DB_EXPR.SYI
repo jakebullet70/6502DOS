@@ -110,6 +110,17 @@ SUB FLIP_SIGN(VALUE AS UWORD)
   IF ContentsAt(VALUE) <> 0 THEN ContentsAt(VALUE + 1) = ContentsAt(VALUE + 1) XOR 128
 END SUB
 
+' Divides the number at LEFT_VALUE by the one at RIGHT_VALUE, or reports the error.
+SUB DIVIDE_BY(LEFT_VALUE AS UWORD, RIGHT_VALUE AS UWORD)
+  ' An exponent of 0 is the value 0.
+  IF ContentsAt(RIGHT_VALUE) = 0
+    REPORT_ERROR("Division by zero")
+    RETURN
+  ENDIF
+  FP.DIVIDE(LEFT_VALUE, RIGHT_VALUE)
+  IF DOS.ERROR <> 0 THEN OUT_OF_RANGE()
+END SUB
+
 ' Pops the top operator and applies it to the top value, or to the top two.
 SUB APPLY_OPERATOR()
   DIM OPERATOR AS UBYTE, LEFT_VALUE AS UWORD, RIGHT_VALUE AS UWORD, KIND AS ENUM.VALUE_KIND
@@ -198,11 +209,8 @@ SUB APPLY_OPERATOR()
     CASE 42
       FP.MULTIPLY(LEFT_VALUE, RIGHT_VALUE)
     CASE ELSE
-      IF ContentsAt(RIGHT_VALUE) = 0
-        REPORT_ERROR("Division by zero")
-        RETURN
-      ENDIF
-      FP.DIVIDE(LEFT_VALUE, RIGHT_VALUE)
+      DIVIDE_BY(LEFT_VALUE, RIGHT_VALUE)
+      RETURN
   END SELECT
   IF DOS.ERROR <> 0 THEN OUT_OF_RANGE()
 END SUB
