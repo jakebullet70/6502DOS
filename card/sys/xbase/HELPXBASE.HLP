@@ -253,15 +253,22 @@ DO file | DO WHILE condition
   DO WHILE runs the lines up to its ENDDO while condition is true. ENDDO
   goes back to the DO WHILE. When condition is false, the lines up to its
   ENDDO are skipped. DO WHILEs and GOSUBs run 8 deep together, over all the
-  files.
+  files. LOOP goes back to the DO WHILE early, and EXIT leaves the loop.
   condition is a logical; any other value gives Type mismatch.
   At the prompt DO WHILE gives Only in a command file.
   More than 8 files or loops gives Too many DO levels.
-  N = 1
-  DO WHILE N <= 3
-    ? N
+  N = 0
+  DO WHILE .T.
     N = N + 1
+    IF N = 2
+      LOOP
+    ENDIF
+    IF N > 4
+      EXIT
+    ENDIF
+    ? N
   ENDDO
+  This prints 1, 3 and 4.
 :EDIT
 EDIT
   Prints "Record n", then each field of the current record by name with its
@@ -338,10 +345,12 @@ GET name [PICTURE text]
   Part of @. HELPXBASE @ gives @ ... GET.
 :GO
 GO n | GO TOP | GO BOTTOM
-  GO n makes record n current. n is the record's number in the file, 1 to
-  the record count, else Record out of range. GO TOP makes the first record
-  of the order current, GO BOTTOM the last. GO prints "Record n".
+  GO n makes record n current. n is a number expression, rounded down: the
+  record's number in the file, 1 to the record count, else Record out of
+  range. GO TOP makes the first record of the order current, GO BOTTOM the
+  last; TOP and BOTTOM are not read as variables. GO prints "Record n".
   GO TOP
+  GO RECNO() + N
 :GOSUB
 GOSUB name
   Runs the first PROC name of the command file running, then goes on at the
@@ -446,6 +455,11 @@ LOCATE [scope]
   and prints "Record n". At the scope's end it prints "End of LOCATE". The
   scope is every record when left out. CONTINUE finds the next record.
   LOCATE FOR CITY = "Boston"
+:LOOP
+LOOP
+  Goes back to the innermost DO WHILE running, as ENDDO does, and skips the
+  lines between. Without one it does nothing. To store a variable of this
+  name, use STORE. HELPXBASE DO gives DO WHILE.
 :MACROS
 &name
   Before a line runs, each &name of a text memory variable becomes the
@@ -587,8 +601,8 @@ PROC name
     USE PEOPLE
   ENDPROC
 :PROGRAMS
-DO IF ELSE ENDIF DO WHILE ENDDO RETURN CANCEL ACCEPT INPUT WAIT MODIFY !
-PROC ENDPROC GOSUB ON
+DO IF ELSE ENDIF DO WHILE ENDDO LOOP EXIT RETURN CANCEL ACCEPT INPUT WAIT
+MODIFY ! PROC ENDPROC GOSUB ON
   A command file is a text file with the extension .PRG, under 64 KB. DO
   runs it, and MODIFY COMMAND edits it. Its lines run as if typed at the
   prompt.
@@ -618,7 +632,10 @@ QUIT
   Ends every command file, closes the tables of both work areas, and ends
   DB.
 :EXIT
-EXIT is the same command as QUIT. See HELP QUIT.
+EXIT
+  Leaves the innermost DO WHILE running, and goes on after its ENDDO. At the
+  prompt, and in a command file or a PROC with no DO WHILE of its own, it is
+  the same as QUIT. HELPXBASE DO gives DO WHILE.
 :READ
 READ
   Edits the pending GETs in turn, from the first. HELPXBASE KEYS gives the
@@ -774,9 +791,10 @@ LIST  DISPLAY  BROWSE  ?  COUNT  SUM
 :SKIP
 SKIP [n]
   Moves n records along the order, 1 when n is left out, back when n is
-  negative. It stops past the last record, or at the first record with
-  BOF() .T.. SKIP prints "Record n".
+  negative. n is a number expression, rounded down. It stops past the last
+  record, or at the first record with BOF() .T.. SKIP prints "Record n".
   SKIP -2
+  SKIP N * 2
 :STORE
 STORE expression TO name | name = expression
   Puts the value in the memory variable name, made when it is new. A name

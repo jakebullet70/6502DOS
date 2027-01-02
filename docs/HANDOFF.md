@@ -19,6 +19,18 @@ Remind the user to `/compact` when a change is done.
 
 ## Open questions
 
+On 2027-01-02, `GO n`, `GOTO n` and `SKIP n` in XBASE take a number expression, on the branch `xbase`. It is built, tested and committed:
+
+- `SKIP N`, `GO RECNO() + N` and `SKIP -N` work. n is rounded down. Text after the number is a syntax error.
+- `WHOLE_REST` in `src/bank6/XBASE.SYB` reads n without its sign, and `BACKWARD` is 1 for a negative one. 65536 or more gives
+  Number out of range. `GO` alone gives Syntax error.
+- `NEXT n` and `RECORD n` of a scope still take digits only.
+- 256 bytes of ROM. Free: bank 6 157, bank 7 51, bank 8 5438. No asm.
+- `HELPXBASE.HLP` has `LOOP`, the new `EXIT`, `GO` and `SKIP`. `docs/REFERENCE.md` is made anew from it.
+- The build: 5.57 s, outer 5.73 s, with XBASE compiled.
+- Tests in x16emu: `DBDOT`, `DBFILT`, `DBFUNC`, `DBIXDOT`, `DBDO` and `DBMOD` pass, 1.0 to 1.7 s. `DBMOD.OUT` has `LOOP` in the topic list
+  now. A scratch test of the new forms, deleted after, gives the expected lines.
+
 On 2027-01-02, XBASE has `LOOP`, and `EXIT` leaves a loop, on the branch `xbase`. It is built, tested and committed:
 
 - `LOOP` goes back to the `DO WHILE` of the innermost loop running in the file, as `ENDDO` does. Without one it does nothing.
@@ -30,7 +42,7 @@ On 2027-01-02, XBASE has `LOOP`, and `EXIT` leaves a loop, on the branch `xbase`
 - Tests in x16emu: `DBDO` passes, 1.6 s. A scratch test, deleted after, gives the expected lines: `LOOP` and `EXIT` in nested loops,
   20 loops left by `EXIT`, a loop in a `PROC`, a file with loops called from a loop, and `EXIT` at the prompt and in a `PROC` with no loop.
   The other XBASE tests were not run.
-- `HELPXBASE.HLP`, `docs/DB.PLAN.md`, `docs/GUIDE.md` and F26 of `docs/TODO.md` do not have it yet.
+- `docs/DB.PLAN.md`, `docs/GUIDE.md` and F26 of `docs/TODO.md` do not have it yet.
 
 On 2027-01-02, Alt-X in XT runs `.SCOM` and `.CMD` files as well as `.COM`. It is built and committed:
 
